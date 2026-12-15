@@ -34,7 +34,8 @@
   const REP_LEVELS = [0, 60, 150, 300, 500, 800, 1200, 1700, 2400, 3300];
   const TITLES = ['New in town', 'Regular at the Dairy Queen', 'Square cruiser', 'Back-road runner', 'Main Street name', 'Seminary Street legend', 'Greene County name', 'White River royalty', 'Courthouse legend', 'The King of Bloomfield'];
   // garage: price ($) and the level that unlocks each car. 0 / 1 = yours from the start.
-  const CARS = { mazda3: [0, 1], dart: [0, 1], passat: [4000, 2], ranger: [6500, 2], miata: [9000, 3], crownvic: [11000, 4], e300: [16000, 5], mustang: [22000, 6] };
+  // tuned on the playthrough: the second car after about 20-30 minutes of jobs and events, the last one in a few hours
+  const CARS = { mazda3: [0, 1], dart: [0, 1], passat: [3500, 2], ranger: [4500, 2], miata: [6000, 3], crownvic: [7500, 4], e300: [10000, 5], mustang: [14000, 6] };
   const PAINT_COST = 150;
   const UPGRADES = {
     tyres: { name: 'Tyres', stages: ['Stock', 'Summer performance', 'Extreme summer', 'R-compound'], cost: [700, 1600, 2900], lvl: [1, 3, 5], what: ['grip', [2.5, 5, 8], '%'] },
@@ -47,6 +48,7 @@
   // ------------------------------------------------------------------ state
   const fresh = () => ({ v: 1, rep: 0, owned: ['mazda3', 'dart'], ups: {}, stats: { earned: 0, races: 0, wins: 0, jobs: 0, escapes: 0, busts: 0, fines: 0, golf: 0, events: 0 }, paid: {}, medals: {}, golfSeen: 0, free: false });
   let st = store.get('career', null);
+  if (store.get('cash', null) === null) store.set('cash', 500);      // a new player's starting purse (player.js reads it after this file)
   if (!st || st.v !== 1) {
     st = fresh();
     const cur = store.get('car', 'mazda3'); if (CARS[cur] && !st.owned.includes(cur)) st.owned.push(cur);     // keep the car you were driving
@@ -287,6 +289,7 @@
       if (!lk && e.startable) add(it, 'button', 'btn small primary', 'Start').onclick = () => ev.start(e, true);
       add(it, 'button', 'btn small ghost', 'Show on map').onclick = () => ev.showOnMap(e);
     };
+    const nx = nextUp(); if (nx) { add(list, 'div', 'crH', 'Next up'); row(nx); }
     const feat = ev.list.filter((e) => e.featured);
     if (feat.length) { add(list, 'div', 'crH', 'Featured'); for (const e of feat) row(e, e.featured + ' · ' + ev.describe(e)); }
     for (const t in types) {
@@ -321,6 +324,38 @@
     if (game.panel === 'pCareer') close(); else if (!game.panel) open();
   });
   { const keys = document.querySelector('#pHelp .kb'); if (keys) { const k = add(keys, 'div'); add(k, 'kbd', '', 'K'); k.append(' '); add(k, 'kbd', '', 'F'); add(keys, 'span', '', 'Career page; start the event you are parked at'); } }
+
+  // ------------------------------------------------------------------ first run: four short cards, shown once (bd.career.onboard)
+  add(document.head, 'style').textContent = `
+    #crOnb{position:absolute;left:50%;top:104px;transform:translateX(-50%);width:min(440px,92%);background:var(--panel);border-radius:6px;padding:12px 16px 12px;box-shadow:inset 0 0 0 1.5px var(--line),0 12px 30px rgba(0,0,0,.45);border-top:4px solid var(--gold);pointer-events:auto;animation:crIn .3s ease-out}
+    #crOnb .s{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)} #crOnb b{display:block;font:24px/1.15 var(--display);margin:2px 0 4px}
+    #crOnb p{margin:0 0 10px;color:var(--cream);line-height:1.35;font-size:17px} #crOnb .row{justify-content:flex-end}
+    .touch #crOnb{top:120px} @media (max-height:520px){#crOnb{top:56px}}`;
+  const onb = add(HUD, 'div'); onb.id = 'crOnb'; onb.hidden = true;
+  const oS = add(onb, 'div', 's'), oT = add(onb, 'b'), oP = add(onb, 'p'), oR = add(onb, 'div', 'row'), oSkip = add(oR, 'button', 'btn small ghost', 'Skip'), oGo = add(oR, 'button', 'btn small ghost', 'Show me'), oNext = add(oR, 'button', 'btn small primary', 'Next');
+  const key = (k, t) => (game.isTouch ? t : k);
+  const STEPS = [
+    ['Your career', 'Races, jobs, drifts, speed traps and golf rounds all pay cash and reputation. Reputation levels unlock cars, parts and bigger events. ' + key('Press K', 'Tap Career') + ' for your career page.'],
+    ['Events around town', 'Coloured beams are events: gold races, red street races against named rivals, green deliveries, blue taxi fares. Stop inside a ring and ' + key('press F', 'tap the card') + '. They are on the minimap, the map and the career page too.'],
+    ['A first goal', 'Try a fare from the North Washington taxi stand, or beat Dust Harker in the Sand Hollar Drag. A second car starts at $3,500. The compass on the minimap points to your goal.'],
+    ['The police', 'Speed past a patrol car or crash near one and they give chase. Break their line of sight to escape; get pulled over and you pay a fine. Switch them off in Options, Police.'],
+  ];
+  let oi = -1;
+  function onbShow(i) {
+    oi = i; if (i >= STEPS.length) { onb.hidden = true; store.set('career.onboard', 1); return; }
+    oS.textContent = 'Getting started · ' + (i + 1) + ' of ' + STEPS.length; oT.textContent = STEPS[i][0]; oP.textContent = STEPS[i][1];
+    oGo.hidden = i !== 2; oNext.textContent = i === STEPS.length - 1 ? 'Got it' : 'Next'; onb.hidden = false;
+  }
+  oNext.onclick = () => { oNext.blur(); onbShow(oi + 1); };
+  oSkip.onclick = () => { oSkip.blur(); onbShow(STEPS.length); };
+  oGo.onclick = () => { oGo.blur(); const e = B.events && (B.events.byId['tx-square'] || B.events.byId['sr-hollar']); if (e) B.events.showOnMap(e); onbShow(oi + 1); };
+  game.on('drive', () => { if (!store.get('career.onboard', 0) && oi < 0) setTimeout(() => { if (game.mode === 'drive') onbShow(0); }, 1200); });
+  /** The career's suggestion: the first open event (ladder order, then by level) with no medal yet. */
+  function nextUp() {
+    const ev = B.events; if (!ev) return null; const l = level();
+    const open = ev.list.filter((e) => e.startable && e.tiers && !(ev.locked && ev.locked(e)) && !(st.medals[e.id] >= 1));
+    open.sort((a, b) => (a.rung || 9) - (b.rung || 9) || (a.lvl || 1) - (b.lvl || 1)); return open[0] || ev.list.find((e) => e.type === 'delivery' && l >= (e.lvl || 1)) || null;
+  }
 
   let ready = false;
   game.on('frame', (dt) => {

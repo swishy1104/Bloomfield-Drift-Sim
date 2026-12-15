@@ -26,7 +26,7 @@
   const pu = B.pursuit = { active: false, heat: 0, state: 'idle', units: [], patrols: [], blocks: [], enabled: store.get('police', true) !== false, start, end, setEnabled, debug: {} };
   let W = null, ai = null, spec = null, ready = false;
   const pool = [];      // every police agent ever made (reused)
-  let pitT = 0, chaseT = 0, evadeT = 0, bustT = 0, ramN = 0, ramT = -9, blockT = 0, seenT = 0, lastX = 0, lastZ = 0, scanT = 0, spawnT = 0, patrolT = 0, endT = 0, why = '';
+  let speedT = 0, pitT = 0, chaseT = 0, evadeT = 0, bustT = 0, ramN = 0, ramT = -9, blockT = 0, seenT = 0, lastX = 0, lastZ = 0, scanT = 0, spawnT = 0, patrolT = 0, endT = 0, why = '';
 
   // ------------------------------------------------------------------ DOM: heat panel, Options row
   const add = (parent, tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent.appendChild(e); return e; };
@@ -147,7 +147,7 @@
     if (b.t >= 2.8) { if (game.cam === bustCam) game.cam = null; bustEl.hidden = true; bustAnim = null; busted(); }
   }
   function busted() {
-    const h = pu.heat, fine = 200 * h + 100 * ramN; end(false);
+    const lv = B.career ? B.career.level() : 5, h = pu.heat, fine = Math.round((150 * h + 100 * ramN) * Math.min(1, 0.45 + 0.08 * lv) / 10) * 10; end(false);      // a new driver gets a smaller ticket
     let paid = fine; if (B.career) { B.career.stat('busts'); paid = -B.career.reward(-fine, -5 * h, 'Busted', 'Fine for ' + why.toLowerCase() + (ramN ? ' and ' + ramN + ' ram' + (ramN > 1 ? 's' : '') : '') + ' · heat ' + h); }
     else if (B.wallet) B.wallet.pay(Math.min(fine, B.wallet.cash));
     game.emit('busted', paid);
@@ -357,10 +357,10 @@
     // offences, checked five times a second
     if (!pu.enabled || !allowed() || (scanT -= dt) > 0) return; scanT = 0.2;
     if (B.player && B.player.onFoot) return;
-    const lim = limitHere(), over = c.speed - lim;
+    const lim = limitHere(), over = c.speed - lim; if (over <= 12 / MPH) speedT = Math.max(0, speedT - 0.2);
     for (const a of pu.patrols) {
       const d = Math.hypot(a.x - X, a.z - Z); if (d > 90 || !los(a.x, a.z, X, Z, 90)) continue;
-      if (over > 12 / MPH) { start(1, 'Speeding: ' + Math.round(c.speed * MPH) + ' in a ' + Math.round(lim * MPH), a); return; }
+      if (over > 12 / MPH) { if ((speedT += 0.2) >= 1.5) { speedT = 0; start(1, 'Speeding: ' + Math.round(c.speed * MPH) + ' in a ' + Math.round(lim * MPH), a); } else if (speedT <= 0.2) game.toast('Police ahead: slow down'); return; }      // seen speeding for 1.5 s
     }
   }
   game.on('crash', (v) => {

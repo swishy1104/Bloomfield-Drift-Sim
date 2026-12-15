@@ -50,14 +50,14 @@
     { id: 'sr-lincoln', type: 'street', rung: 2, name: 'Lincoln Drive Run', street: 'Lincoln Drive', lvl: 2, pay: [700, 320, 120], rep: [38, 16, 6], laps: 0, rivals: ['kayla', 'cody'], pts: [[-515, 486], [-276, 941], [-274, 1231]] },
     { id: 'sr-seminary', type: 'street', rung: 3, name: 'Seminary Street Showdown', street: 'Seminary, South, Lewis and Main', lvl: 3, pay: [1000, 450, 180], rep: [48, 20, 8], laps: 2, rivals: ['ray', 'dust', 'kayla'], pts: [[-248, 58], [-248, -143], [-250, -242], [-404, -241], [-404, -43], [-403, 58]] },
     { id: 'sr-washington', type: 'street', rung: 4, name: 'Washington Street Sprint', street: 'South Washington Street', lvl: 4, pay: [1400, 600, 240], rep: [60, 26, 10], laps: 0, rivals: ['vance', 'ray', 'kayla'], pts: [[49, -243], [49, -425], [84, -610], [188, -834]] },
-    { id: 'sr-final', type: 'street', rung: 5, name: 'The Courthouse Crown', street: 'Main, Washington, South and Seminary, at night', lvl: 5, pay: [3500, 1200, 450], rep: [130, 50, 20], laps: 2, night: true, rivals: ['vance', 'ray', 'kayla'], pts: [[-248, 58], [50, 57], [49, -243], [-155, -242], [-250, -242], [-248, -143]],
+    { id: 'sr-final', type: 'street', rung: 5, name: 'The Courthouse Crown', street: 'Main, Washington, South and Seminary, at night', lvl: 5, pay: [3500, 1200, 450], rep: [130, 50, 20], laps: 2, night: true, rivals: ['vance', 'ray', 'kayla'], pts: [[50, 57], [49, -243], [-155, -242], [-250, -242], [-248, -143], [-248, 58]],
       featured: 'The ladder final: two night laps of downtown against Vance Kettering for the Courthouse Crown' },
     { id: 'dl-ruler', type: 'delivery', name: 'Ruler Foods groceries', at: 'Ruler Foods', lvl: 1, cargo: 'groceries', v: 11 },
     { id: 'dl-pizza', type: 'delivery', name: 'Genevas Pizza, hot', at: 'Genevas Pizza', lvl: 1, cargo: 'hot pizza', v: 13.5, hot: true },
     { id: 'dl-napa', type: 'delivery', name: 'NAPA Auto Parts run', at: 'NAPA Auto Parts', lvl: 2, cargo: 'auto parts', v: 12 },
     { id: 'dl-feed', type: 'delivery', name: 'Feed store eggs', at: 'Holtsclaw Standard feed store', lvl: 3, cargo: 'eggs', v: 11, fragile: true },
     { id: 'dl-hardware', type: 'delivery', name: 'Hardware store glass', at: 'Bloomfield Supply & Hardware', lvl: 3, cargo: 'window glass', v: 11, fragile: true },
-    { id: 'tx-square', type: 'taxi', name: 'Courthouse square taxi', at: 'Greene County Courthouse', lvl: 1 },
+    { id: 'tx-square', type: 'taxi', name: 'North Washington taxi stand', at: 'Northwest Bank', lvl: 1 },
     { id: 'tx-hucks', type: 'taxi', name: "Huck's taxi stand", at: "Huck's Food and Fuel", lvl: 2 },
     { id: 'tx-dg', type: 'taxi', name: 'Dollar General taxi stand', at: 'Dollar General', lvl: 3 },
   ];
@@ -128,7 +128,7 @@
     }
     const ch = B.challenges;
     if (ch) for (const z of ch.zones) {
-      const e = { id: 'dz-' + z.id, type: 'drift', name: z.name, street: z.kind, lvl: ZONE_LVL[z.id] || 1, zone: z, x: z.ex[0], y: -z.ez[0], startable: false, tiers: true };
+      const e = { id: 'dz-' + z.id, type: 'drift', name: z.name, street: z.kind, lvl: ZONE_LVL[z.id] || 1, zone: z, x: z.X[z.n >> 1], y: -z.Z[z.n >> 1], startable: false, tiers: true };
       E.list.splice(E.list.findIndex((q) => q.type === 'delivery'), 0, e); E.byId[e.id] = e;
       const best = (store.get('ch.zones', {}) || {})[z.id] || 0, stars = best >= z.th[2] ? 3 : best >= z.th[1] ? 2 : best >= z.th[0] ? 1 : 0; if (B.career && stars) B.career.medal(e.id, stars);
     }
@@ -212,10 +212,10 @@
       const f = FARES[Math.random() * FARES.length | 0]; j.mood = f[0]; j.who = f[1];
       j.phase = 'pickup'; j.pick = pickPlace(e.x, e.y, 120, 650, e.at); j.to = pickPlace(j.pick.x, j.pick.y, 350, 1700, j.pick.name);
       const d0 = roadDist(e.x, e.y, j.pick.x, j.pick.y); j.len = roadDist(j.pick.x, j.pick.y, j.to.x, j.to.y);
-      j.limit = j.t = d0 / 11 + 30; j.fare = Math.round(40 + j.len * 0.17);
+      j.limit = j.t = d0 / 9 + 45; j.fare = Math.round((40 + j.len * 0.17) * payScale());
     } else {
       j.to = pickPlace(e.x, e.y, 350, 1800, e.at); j.len = roadDist(e.x, e.y, j.to.x, j.to.y);
-      j.limit = j.t = j.len / e.v + (e.hot ? 12 : 25); j.fare = Math.round((60 + j.len * 0.2) * (e.fragile ? 1.35 : e.hot ? 1.2 : 1));
+      j.limit = j.t = j.len / e.v + (e.hot ? 12 : 25); j.fare = Math.round((60 + j.len * 0.2) * (e.fragile ? 1.35 : e.hot ? 1.2 : 1) * payScale());
     }
     E.job = j; mapTarget = null; const s = j.phase === 'pickup' ? j.pick : j.to; setObjective(s.x, s.y, true);
     jobBox.style.setProperty('--c', TYPES[e.type].color); jobBox.hidden = false; bAbandon.hidden = false;
@@ -223,6 +223,7 @@
     game.emit('jobStart', e); beep(784, 0.12); setTimeout(beep, 120, 1047, 0.2);
   }
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  const payScale = () => 1 + 0.07 * (Math.min(lvl(), 10) - 1);      // known drivers get the better-paid work: +7 % a level
   const beep = (f, l) => { if (B.audio) B.audio.beep(f, l, 0.22); };
   function cancelJob(why) {
     const j = E.job; if (!j) return; E.job = null; jobBox.hidden = true; bAbandon.hidden = true; setObjective(null);
