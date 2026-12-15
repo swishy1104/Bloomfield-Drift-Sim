@@ -38,7 +38,7 @@
     function box(b, c, x, y, z, w, h, d, ux, uz, bottom) {
       const P = (a, e, yy) => [x + ux * a * w / 2 - uz * e * d / 2, yy, z + uz * a * w / 2 + ux * e * d / 2], Qd = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
       const lo = Qd.map((q) => P(q[0], q[1], y)), hi = Qd.map((q) => P(q[0], q[1], y + h));
-      for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; quad(b, lo[k], lo[j], hi[j], hi[k], c); }
+      for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; quad(b, lo[j], lo[k], hi[k], hi[j], c); }
       quad(b, hi[3], hi[2], hi[1], hi[0], c); if (bottom) quad(b, lo[0], lo[1], lo[2], lo[3], c);
     }
     // a soft round pool of light draped on the ground: n x n grid over a square of half size R centred at (x, z), lifted 0.18 m
@@ -58,7 +58,7 @@
       quad(p.b, [X - ux * w / 2, y - h / 2, Z - uz * w / 2], [X + ux * w / 2, y - h / 2, Z + uz * w / 2], [X + ux * w / 2, y + h / 2, Z + uz * w / 2], [X - ux * w / 2, y + h / 2, Z - uz * w / 2], c);
     }
     // the road surface (roads sit a little above the terrain): the highest road ribbon under the point, or -inf
-    function roadY(x, z) { const r = W.nearestRoad(x, z, 14); if (!r || r.d > r.hw + 0.5) return -1e9; return hAt(r.x, r.z) + 0.09; }
+    const kit = B.townKit(W), roadY = kit.roadY;
 
     // ---------- 1. street lights on the utility poles ----------
     const GALV = lin(0x8a8f93), HEAD = lin(0x6f7478), LENS_DAY = lin(0x9a9a92), SODIUM = lin(0xffc483);
@@ -77,11 +77,12 @@
       const near = (x, z, d) => { for (let k = 0; k < have.length; k += 2) if (Math.abs(have[k] - x) < d && Math.hypot(have[k] - x, have[k + 1] - z) < d) return true; return false; };
       for (const [x, z] of poles) {
         if (Math.abs(x) > W.HALF - 20 || Math.abs(z) > W.HALF - 20) continue;
-        const r = W.nearestRoad(x, z, 16); if (!r || /track|service|unknown/.test(r.cls) || r.d > r.hw + 6) continue;
+        const r = kit.near(x, z, 16); if (!r || /track|service|unknown/.test(r.s.cls) || r.d > r.s.hw + 6 || r.d < r.s.hw) continue;
         if (near(x, z, 48)) continue; have.push(x, z);
         // toward the road: the arm points at the nearest centreline point
-        let dx = r.x - x, dz = r.z - z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-        const y = hAt(x, z), reach = Math.min(2.2, Math.max(1.2, L - r.hw + 1.4)), ya = y + 7.4;
+        const S = r.s, cx = S.X[r.k] + (S.X[r.k + 1] - S.X[r.k]) * r.t, cz = S.Z[r.k] + (S.Z[r.k + 1] - S.Z[r.k]) * r.t;
+        let dx = cx - x, dz = cz - z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+        const y = hAt(x, z), reach = Math.min(2.2, Math.max(1.2, L - S.hw + 1.4)), ya = y + 7.4;
         // bracket: a strap round the pole, a rising tube out to the head (3 pieces), the head (body, lens) at its end
         box(fit, GALV, x, ya - 0.15, z, 0.36, 0.3, 0.36, dx, dz);
         let px = x + dx * 0.15, pz = z + dz * 0.15, py = ya;
