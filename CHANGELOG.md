@@ -1,5 +1,13 @@
 # Bloomfield Drift changelog
 
+## 0.46.0
+
+### Golf
+
+- The golf cart is faster, about 44 km/h (27 mph) instead of 24 km/h, and quicker off the line. It now drives as a drift build, so it slides on the handbrake or a flick of power, on grass as well as paths.
+- The holes are in the right order: the game's old hole 1 was the real 10th, so the two nines are swapped. Par and yardage are still estimated from the course map until the real scorecard is added.
+- Controllers set up with Options > Set up buttons now work for golf and on foot (swing, clubs, camera, walking, get in and out), not only for driving. Setup has a new step for the X (get out / interact) button.
+
 ## 0.45.0
 
 ### Pedestrians

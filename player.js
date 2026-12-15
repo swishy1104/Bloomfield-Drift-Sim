@@ -7,7 +7,7 @@
      far; mouse drag or right stick looks around), blocked by W.collide (which BD.golfWorld wraps for the course) and by parked vehicles,
      cannot enter water, cannot leave the map. E near a vehicle gets in. If anything else moves the car while the player is out (Reset,
      the map, a race start), the player is put back in it.
-   - VEHICLES: the player's car and the golf carts are all real physics cars. Entering a cart calls BD.game.setCar('cart') + placeCar at
+   - VEHICLES: the player's car and the golf carts are all real physics cars. Entering a cart calls BD.game.setCar('cart', true) (the cart always runs its Drift build: it slides on the handbrake) + placeCar at
      the cart's spot and leaves the car behind as a parked static model (BD.buildCar(spec).group, its paint kept) until the player walks
      back and presses E, which restores it (setCar(oldId)) and parks the cart as a static where it was left. Four carts stand at
      BLOOMFIELD_GOLF.cartSpots (two beside the car for testing when the course is missing). Carts are locked until rented in the pro shop
@@ -208,10 +208,10 @@
     enterLive();
     addStatic(cur.id === 'cart' ? 'cart' : 'car', cur); removeStatic(v);
     swapping = true;
-    try { B.game.setCar(v.id, v.kind === 'cart' ? false : v.drift); B.game.placeCar(v.x, v.y, v.psi); } finally { swapping = false; }
+    try { B.game.setCar(v.id, v.kind === 'cart' ? true : v.drift); B.game.placeCar(v.x, v.y, v.psi); } finally { swapping = false; }
     if (v.kind === 'cart') { if (!prevCar) prevCar = { id: cur.id, drift: cur.drift }; cartHome = v.home; S.car = prevCar.id; S.drift = prevCar.drift; store.set('car', prevCar.id); store.set('drift', prevCar.drift); }
     else { prevCar = null; cartHome = null; }
-    toast(v.kind === 'cart' ? 'Golf cart · 24 km/h' : v.spec.name);
+    toast(v.kind === 'cart' ? 'Golf cart · 44 km/h · handbrake to slide' : v.spec.name);
   }
   function interact() {           // E on foot: the shop door first, then a vehicle
     const d = door(); if (hyp(pl.x - d[0], pl.y - d[1]) < DOOR_R + 0.6) { openShop(); return true; }
@@ -293,8 +293,8 @@
   addEventListener('keyup', (e) => keys.delete(e.code), true);
   addEventListener('blur', () => { keys.clear(); touch.f = touch.b = touch.l = touch.r = touch.run = 0; drag = null; });
   const dz = (v) => (Math.abs(v) < 0.12 ? 0 : v);
-  function readPad(dt) {        // ponytail: the browser's standard layout only (X 2, Y 3, RT 7, sticks 0-3); read game.js's captured padMap (bd.padMap) to honour custom layouts
-    const gp = B.game.getGamepad();
+  function readPad(dt) {        // standard layout (X 2, Y 3, RT 7, sticks 0-3); a custom layout from Set up buttons arrives translated by B.game.getPad
+    const gp = B.game.getPad ? B.game.getPad() : B.game.getGamepad();
     pad.ix = pad.iy = pad.run = 0; if (!gp) { pad.xWas = pad.yWas = false; return; }
     pad.ix = -dz(gp.axes[0] || 0); pad.iy = -dz(gp.axes[1] || 0); pad.run = gp.buttons[7] && (gp.buttons[7].value > 0.5 || gp.buttons[7].pressed) ? 1 : 0;
     const bx = !!(gp.buttons[2] && gp.buttons[2].pressed), by = !!(gp.buttons[3] && gp.buttons[3].pressed);

@@ -106,11 +106,12 @@
       gears: [5.354, 3.243, 2.252, 1.636, 1.211, 1.0, 0.865, 0.717, 0.601], final: 2.82, drive: 'RWD', mu: 1.0, cda: 0.6, vgov: 130,
       ratio: 15.5, ltl: 2.7, steer: 35.8, tyre: 'touring', cs: 3.0, cx: 1.14, bias: 0.65, diff: [0, 0, 0], coast: 50,
       rideF: 1.15, rideR: 1.30, rollG: 5.0, rollF: 0.57, hra: 0.10 },
-    // golf cart (player.js / car_cart.js): a 48 V electric fleet cart, 24 km/h governed, one speed, rear drive. hidden: the garage does not list it.
+    // golf cart (player.js / car_cart.js): a hopped-up 72 V lifted cart, ~45 km/h, one speed, rear drive; player.js always drives it as the Drift
+    // build (locked diff, drift rear tyres, 54 deg lock) so it slides on the handbrake or a flick of power. hidden: the garage does not list it.
     { id: 'cart', name: 'Golf cart', sub: 'Electric fleet cart', color: 0xf3f3ee, style: 'cart', hidden: true,
       m: 450, wb: 1.65, fw: 0.42, track: 1.0, hcg: 0.45, R: 0.23, L: 2.4, W: 1.2, H: 1.8,
-      tq: [[0, 60], [2400, 60], [3000, 30]], redline: 3000, idle: 200,
-      gears: [1.0], final: 10, drive: 'RWD', mu: 0.85, cda: 1.1, vgov: 15.6,
+      tq: [[0, 72], [3000, 72], [3600, 36]], redline: 3600, idle: 200,
+      gears: [1.0], final: 6.5, drive: 'RWD', mu: 0.85, cda: 1.1, vgov: 28, pwrD: 1.6, muD: 0.8,
       ratio: 12, ltl: 1.2, steer: 35, tyre: 'cart', cs: 0, cx: 1.0, bias: 0.5, diff: [0, 0, 0], coast: 20,
       rideF: 2.0, rideR: 2.0, rollG: 4, rollF: 0.5, hra: 0.20 },
   ];
@@ -165,7 +166,7 @@
       s.rideF = (s.rideF || 1.3) * 1.2; s.rideR = (s.rideR || 1.45) * 1.2; s.rollG = 2.75; s.zF = s.zR = 0.5;
       // front tyres: half the relaxation length (a quicker yaw build-up on a key press)
       s.tyF = tyreAxle(ty, 1.06, cx); s.tyF.sig *= 0.5; s.tyR = tyreAxle(TYRES.drift, 0.95, TYRES.drift.cx);
-      s.pwr = Math.max(1.25, 0.24 * s.m / hp);
+      s.pwr = s.pwrD || Math.max(1.25, 0.24 * s.m / hp);      // pwrD: a spec's own drift-build power factor (the golf cart's, so it is not a rocket)
     }
     s.hp = Math.round(hp * s.pwr);
     s.a = s.wb * (1 - s.fw); s.b = s.wb * s.fw; s.Izz = (drift ? 1.0 : s.izz || 1.1) * s.m * s.a * s.b;      // ponytail: one dynamic index (top of the real 0.9-1.1 spread) for every race car, 1.0 for the drift build (stripped interior, quicker turn-in; its helper is tuned on it); per-car Izz from measured data if it turns up

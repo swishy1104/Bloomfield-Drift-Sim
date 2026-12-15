@@ -49,6 +49,7 @@
     get mode() { return mode; }, get panel() { return panel; }, get time() { return time; }, get input() { return inp; },
     get photoMode() { return !!photo; },
     getGamepad(minButtons = 4) { return document.hasFocus() ? currentGamepad(minButtons) : null; },
+    getPad(minButtons = 4) { const g = document.hasFocus() ? currentGamepad(minButtons) : null; return g && padMap ? stdPad(g) : g; },      // golf.js, player.js: a pad set up in Options seen through the standard layout
     on(name, fn) { (listeners[name] || (listeners[name] = [])).push(fn); },
     emit(name, a, b, c) { const l = listeners[name]; if (l) for (const fn of l) try { fn(a, b, c); } catch (e) { logOnce(name, e); } if (B.audio && B.audio.event) try { B.audio.event(name, a, b, c); } catch (e) { logOnce('audio', e); } },
     toast: (m) => toast(m), openPanel: (id) => openPanel(id), closePanel: () => closePanel(),
@@ -238,6 +239,16 @@
   const wheelFeedback = B.createForceFeedback(store);
   let simGearbox = 'off', optionsBack = null, gamepads = [];
   function currentGamepad(minButtons = 4) { return gamepads.find((pad) => pad.buttons.length >= minButtons) || null; }
+  // a custom-layout pad (padMap, from Set up buttons) seen as a standard one: A hb, B reset, X act, Y cam, LB down, RB up, LT brake, RT gas,
+  // Start pause, left stick from the steer axis; the rest (Back, stick clicks, D-pad, right stick) pass through by index
+  // ponytail: D-pad and right stick are not captured in the setup, so a pad that reports them elsewhere (a hat axis) has no D-pad in golf
+  const SP = { id: '', mapping: 'standard', connected: true, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] }, SP_B = ['hb', 'reset', 'act', 'cam', 'down', 'up', 'brake', 'gas', null, 'pause'];
+  function stdPad(g) {
+    SP.id = g.id;
+    for (let i = 0; i < 17; i++) { const k = SP_B[i], m = k ? padMap[k] || (k === 'act' ? { b: 2 } : null) : { b: i }, v = m ? padVal(g, m) : 0; SP.buttons[i].value = v; SP.buttons[i].pressed = v > 0.5; }
+    const st = padMap.steer || { a: 0, s: 1 }; SP.axes[0] = ((g.axes[st.a] || 0) - (st.r || 0)) * (st.s || 1); SP.axes[1] = g.axes[st.a + 1] || 0; SP.axes[2] = g.axes[2] || 0; SP.axes[3] = g.axes[3] || 0;
+    return SP;
+  }
   function setCameraMode(index) {
     camMode = index;
     store.set('camera', CAMERAS[index]);
@@ -291,7 +302,7 @@
   const PAD_ACTS = ['gas', 'brake', 'hb', 'up', 'down', 'cam', 'reset', 'pause'], padWas = {}, padEdge = {}, PAD_NONE = { steer: { a: 0, s: 1 } }, menuWas = {}, menuEdge = {};
   // a control is a button {b} or an axis {a, r: rest value, t: the end it travels to} (triggers are axes on some pads); 0..1
   const padVal = (gp, m) => { if (!m) return 0; if (m.b !== undefined) { const q = gp.buttons[m.b]; return q ? Math.max(q.value || 0, q.pressed ? 1 : 0) : 0; } const v = gp.axes[m.a]; return v === undefined ? 0 : clamp((v - m.r) / (m.t - m.r), 0, 1); };
-  const PAD_STEPS = [['steer', 'Push the LEFT STICK to the right'], ['gas', 'Pull the GAS trigger (right trigger)'], ['brake', 'Pull the BRAKE trigger (left trigger)'], ['hb', 'Press HANDBRAKE (A)'], ['up', 'Press SHIFT UP (right bumper)'], ['down', 'Press SHIFT DOWN (left bumper)'], ['cam', 'Press CAMERA (Y)'], ['reset', 'Press RESET (B)'], ['pause', 'Press PAUSE (Start)']];
+  const PAD_STEPS = [['steer', 'Push the LEFT STICK to the right'], ['gas', 'Pull the GAS trigger (right trigger)'], ['brake', 'Pull the BRAKE trigger (left trigger)'], ['hb', 'Press HANDBRAKE (A)'], ['up', 'Press SHIFT UP (right bumper)'], ['down', 'Press SHIFT DOWN (left bumper)'], ['cam', 'Press CAMERA (Y)'], ['reset', 'Press RESET (B)'], ['act', 'Press GET OUT / INTERACT (X)'], ['pause', 'Press PAUSE (Start)']];
   function padSetupStart(auto) { padSetup = { i: 0, map: {}, rest: null, idle: false }; openPanel('pPad', auto ? null : 'pOptions'); $('padStep').textContent = padRef ? '' : 'Press any button on the controller to begin'; if (padRef) padStepText(); }
   function padStepText() { $('padStep').textContent = (padSetup.i + 1) + ' of ' + PAD_STEPS.length + ': ' + PAD_STEPS[padSetup.i][1]; }
   function padOptText() { const g = padRef; $('padOpt').textContent = g ? 'Controller connected: ' + padName.replace(/\s*\(.*$/, '').trim() + ' · ' + g.buttons.length + ' buttons, ' + g.axes.length + ' axes, ' + (g.mapping === 'standard' ? 'standard layout' : 'non-standard layout: use Set up buttons') + (padMap ? ' · custom layout in use' : '') : 'No controller detected. Click in the game, then press any button on the controller.'; }

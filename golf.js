@@ -544,7 +544,7 @@
     if ((hudT -= dt) <= 0) { hudT = 0.1; refreshHud(); if (boardDirty) renderBoard(); }
   }
   function readPad(dt) {
-    const gp = B.game.getGamepad(6);
+    const gp = B.game.getPad ? B.game.getPad(6) : B.game.getGamepad(6);      // a custom-layout pad comes through game.js's standard view
     if (!gp) return;
     const aiming = R.phase === 'address' || R.phase === 'power' || R.phase === 'acc';
     for (let i = 0; i < 16; i++) { const q = gp.buttons[i], p = q && (q.pressed || q.value > 0.6) ? 1 : 0, hit = p && !padPrev[i]; padPrev[i] = p; if (!hit) continue;
