@@ -165,15 +165,26 @@
     // ---------- the ground: material ----------
     const mask = new Uint8Array(NX * NY * 4);
     for (let k = 0; k < NX * NY; k++) { const c = CLS[k]; mask[4 * k] = c === CL.fairway || c === CL.tee || c === CL.range ? 255 : 0; mask[4 * k + 1] = c === CL.green ? 255 : 0; mask[4 * k + 2] = c === CL.bunker ? 255 : 0; mask[4 * k + 3] = c === CL.path || c === CL.building ? 255 : 0; }
-    const maskTex = new T.DataTexture(mask, NX, NY, T.RGBAFormat); maskTex.minFilter = T.LinearFilter; maskTex.magFilter = T.LinearFilter; maskTex.generateMipmaps = false; maskTex.flipY = false; maskTex.needsUpdate = true;
+    // distances (m) for the edges: R to the green (the collar), G to mown grass (the first cut of rough), B outside a bunker (its
+    // lip), A inside a bunker (the sand face); two-pass chamfer transform over the 1 m grid, 0..255 = 0..6.4 m
+    const edgeDist = (inside) => { const d = new Float32Array(NX * NY), BIG = 1e6, a1 = 1, a2 = 1.4142;
+      for (let k = 0; k < NX * NY; k++) d[k] = inside(CLS[k]) ? 0 : BIG;
+      for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i; let v = d[k]; if (!v) continue; if (i) v = Math.min(v, d[k - 1] + a1); if (j) { v = Math.min(v, d[k - NX] + a1); if (i) v = Math.min(v, d[k - NX - 1] + a2); if (i < NX - 1) v = Math.min(v, d[k - NX + 1] + a2); } d[k] = v; }
+      for (let j = NY - 1; j >= 0; j--) for (let i = NX - 1; i >= 0; i--) { const k = j * NX + i; let v = d[k]; if (!v) continue; if (i < NX - 1) v = Math.min(v, d[k + 1] + a1); if (j < NY - 1) { v = Math.min(v, d[k + NX] + a1); if (i < NX - 1) v = Math.min(v, d[k + NX + 1] + a2); if (i) v = Math.min(v, d[k + NX - 1] + a2); } d[k] = v; }
+      return d; };
+    { const dG = edgeDist((c) => c === CL.green), dF = edgeDist((c) => c === CL.green || c === CL.fairway || c === CL.tee || c === CL.range), dBo = edgeDist((c) => c === CL.bunker), dBi = edgeDist((c) => c !== CL.bunker), edge = new Uint8Array(NX * NY * 4), q = (v) => Math.min(255, Math.round(v * 40));
+      for (let k = 0; k < NX * NY; k++) { edge[4 * k] = q(dG[k]); edge[4 * k + 1] = q(dF[k]); edge[4 * k + 2] = q(dBo[k]); edge[4 * k + 3] = q(dBi[k]); }
+      // one texture, the mask on the left half and the distances on the right (one sampler: a second data sampler read the wrong texture in Chromium's WebGL2)
+      const both = new Uint8Array(NX * NY * 8); for (let j = 0; j < NY; j++) { both.set(mask.subarray(j * NX * 4, (j + 1) * NX * 4), j * NX * 8); both.set(edge.subarray(j * NX * 4, (j + 1) * NX * 4), j * NX * 8 + NX * 4); }
+      G.maskTex = new T.DataTexture(both, NX * 2, NY, T.RGBAFormat); G.maskTex.minFilter = T.LinearFilter; G.maskTex.magFilter = T.LinearFilter; G.maskTex.generateMipmaps = false; G.maskTex.flipY = false; G.maskTex.needsUpdate = true; }
     const groundMat = new T.MeshLambertMaterial({ vertexColors: true, map: K.terrainMat.map });
     groundMat.onBeforeCompile = (sh) => {
-      sh.uniforms.golfMask = { value: maskTex }; sh.uniforms.golfOrg = { value: new T.Vector4(-X0 + 0.5, Y1 + 0.5, NX, NY) };
+      sh.uniforms.golfMask = { value: G.maskTex }; sh.uniforms.golfOrg = { value: new T.Vector4(-X0 + 0.5, Y1 + 0.5, NX, NY) };
       sh.vertexShader = 'attribute vec2 axis;\nvarying vec2 vGolf, vAxis;\nvarying vec3 vWp;\nvarying float vDist;\nuniform vec4 golfOrg;\n' + sh.vertexShader
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGolf = (position.xz + golfOrg.xy) / golfOrg.zw; vAxis = axis; vWp = position;')
         .replace('#include <project_vertex>', '#include <project_vertex>\n  vDist = -mvPosition.z;');
       sh.fragmentShader = 'uniform sampler2D golfMask;\nvarying vec2 vGolf, vAxis;\nvarying vec3 vWp;\nvarying float vDist;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-  vec4 gm = texture2D(golfMask, vGolf);
+  vec4 gm = texture2D(golfMask, vec2(vGolf.x * 0.5, vGolf.y));
   float mown = smoothstep(0.42, 0.58, gm.r), grn = smoothstep(0.42, 0.58, gm.g), sand = smoothstep(0.42, 0.58, gm.b), pav = smoothstep(0.42, 0.58, gm.a);
   float fade = 1.0 - smoothstep(120.0, 420.0, vDist), s = dot(vWp.xz, vAxis);
   float sf = 0.5 + 0.5 * smoothstep(-0.35, 0.35, sin(s * 1.0472)) * fade, sg = 0.5 + 0.5 * smoothstep(-0.5, 0.5, sin(s * 3.1416)) * fade;
@@ -182,7 +193,20 @@
   vec3 green = mix(vec3(0.07, 0.19, 0.04), vec3(0.115, 0.27, 0.055), sg) * (0.92 + 0.16 * tex);
   vec3 sandc = vec3(0.56, 0.47, 0.30) * (0.75 + 0.5 * tex);
   vec3 pavc = vec3(0.045, 0.046, 0.048) * (0.7 + 0.6 * tex);
-  diffuseColor.rgb = mix(diffuseColor.rgb, fair, mown); diffuseColor.rgb = mix(diffuseColor.rgb, green, grn); diffuseColor.rgb = mix(diffuseColor.rgb, sandc, sand); diffuseColor.rgb = mix(diffuseColor.rgb, pavc, pav);`);
+  diffuseColor.rgb = mix(diffuseColor.rgb, fair, mown); diffuseColor.rgb = mix(diffuseColor.rgb, green, grn); diffuseColor.rgb = mix(diffuseColor.rgb, sandc, sand); diffuseColor.rgb = mix(diffuseColor.rgb, pavc, pav);
+  // edges: the first cut of rough beside the mown grass, clumpy rough beyond, the collar round the green, bunker lips and raked sand
+  vec4 ge = texture2D(golfMask, vec2(0.5 + clamp(vGolf.x, 0.001, 0.999) * 0.5, vGolf.y)) * 6.375;
+  float tuft = texture2D(map, vWp.xz * 0.21).g, tuft2 = texture2D(map, vWp.xz * 0.047 + 0.3).g, near = 1.0 - smoothstep(60.0, 220.0, vDist);
+  float cut1 = (1.0 - mown) * (1.0 - grn) * (1.0 - sand) * (1.0 - pav) * (1.0 - smoothstep(1.6, 2.6, ge.g)) * step(0.01, ge.g);
+  float deep = (1.0 - mown) * (1.0 - grn) * (1.0 - sand) * (1.0 - pav) * smoothstep(3.5, 9.0, ge.g * 1.0 + 3.0 * smoothstep(5.0, 6.3, ge.g));
+  diffuseColor.rgb *= mix(1.0, 0.78 + 0.42 * tuft * tuft2 + 0.1 * tuft2, deep * near);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.095, 0.2, 0.04), vec3(0.12, 0.24, 0.05), sf) * (0.82 + 0.3 * tex), cut1 * 0.85);
+  float collar = grn < 0.5 ? (1.0 - smoothstep(0.9, 1.5, ge.r)) * step(0.01, ge.r) * (1.0 - sand) : 0.0;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.235, 0.048) * (0.9 + 0.2 * tex), collar);
+  float lip = (1.0 - sand) * (1.0 - smoothstep(0.15, 0.7, ge.b)) * step(0.01, ge.b), face = sand * (1.0 - smoothstep(0.2, 0.9, ge.a));
+  diffuseColor.rgb *= 1.0 - 0.32 * lip - 0.26 * face;
+  float rake = sand * (1.0 - face) * (0.5 + 0.5 * sin(dot(vWp.xz, vec2(0.6, 0.8)) * 14.0)) * (1.0 - smoothstep(30.0, 80.0, vDist));
+  diffuseColor.rgb *= 1.0 - 0.07 * rake;`);
     };
     const roughC = lin(0x5a7a2c), roughB = lin(0x7a7f3a), fieldC = lin(0x8d9a52), fieldB = lin(0xa89a5c), leafC = lin(0xa8682a);
     // the stripe axis: each hole's direction, looked up in 8 m cells; the range's its own
@@ -321,7 +345,9 @@
 
     // ---------- flags with cups (dynamic), tee markers, the range mat and yard posts (static) ----------
     const flags = Buf(), marks = Buf(), FLAG = lin(0xd62828), POLE = lin(0xf4f4f0), CUP = lin(0x101010), HOLE_RANGE = {};
+    const dress = !!B.golfDress;      // golf_dress.js draws the waving flags, cups and tee furniture instead
     for (const h of D.holes) {
+      if (dress) continue;
       const x = h.pin[0], z = -h.pin[1], y = G.heightAt(h.pin[0], h.pin[1]), v0 = flags.pos.length / 3;
       box(flags, CUP, x, y + 0.012, z, 0.22, 0.02, 0.22, 0); box(flags, POLE, x, y + 1.1, z, 0.035, 2.2, 0.035, 0);
       quad(flags, [x, y + 2.2, z], [x + 0.55, y + 2.05, z + 0.12], [x + 0.55, y + 1.8, z + 0.12], [x, y + 1.75, z], [0, 0, 1], FLAG);
@@ -334,7 +360,7 @@
     for (const s of D.cartSpots) box(marks, lin(0xf2f2f2), s[0], G.heightAt(s[0], s[1]) + 0.01, -s[1], 0.1, 0.02, 3.0, -s[2]);
     const flagMesh = new T.Mesh(bufGeo(flags), new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })), markMesh = new T.Mesh(bufGeo(marks), new T.MeshLambertMaterial({ vertexColors: true }));
     for (const m of [flagMesh, markMesh]) { m.name = 'golf:marks'; m.castShadow = true; m.visible = false; m.frustumCulled = false; scene.add(m); }
-    G.flag = (n, visible) => { const r = HOLE_RANGE[n]; if (!r || r[2] === (visible ? 0 : 1)) return; r[2] = visible ? 0 : 1; const p = flagMesh.geometry.attributes.position, a = p.array, d = visible ? 1000 : -1000; for (let k = r[0]; k < r[1]; k++) a[3 * k + 1] += d; p.needsUpdate = true; };
+    G.flag = dress ? (n, visible) => B.golfDress.flag(n, visible) : (n, visible) => { const r = HOLE_RANGE[n]; if (!r || r[2] === (visible ? 0 : 1)) return; r[2] = visible ? 0 : 1; const p = flagMesh.geometry.attributes.position, a = p.array, d = visible ? 1000 : -1000; for (let k = r[0]; k < r[1]; k++) a[3 * k + 1] += d; p.needsUpdate = true; };
 
     // ---------- per frame: build on approach, level of detail, the patch, the fold of routes.js's lazy terrain ----------
     const stat = [water, extMesh, innMesh, winMesh, flagMesh, markMesh]; let on = false, lodT = 0, lx = 1e9, lz = 1e9, scanT = 0;

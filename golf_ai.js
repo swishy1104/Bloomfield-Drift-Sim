@@ -79,6 +79,11 @@
     while (o.mode < 2 && n++ < 900) { P.step(o, 1 / 60, false, 0, 0); const d = hyp(o.x - p[0], o.y - p[1]); if (d < best) { best = d; side = (o.x - p[0]) * -cy + (o.y - p[1]) * cx; } }
     out.x = o.x; out.y = o.y; out.mode = o.mode; out.miss = best; out.side = side; out.along = (o.x - a.b.x) * cx + (o.y - a.b.y) * cy; return out;
   }
+  // the hole's centre line (tee, corners, green): arc length at a point's projection, the point at an arc length, distance off it
+  const TG = [0, 0];
+  function arcAt(P0, x, y) { let bs = 0, bd = 1e18, acc = 0; for (let k = 0; k + 1 < P0.length; k++) { const ax = P0[k][0], ay = P0[k][1], ex = P0[k + 1][0] - ax, ey = P0[k + 1][1] - ay, L = hyp(ex, ey) || 1e-9, t = clamp(((x - ax) * ex + (y - ay) * ey) / (L * L), 0, 1), d = hyp(ax + ex * t - x, ay + ey * t - y); if (d < bd) { bd = d; bs = acc + t * L; } acc += L; } return bs; }
+  function pointAt(P0, s, out) { let acc = 0; for (let k = 0; k + 1 < P0.length; k++) { const ax = P0[k][0], ay = P0[k][1], ex = P0[k + 1][0] - ax, ey = P0[k + 1][1] - ay, L = hyp(ex, ey); if (acc + L >= s) { const t = (s - acc) / (L || 1); out[0] = ax + ex * t; out[1] = ay + ey * t; return out; } acc += L; } const q = P0[P0.length - 1]; out[0] = q[0]; out[1] = q[1]; return out; }
+  function offLine(P0, x, y) { let bd = 1e18; for (let k = 0; k + 1 < P0.length; k++) { const ax = P0[k][0], ay = P0[k][1], ex = P0[k + 1][0] - ax, ey = P0[k + 1][1] - ay, L2 = ex * ex + ey * ey || 1e-9, t = clamp(((x - ax) * ex + (y - ay) * ey) / L2, 0, 1); bd = Math.min(bd, hyp(ax + ex * t - x, ay + ey * t - y)); } return bd; }
   const r1 = { x: 0, y: 0, mode: 0, carry: 0, surf: '', miss: 0, side: 0, along: 0 };
   const PEN = { water: 45, oob: 55, bunker: 9, rough: 4, path: 1, tee: 0, fairway: 0, green: 0 };
   function plan(a) {
@@ -92,19 +97,19 @@
       pl.aim = aim; pl.v = v; pl.power = clamp(v / 5.5, 0.12, 1.1); return pl;
     }
     pl.putt = false;
-    // the target: the pin, or the farthest point of the hole's line within the driver's reach
-    const h = R().hole, reach = P.CLUBS[0].carry * 1.12; let tg = p;
-    if (d > reach && h.path && h.path.length > 2) { for (let k = h.path.length - 2; k >= 1; k--) { const q = h.path[k]; if (hyp(q[0] - a.b.x, q[1] - a.b.y) <= reach && hyp(q[0] - p[0], q[1] - p[1]) < d) { tg = q; break; } } if (tg === p) tg = h.path[1]; }
-    const td = hyp(tg[0] - a.b.x, tg[1] - a.b.y), aimT = Math.atan2(tg[1] - a.b.y, tg[0] - a.b.x), toPin = tg === p, onTee = surf === 'tee';
-    let best = 1e18, bc = 0, bp = 1, ba = aimT;
+    // the target: the pin when a club reaches it, else the point of the hole's centre line one long shot further on
+    const h = R().hole, onTee = surf === 'tee', reach = P.CLUBS[onTee ? 0 : 1].carry * P.lieFactor(surf, P.CLUBS[onTee ? 0 : 1]) * 1.06; let tg = p;
+    if (d > reach && h.path && h.path.length > 1) { const s0 = arcAt(h.path, a.b.x, a.b.y); tg = pointAt(h.path, s0 + reach * 0.97, TG); }
+    const td = hyp(tg[0] - a.b.x, tg[1] - a.b.y), aimT = Math.atan2(tg[1] - a.b.y, tg[0] - a.b.x), toPin = tg === p;
+    let best = 1e18, bc = P.CLUBS.length - 2, bp = clamp(td / Math.max(20, P.CLUBS[P.CLUBS.length - 2].carry), 0.15, 1), ba = aimT;
     for (let ci = 0; ci < P.CLUBS.length - 1; ci++) {
       const c = P.CLUBS[ci]; if (c.id === 'Dr' && !onTee) continue;
-      const car = c.carry * P.lieFactor(surf, c); if (car < td * (toPin ? 0.55 : 0.75) - 8 || (toPin && car > td * 1.6 + 25)) continue;
+      const car = c.carry * P.lieFactor(surf, c); if (car < td * (toPin ? 0.55 : 0.6) - 8 || (toPin && car > td * 1.6 + 25 && !c.wedge)) continue;
       let power = 1;
       if (toPin) { let lo = 0.15, hi = 1.0; simFull(a, ci, 1, aimT, r1); if (hyp(r1.x - a.b.x, r1.y - a.b.y) > td) { for (let k = 0; k < 8; k++) { power = (lo + hi) / 2; simFull(a, ci, power, aimT, r1); if (hyp(r1.x - a.b.x, r1.y - a.b.y) < td) lo = power; else hi = power; } power = (lo + hi) / 2; } }
       simFull(a, ci, power, aimT, r1);
-      const left = hyp(r1.x - p[0], r1.y - p[1]);
-      let sc = hyp(r1.x - tg[0], r1.y - tg[1]) + (PEN[r1.surf] || 0) + (r1.mode === 3 ? 45 : 0) + (toPin ? 0 : left * 0.15) + (power < 0.55 && !c.wedge && c.id !== 'PW' && c.id !== '9i' ? 8 : 0);
+      const off = h.path && !toPin ? Math.max(0, offLine(h.path, r1.x, r1.y) - 12) : 0;
+      let sc = hyp(r1.x - tg[0], r1.y - tg[1]) + (PEN[r1.surf] || 0) + (r1.mode === 3 ? 45 : 0) + off * 0.8 + (power < 0.55 && !c.wedge && c.id !== 'PW' && c.id !== '9i' ? 8 : 0);
       if (sc < best) { best = sc; bc = ci; bp = power; }
     }
     // aim: one correction for the wind's push and the slope (the miss across the line, at the target's distance)
@@ -257,7 +262,12 @@
   B.golfAI = {
     start, end, startHole, update, busy, holeDone, fastFinish, save, load, restoreHole, SKILL, list,
     watching: () => watchAg, get waitMsg() { return waitMsg; }, skipWatch() { watchAg = null; watchHold = 0; }, get skill() { return skillId; }, get ready() { return built; },
-    debug: { plan, simFull, simPutt },
+    debug: { plan, simFull, simPutt,
+      trial(x, y, sk, n) {        // n shots from (x, y) at a skill, headless: [{ x, y, mode, stroke }] (calibration)
+        const a = agent(0), was = skill, wasId = skillId, res = []; skill = SKILL[sk] || skill; quiet = true;
+        for (let k = 0; k < (n || 1); k++) { put(a, x, y); a.stroke = 0; a.teed = true; address(a); launch(a); const o = a.b, w = P.windMean(); let m = 0; while (o.mode < 2 && m++ < 60 * 120) P.step(o, P.PHYS.dt, false, w.x, w.y); res.push({ x: o.x, y: o.y, mode: o.mode, surf: GW().surfaceAt(o.x, o.y), club: P.CLUBS[a.plan.ci].id }); }
+        a.state = 'idle'; a.ballMesh.visible = false; skill = was; skillId = wasId; quiet = false; watchAg = null; return res;
+      } },
   };
   let tries = 0;
   (function wait() { if (B.golf && B.golf.ready && B.golf.phys && B.golfer && B.game && B.game.scene) { try { build(); } catch (e) { console.error('golf AI failed to build', e); } } else if (tries++ < 600) setTimeout(wait, 200); })();
