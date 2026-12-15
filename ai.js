@@ -227,7 +227,7 @@
     }
     if (on && !a.on) { a.on = true; if (!ai.agents.includes(a)) ai.agents.push(a); if (!W.dynamic.includes(a.d0)) W.dynamic.push(a.d0, a.d1); }
     if (!on && a.on) { a.on = false; const i = ai.agents.indexOf(a); if (i >= 0) ai.agents.splice(i, 1); a.d0.x = a.d0.z = a.d1.x = a.d1.z = 1e6; a.d0.vx = a.d0.vz = a.d1.vx = a.d1.vz = 0; a.x = a.z = 1e6; }
-    if (a.view) a.view.group.visible = !!on;
+    if (a.view) { a.view.group.visible = !!on; if (on && a.view.setLights) a.view.setLights(W.time === 'dusk' || W.time === 'night', false); }      // lamps for the time of day (a night race)
   }
 
   // the player's car as two circles (world), refreshed once a frame

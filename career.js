@@ -96,6 +96,7 @@
     .crMedal{font:22px/1 var(--display);letter-spacing:.04em;white-space:nowrap} .crMedal.m3{color:var(--gold)} .crMedal.m2{color:#d8d8d2} .crMedal.m1{color:#c98a4e} .crMedal.m0{color:rgba(246,234,211,.28)}
     #crUps{display:flex;flex-direction:column;gap:6px}
     #crUps .item{padding:6px 10px} #crUps .pips{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle} #crUps .pips i{width:14px;height:6px;border-radius:2px;background:rgba(246,234,211,.2)} #crUps .pips i.on{background:var(--gold)}
+    #crList .crFeat{box-shadow:inset 3px 0 0 var(--gold);background:rgba(242,194,48,.1)}
     #carList .crPrice{color:var(--gold);font-weight:700} #carList .crLocked{color:#f5a392;font-weight:700}`;
   const HUD = $('stage2'), toasts = add(HUD, 'div'); toasts.id = 'crToasts';
   const live = [];
@@ -279,16 +280,20 @@
     const ev = B.events, types = ev ? ev.TYPES : {};
     for (const t in types) { const s = add(keyRow, 'span', '', types[t].label); s.style.setProperty('--c', types[t].color); }
     if (!ev) { add(list, 'p', '', 'Events are not installed.'); return; }
+    const row = (e, note) => {
+      const it = add(list, 'div', 'item' + (e.featured ? ' crFeat' : '')), g = add(it, 'div', 'grow'); add(g, 'b', '', e.name);
+      const lk = ev.locked ? ev.locked(e) : (l < (e.lvl || 1) ? 'Level ' + e.lvl : ''), sp = add(g, 'span', '', ''); if (lk && l < (e.lvl || 1)) add(sp, 'span', 'lock', 'Level ' + e.lvl + ' · '); sp.append(note || ev.describe(e));
+      if (e.tiers) add(it, 'i', 'crMedal m' + (st.medals[e.id] || 0), medalText(st.medals[e.id] || 0));
+      if (!lk && e.startable) add(it, 'button', 'btn small primary', 'Start').onclick = () => ev.start(e, true);
+      add(it, 'button', 'btn small ghost', 'Show on map').onclick = () => ev.showOnMap(e);
+    };
+    const feat = ev.list.filter((e) => e.featured);
+    if (feat.length) { add(list, 'div', 'crH', 'Featured'); for (const e of feat) row(e, e.featured + ' · ' + ev.describe(e)); }
     for (const t in types) {
       const evs = ev.list.filter((e) => e.type === t); if (!evs.length) continue;
-      add(list, 'div', 'crH', types[t].label + 's');
-      for (const e of evs) {
-        const it = add(list, 'div', 'item'), g = add(it, 'div', 'grow'); add(g, 'b', '', e.name);
-        const locked = l < (e.lvl || 1), sp = add(g, 'span', '', ''); if (locked) add(sp, 'span', 'lock', 'Level ' + e.lvl + ' · '); sp.append(ev.describe(e));
-        if (e.tiers) add(it, 'i', 'crMedal m' + (st.medals[e.id] || 0), medalText(st.medals[e.id] || 0));
-        if (!locked && e.startable) add(it, 'button', 'btn small primary', 'Start').onclick = () => ev.start(e, true);
-        add(it, 'button', 'btn small ghost', 'Show on map').onclick = () => ev.showOnMap(e);
-      }
+      add(list, 'div', 'crH', t === 'street' ? 'Rival ladder' : types[t].label + 's');
+      if (t === 'street' && ev.RIVALS) { const p = add(list, 'p', 'fine'); p.textContent = Object.values(ev.RIVALS).map((r) => r.name + ': ' + r.style.toLowerCase()).join(' · '); }
+      for (const e of evs) row(e);
     }
     requestAnimationFrame(drawMap);
   }

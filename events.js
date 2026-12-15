@@ -39,16 +39,19 @@
     { id: 'p-main', type: 'race', lvl: 2, pay: 420, rep: 20, v: [20, 25, 29] },
     { id: 'p-cold', type: 'race', lvl: 3, pay: 480, rep: 22, v: [14, 17, 20] },
     { id: 'p-hwy', type: 'race', lvl: 4, pay: 600, rep: 26, v: [22, 27, 31] },
-    { id: 'p-taco', type: 'race', lvl: 5, pay: 1200, rep: 45, v: [24, 28, 31] },
+    { id: 'p-taco', type: 'race', lvl: 4, pay: 1800, rep: 70, v: [24, 28, 31], featured: 'Featured night event: from the Linton Taco Bell over the White River and home down US 231, after dark' },
     { id: 'tt-grid', type: 'trial', name: 'Downtown Grid', street: 'Franklin, Davis, Seminary and Main', lvl: 1, pay: 260, rep: 12, laps: 1, v: [11, 13.5, 16], pts: [[-51, 57], [-51, -143], [-51, -336], [-266, -335], [-248, -143], [-248, 58]] },
     { id: 'tt-spring', type: 'trial', name: 'East Spring Street', street: 'East Spring Street', lvl: 1, pay: 220, rep: 10, laps: 0, v: [16, 20, 24], pts: [[50, -44], [126, -44], [294, -48], [619, -226], [665, -259]] },
     { id: 'tt-north', type: 'trial', name: 'North Washington Street', street: 'North Washington Street', lvl: 2, pay: 300, rep: 14, laps: 0, v: [18, 22, 26], pts: [[51, 174], [56, 234], [65, 388], [70, 477], [73, 880]] },
     { id: 'tt-rail', type: 'trial', name: 'Railroad Street', street: 'Railroad Street', lvl: 3, pay: 340, rep: 16, laps: 0, v: [16, 20, 24], pts: [[-322, -844], [-414, -796], [-754, -612], [-1134, -384]] },
     { id: 'tt-furnace', type: 'trial', name: 'Furnace Road', street: 'Furnace Road', lvl: 4, pay: 420, rep: 20, laps: 0, v: [20, 25, 29], pts: [[331, -1147], [609, -1152], [1100, -1135], [1578, -1115], [1614, -1139]] },
-    { id: 'sr-hollar', type: 'street', name: 'Sand Hollar Drag', street: 'Sand Hollar Road', lvl: 1, pay: [500, 250, 100], rep: [30, 14, 6], laps: 0, rivals: ['dart', 'passat'], pts: [[73, 880], [500, 873], [940, 866]] },
-    { id: 'sr-lincoln', type: 'street', name: 'Lincoln Drive Run', street: 'Lincoln Drive', lvl: 2, pay: [650, 320, 120], rep: [36, 16, 6], laps: 0, rivals: ['mazda3', 'ranger'], pts: [[-515, 486], [-276, 941], [-274, 1231]] },
-    { id: 'sr-seminary', type: 'street', name: 'Seminary Street Showdown', street: 'Seminary, South, Lewis and Main', lvl: 3, pay: [900, 450, 180], rep: [44, 20, 8], laps: 2, rivals: ['miata', 'mazda3', 'dart'], pts: [[-248, 58], [-248, -143], [-250, -242], [-404, -241], [-404, -43], [-403, 58]] },
-    { id: 'sr-washington', type: 'street', name: 'Washington Street Sprint', street: 'South Washington Street', lvl: 4, pay: [1200, 600, 240], rep: [55, 26, 10], laps: 0, rivals: ['mustang', 'e300', 'crownvic'], pts: [[49, -243], [49, -425], [84, -610], [188, -834]] },
+    // the rival ladder: each rung needs the one before it won; the boss of a rung is its first rival
+    { id: 'sr-hollar', type: 'street', rung: 1, name: 'Sand Hollar Drag', street: 'Sand Hollar Road', lvl: 1, pay: [500, 250, 100], rep: [30, 14, 6], laps: 0, rivals: ['dust', 'cody'], pts: [[73, 880], [500, 873], [940, 866]] },
+    { id: 'sr-lincoln', type: 'street', rung: 2, name: 'Lincoln Drive Run', street: 'Lincoln Drive', lvl: 2, pay: [700, 320, 120], rep: [38, 16, 6], laps: 0, rivals: ['kayla', 'cody'], pts: [[-515, 486], [-276, 941], [-274, 1231]] },
+    { id: 'sr-seminary', type: 'street', rung: 3, name: 'Seminary Street Showdown', street: 'Seminary, South, Lewis and Main', lvl: 3, pay: [1000, 450, 180], rep: [48, 20, 8], laps: 2, rivals: ['ray', 'dust', 'kayla'], pts: [[-248, 58], [-248, -143], [-250, -242], [-404, -241], [-404, -43], [-403, 58]] },
+    { id: 'sr-washington', type: 'street', rung: 4, name: 'Washington Street Sprint', street: 'South Washington Street', lvl: 4, pay: [1400, 600, 240], rep: [60, 26, 10], laps: 0, rivals: ['vance', 'ray', 'kayla'], pts: [[49, -243], [49, -425], [84, -610], [188, -834]] },
+    { id: 'sr-final', type: 'street', rung: 5, name: 'The Courthouse Crown', street: 'Main, Washington, South and Seminary, at night', lvl: 5, pay: [3500, 1200, 450], rep: [130, 50, 20], laps: 2, night: true, rivals: ['vance', 'ray', 'kayla'], pts: [[-248, 58], [50, 57], [49, -243], [-155, -242], [-250, -242], [-248, -143]],
+      featured: 'The ladder final: two night laps of downtown against Vance Kettering for the Courthouse Crown' },
     { id: 'dl-ruler', type: 'delivery', name: 'Ruler Foods groceries', at: 'Ruler Foods', lvl: 1, cargo: 'groceries', v: 11 },
     { id: 'dl-pizza', type: 'delivery', name: 'Genevas Pizza, hot', at: 'Genevas Pizza', lvl: 1, cargo: 'hot pizza', v: 13.5, hot: true },
     { id: 'dl-napa', type: 'delivery', name: 'NAPA Auto Parts run', at: 'NAPA Auto Parts', lvl: 2, cargo: 'auto parts', v: 12 },
@@ -58,9 +61,18 @@
     { id: 'tx-hucks', type: 'taxi', name: "Huck's taxi stand", at: "Huck's Food and Fuel", lvl: 2 },
     { id: 'tx-dg', type: 'taxi', name: 'Dollar General taxi stand', at: 'Dollar General', lvl: 3 },
   ];
+  // street-race rivals (fictional): car, paint, how they drive (grip m/s2, top speed and power factors, how far ahead they look for you and
+  // how far they swerve: a short look and a small swerve means they lean on you), and what they say
+  const RIVALS = {
+    cody: { name: 'Cody Briggs', car: 'dart', color: 0x3aa0c8, style: 'Clean but green', alat: 7.6, v: 0.92, acc: 0.95, look: 30, swerve: 2.6, hi: 'Cody Briggs: "First race? Me too, sort of."', lo: 'Cody Briggs: "Good race. I need a faster car."' },
+    dust: { name: 'Dustin "Dust" Harker', car: 'ranger', color: 0x7a1f2b, style: 'Aggressive: leans on you and brakes late', alat: 8.0, v: 1.0, acc: 1.12, decel: 10.5, look: 8, swerve: 0.9, hi: 'Dust Harker: "Keep it off my bumper, city kid."', lo: 'Dust Harker: "Lucky. Real lucky."' },
+    kayla: { name: 'Kayla Moore', car: 'miata', color: 0x2f6b3a, style: 'Corner specialist: carries speed through every bend', alat: 9.7, v: 0.93, acc: 1.0, look: 24, swerve: 2.2, hi: 'Kayla Moore: "See you at the first corner. Or not."', lo: 'Kayla Moore: "You brake later than you look like you would."' },
+    ray: { name: 'Ray Tolliver', car: 'e300', color: 0x1f4fa8, style: 'Clean and fast: never touches you, never misses an apex', alat: 8.6, v: 1.03, acc: 1.02, look: 32, swerve: 2.8, hi: 'Ray Tolliver: "Clean race. Let\'s keep it that way."', lo: 'Ray Tolliver: "Well driven. Truly."' },
+    vance: { name: 'Vance Kettering', car: 'mustang', color: 0x16181d, style: 'The boss: the fastest car on the square, and he knows it', alat: 9.1, v: 1.05, acc: 1.1, decel: 9.5, look: 16, swerve: 1.6, hi: 'Vance Kettering: "The Crown stays on my side of the square."', lo: 'Vance Kettering: "...Take the Crown. For now."' },
+  };
   const ZONE_LVL = { sqw: 1, sqe: 1, semi: 1, hwy: 2, spring: 3, cold: 2, north: 2, david: 3 };
 
-  const E = B.events = { TYPES, list: [], byId: {}, start, showOnMap, describe, drawMap, job: null, rivals: [], objective: null, cancelJob };
+  const E = B.events = { TYPES, RIVALS, list: [], byId: {}, start, locked, ladderNote, showOnMap, describe, drawMap, job: null, rivals: [], objective: null, cancelJob };
   const car = () => game.car, career = () => B.career, store = game.store;
   const lvl = () => (B.career ? B.career.level() : 99);
   const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
@@ -78,7 +90,8 @@
     #evJob .k{font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)} #evJob .k b{color:var(--cream)}
     #evJob .t{font:700 34px/1 var(--text);font-variant-numeric:tabular-nums} #evJob .t.low{color:#f5a392}
     #evJob .m{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);font-variant-numeric:tabular-nums} #evJob .m b{color:var(--gold)}
-    #evPos{font:700 18px/1 var(--text);letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1px 4px #000;color:var(--cream)} #evPos b{font:26px/1 var(--display);color:var(--gold)}
+    #evPos .nb{font-size:14px;letter-spacing:.06em;color:var(--dim);margin-top:4px;text-align:center}
+    #evPos{text-align:center;font:700 18px/1 var(--text);letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1px 4px #000;color:var(--cream)} #evPos b{font:26px/1 var(--display);color:var(--gold)}
     #evCompass{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}`;
   const prompt = add($('stage2'), 'button'); prompt.id = 'evPrompt'; prompt.hidden = true;
   const pK = add(prompt, 'div', 'k'), pN = add(prompt, 'div', 'n'), pG = add(prompt, 'div', 'g');
@@ -105,7 +118,7 @@
         const c = game.courses.find((q) => q.id === e.id); if (!c) continue;
         e.course = c; e.name = c.name; e.street = c.sub || streetOf(c.pts[0]); e.laps = c.laps;
       } else if (e.type === 'trial' || e.type === 'street') {
-        e.course = { id: e.id, name: e.name, sub: TYPES[e.type].label, laps: e.laps, pts: e.pts.map((p) => { const s = snap(p[0], p[1]); return [s[0], s[1]]; }), career: true };
+        e.course = { id: e.id, name: e.name, sub: TYPES[e.type].label, laps: e.laps, night: !!e.night, pts: e.pts.map((p) => { const s = snap(p[0], p[1]); return [s[0], s[1]]; }), career: true };
       } else {
         const p = placeByName(e.at); if (!p) continue; const s = snap(p[0], p[1], 120); e.x = s[0]; e.y = s[1]; e.place = p; e.street = s[2] && s[2].name ? s[2].name : 'Bloomfield';
       }
@@ -134,7 +147,7 @@
   function describe(e) {
     const st = B.career ? B.career.state : { medals: {} };
     if (e.type === 'race' || e.type === 'trial') { const best = (store.get('bests', {}) || {})[e.course.id]; return e.street + ' · ' + (e.len / 1609.34).toFixed(1) + ' mi' + (e.laps ? ' · ' + e.laps + (e.laps > 1 ? ' laps' : ' lap') : '') + ' · gold ' + fmt(e.times[2]) + (best ? ' · best ' + fmt(best) : '') + ' · up to $' + Math.round(e.pay * 1.75).toLocaleString(); }
-    if (e.type === 'street') return e.street + ' · ' + e.rivals.length + ' rivals · ' + (e.len / 1609.34).toFixed(1) + ' mi · win $' + e.pay[0].toLocaleString() + (st.medals[e.id] === 3 ? ' · won' : '');
+    if (e.type === 'street') return 'Rung ' + e.rung + ' · vs ' + e.rivals.map((r) => RIVALS[r].name).join(', ') + ' · ' + (e.len / 1609.34).toFixed(1) + ' mi' + (e.laps ? ' · ' + e.laps + ' laps' : '') + ' · win $' + e.pay[0].toLocaleString() + (st.medals[e.id] === 3 ? ' · won' : '') + (ladderNote(e) ? ' · ' + ladderNote(e) : '');
     if (e.type === 'drift') { const z = e.zone, best = (store.get('ch.zones', {}) || {})[z.id] || 0; return e.street + ' · stars at ' + z.th.map((v) => v.toLocaleString()).join(' / ') + (best ? ' · best ' + Math.round(best).toLocaleString() : '') + ' · drive in through a gate'; }
     if (e.type === 'delivery') return 'From ' + e.at + ' on ' + e.street + ' · ' + e.cargo + (e.fragile ? ' (fragile: crashes cost double)' : e.hot ? ' (hot: a tight clock)' : '');
     return 'On ' + e.street + ' by ' + e.at + ' · fares across town, tips for a smooth or a quick ride';
@@ -157,9 +170,12 @@
   let mapTarget = null;
 
   // ------------------------------------------------------------------ starting events
+  // ladder: a rung opens once the rung before it is won (medal 3)
+  function ladderNote(e) { if (!e.rung || e.rung < 2) return ''; const prev = E.list.find((q) => q.rung === e.rung - 1), st = B.career ? B.career.state : null; return prev && st && st.medals[prev.id] !== 3 ? 'win ' + prev.name + ' first' : ''; }
+  function locked(e) { return lvl() < (e.lvl || 1) ? 'Reach level ' + e.lvl : ladderNote(e) ? cap(ladderNote(e)) : ''; }
   function start(e, go) {
     if (!ready) return;
-    if (lvl() < (e.lvl || 1)) { game.toast('Reach level ' + e.lvl + ' for ' + e.name); return; }
+    const lk = locked(e); if (lk) { game.toast(lk + ' for ' + e.name); return; }
     if (game.race && game.race.state !== 'done') { game.toast('Quit the race first'); return; }
     if (E.job) cancelJob('Job abandoned');
     if (B.pursuit && B.pursuit.active) { game.toast('Lose the police first'); return; }
@@ -248,7 +264,9 @@
     if (e.type === 'street') {
       const place = position(true), pay = e.pay[place - 1] || 0, rep = e.rep[place - 1] || 2, tier = Math.max(0, 4 - place); C.medal(e.id, tier);
       if (place === 1) C.stat('wins'); C.stat('events');
-      C.reward(pay, rep, place === 1 ? 'Street race won' : ['', '', 'Second place', 'Third place'][place] || place + 'th place', e.name + ' · ' + fmt(t));
+      const boss = RIVALS[e.rivals[0]], first = place === 1 && C.medal(e.id + '.won', 1);
+      C.reward(pay, rep, place === 1 ? (e.rung === 5 ? 'The Courthouse Crown is yours' : 'You beat ' + boss.name) : ['', '', 'Second place', 'Third place'][place] || place + 'th place', e.name + ' · ' + fmt(t) + (place === 1 ? ' · ' + boss.lo : ''), place === 1 ? 'lvl' : '');
+      if (first) { const nx = E.list.find((q) => q.rung === e.rung + 1); if (nx) setTimeout(() => B.career.toast('Rival ladder: next up', nx.name + ' vs ' + RIVALS[nx.rivals[0]].name + (lvl() < nx.lvl ? ' (level ' + nx.lvl + ')' : '')), 1500); }
       posEl.hidden = true; return;
     }
     const tier = t <= e.times[2] ? 3 : t <= e.times[1] ? 2 : t <= e.times[0] ? 1 : 0, gained = C.medal(e.id, tier);
@@ -276,16 +294,18 @@
     const S = new Float32Array(RPATH.n); for (let i = 1; i < RPATH.n; i++) S[i] = S[i - 1] + Math.hypot(RPATH.PX[i] - RPATH.PX[i - 1], RPATH.PZ[i] - RPATH.PZ[i - 1]);
     startS = S[marks[0]]; gateS = marks.slice(1).map((i) => S[i]); totalS = gateS[gateS.length - 1];
     const skill = 0.9 + 0.035 * e.lvl, grid = startS > 25 ? [[-9, -1.3], [-16, 1.3], [-23, -1.3]] : [[1, -2.6], [1, 2.6], [11, 0]];      // a staggered file behind the player, or alongside at a road end
-    e.rivals.forEach((id, k) => {
-      const DP = window.DriftPhysics, spec = DP.makeCar(DP.CARS.find((q) => q.id === id) || DP.CARS[0], false).spec;      // derived sizes (a, b, ...) for the model
+    e.rivals.forEach((rid, k) => {
+      const R = RIVALS[rid], DP = window.DriftPhysics, spec = DP.makeCar(DP.CARS.find((q) => q.id === R.car) || DP.CARS[0], false).spec;      // derived sizes (a, b, ...) for the model
       const vtop = Math.min(62, 0.9 * (spec.vgov || 70)), pwr = Math.max(...spec.tq.map((q) => q[1] * q[0] / 7127)) / spec.m;
       let a = E.rivals[k];
-      if (!a || a.spec.id !== spec.id) { if (a) a.remove(); a = E.rivals[k] = ai.agent({ spec, color: [0x1f4fa8, 0x2f6b3a, 0x5a2d82][k], vtop, alat: 8.2 * skill, accel: clamp(pwr * 28, 3.2, 6) * skill, decel: 8.5, lat: grid[k][1] }); }
-      Object.assign(a, { vtop: vtop * skill, lat0: grid[k][1], lat: grid[k][1], latT: grid[k][1], k: 0, endV: 0, base: skill });
+      if (!a || a.rid !== rid) { if (a) a.remove(); a = E.rivals[k] = ai.agent({ spec, color: R.color, vtop, alat: 8, accel: 4, decel: 8.5, lat: grid[k][1] }); a.rid = rid; }
+      Object.assign(a, { vtop: vtop * skill * R.v, alat: R.alat * skill, accel: clamp(pwr * 28, 3.2, 6) * skill * R.acc, decel: R.decel || 8.5, look: R.look, swerve: R.swerve,
+        lat0: grid[k][1], lat: grid[k][1], latT: grid[k][1], k: 0, endV: 0, base: skill, name: R.name });
       a.PX.set(RPATH.PX.subarray(0, RPATH.n)); a.PZ.set(RPATH.PZ.subarray(0, RPATH.n)); a.n = RPATH.n; a.follow();
       a.s = startS + grid[k][0]; a.v = 0; a.show(true); a.step(1 / 60); rivalDone[k] = 0;
     });
     E.rivals.length = e.rivals.length;
+    const boss = RIVALS[e.rivals[0]]; setTimeout(() => { if (game.race && game.race.course === c) game.toast(boss.hi); }, 400);
   }
   function hideRivals() { for (const a of E.rivals) a.remove(); rivalDone = []; }
   function playerLeft() {      // metres of course left for the player: the gates still to pass plus the straight run to the next one
@@ -303,21 +323,25 @@
     for (let k = 0; k < E.rivals.length; k++) {
       const a = E.rivals[k]; if (!a.on) continue;
       if (r.state === 'count') { a.k = 0; a.v = 0; }
-      else { const lead = me - (totalS - a.s); a.k = a.s >= totalS - 3 ? 0.6 : clamp(1 + (lead > 80 ? -0.08 : lead < -80 ? 0.08 : -lead / 1000), 0.92, 1.08); }
+      else { const lead = me - (totalS - a.s); a.k = a.s >= totalS - 3 ? 0.6 : clamp(1 - lead / 3000, 0.96, 1.04); }      // subtle rubber band: 4 % at 120 m
       a.step(dt);
       if (!rivalDone[k] && a.s >= totalS - 3 && r.state !== 'count') rivalDone[k] = r.t || 1e-3;
     }
-    if (r.state !== 'done') { const p = position(false); setPos(p, E.rivals.length + 1); }
+    if (r.state !== 'done' && (posT -= dt) <= 0) {
+      posT = 0.25; const p = position(false); let who = '', gap = 1e9;
+      for (let k = 0; k < E.rivals.length; k++) { const d = (totalS - E.rivals[k].s) - me; if (Math.abs(d) < Math.abs(gap)) { gap = d; who = E.rivals[k].name.split(' ').pop().replace(/"/g, ''); } }
+      setPos(p, E.rivals.length + 1, who ? who + (gap < 0 ? ' ahead ' : ' behind ') + Math.round(Math.abs(gap) * 3.281 / 10) * 10 + ' ft' : '');
+    }
   }
-  let posShown = '';
-  function setPos(p, n) { const v = p + '/' + n; if (v === posShown) return; posShown = v; posEl.textContent = ''; posEl.append('Position '); add(posEl, 'b', '', String(p)); posEl.append(' / ' + n); }
+  let posShown = '', posT = 0;
+  function setPos(p, n, note) { const v = p + '/' + n + note; if (v === posShown) return; posShown = v; posEl.textContent = ''; posEl.append('Position '); add(posEl, 'b', '', String(p)); posEl.append(' / ' + n); if (note) add(posEl, 'div', 'nb', note); }
 
   // ------------------------------------------------------------------ the map (T) and the career page map
   function drawMap(g, u) {
     if (!ready) return; const k = W.mapScale;
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + 11 * u + 'px "Barlow Condensed", Arial';
     for (const e of E.list) {
-      const x = (e.x + W.HALF) * k, y = (-e.y + W.HALF) * k, locked = lvl() < (e.lvl || 1);
+      const x = (e.x + W.HALF) * k, y = (-e.y + W.HALF) * k, locked = !!E.locked(e);
       g.globalAlpha = locked ? 0.55 : 1; g.fillStyle = TYPES[e.type].color; g.strokeStyle = '#1b1a1c'; g.lineWidth = 2 * u;
       g.beginPath(); g.arc(x, y, 8 * u, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#1b1a1c'; g.fillText(TYPES[e.type].key, x, y + 0.5 * u);
     }
@@ -362,9 +386,9 @@
     if (near !== nearShown) {
       nearShown = near; prompt.hidden = !near;
       if (near) {
-        const locked = lvl() < (near.lvl || 1); prompt.classList.toggle('lock', locked); prompt.style.setProperty('--c', TYPES[near.type].color);
+        const lk = locked(near); prompt.classList.toggle('lock', !!lk); prompt.style.setProperty('--c', TYPES[near.type].color);
         pK.textContent = ''; add(pK, 'b', '', TYPES[near.type].label); pK.append(' · ' + near.street); pN.textContent = near.name;
-        pG.textContent = locked ? 'Reach level ' + near.lvl + ' to enter' : (game.isTouch ? 'Tap to start' : 'Press F to start') + (near.type === 'street' ? ' · ' + near.rivals.length + ' rivals' : near.times ? ' · gold ' + fmt(near.times[2]) : '');
+        pG.textContent = lk ? lk + ' to enter' : (game.isTouch ? 'Tap to start' : 'Press F to start') + (near.type === 'street' ? ' · vs ' + near.rivals.map((r) => RIVALS[r].name.split(' ').pop()).join(', ') : near.times ? ' · gold ' + fmt(near.times[2]) : '') + (near.featured ? ' · featured' : '');
       }
     }
   }
