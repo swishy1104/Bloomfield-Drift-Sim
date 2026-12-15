@@ -402,7 +402,8 @@
     const sim = readInput();
     const driving = mode === 'drive' && !panel && !photo;
     const seated = driving && !B.player?.onFoot;
-    if (seated && tut < 7) { tut |= (inp.gas ? 1 : 0) | (inp.steer ? 2 : 0) | (inp.handbrake ? 4 : 0); if (tut === 7) { tutEl.hidden = true; store.set('tutDone', 1); } }
+    if (seated && tut < 7) { tut |= (inp.gas ? 1 : 0) | (inp.steer ? 2 : 0) | (inp.handbrake ? 4 : 0); if (tut === 7) store.set('tutDone', 1); }
+    if (tutEl.hidden !== (tut === 7 || !seated)) tutEl.hidden = tut === 7 || !seated; // driving hint only while seated (not on foot / golf)
     if (photo && !photo.faded && performance.now() - photo.seen > 2000) { photo.faded = true; photoBar.style.opacity = 0; photoBar.style.visibility = 'hidden'; }
     if (seated) {
       const frozen = race && race.state === 'count';

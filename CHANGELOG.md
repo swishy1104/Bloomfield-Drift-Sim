@@ -1,5 +1,9 @@
 # Bloomfield Drift changelog
 
+## 0.47.1
+
+- The driving hint (W gas · S brake · …) no longer stays on screen while you walk or play golf, where it covered the club picker. It shows only while you're in a car.
+
 ## 0.47.0
 
 ### Golf
