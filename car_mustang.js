@@ -555,15 +555,15 @@
       for (const [z, y, r] of [[0.75, 0.775, 0.03], [0.62, 0.762, 0.026]]) {
         const px = faceX(z, y, 0.85) - 0.038; house.col = [0.03, 0.035, 0.05]; house.add(new T.SphereGeometry(r, 18, 10, 0, 2 * PI, 0, PI / 2).rotateZ(-PI / 2), M4(px, y, z));
         chrome.add(new T.TorusGeometry(r + 0.012, 0.004, 6, 24).rotateY(PI / 2), M4(px + 0.004, y, z));
-        lampN.col = [1, 0.97, 0.92]; lampN.add(new T.CircleGeometry(r * 0.7, 18).rotateY(PI / 2), M4(px + r + 0.002, y, z));
+        lampN.col = [1.4, 1.36, 1.3]; lampN.add(new T.CircleGeometry(r * 0.85, 18).rotateY(PI / 2), M4(px + r + 0.002, y, z));
       }
       // three LED slashes in the lower inner corner (daytime running lamps): lit by day as well
       for (let k = 0; k < 3; k++) {
         const z0 = 0.505 + k * 0.05, y0 = 0.716 + k * 0.004, a = new T.Vector3(faceX(z0, y0, 0.85) - 0.012, y0, z0), c = new T.Vector3(faceX(z0 + 0.03, y0 + 0.042, 0.85) - 0.012, y0 + 0.042, z0 + 0.03);
-        lamp.col = [0.95, 0.97, 1]; lamp.add(new T.TubeGeometry(new T.LineCurve3(a, c), 2, 0.0045, 6, false), new T.Matrix4());
+        lamp.col = [0.95, 0.97, 1]; lamp.add(new T.TubeGeometry(new T.LineCurve3(a, c), 2, 0.0065, 6, false), new T.Matrix4());
       }
       // eyebrow light guide along the top edge
-      { const pts = []; for (let k = 0; k <= 8; k++) { const z = lerp(0.50, 0.85, k / 8), y = lerp(0.776, 0.79, k / 8) - (k === 8 ? 0.012 : 0); pts.push(new T.Vector3(faceX(z, y, 0.85) - 0.012, y, Math.min(z, sideZ(0.6, y, 0.9) - 0.01))); } lamp.col = [0.9, 0.94, 1]; lamp.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, 0.003, 5, false), new T.Matrix4()); }
+      { const pts = []; for (let k = 0; k <= 8; k++) { const z = lerp(0.50, 0.85, k / 8), y = lerp(0.776, 0.79, k / 8) - (k === 8 ? 0.012 : 0); pts.push(new T.Vector3(faceX(z, y, 0.85) - 0.012, y, Math.min(z, sideZ(0.6, y, 0.9) - 0.01))); } lamp.col = [0.9, 0.94, 1]; lamp.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, 0.0042, 5, false), new T.Matrix4()); }
       lampN.col = [4.5, 2.1, 0.25]; { const mx = 0.68, my = 0.60; lampN.add(new T.BoxGeometry(0.06, 0.016, 0.004), M4(mx, my, sideZ(mx, my, 0.85) + 0.0005, 0, 0, 0)); }
       mirror(house, oh, ih); mirror(lamp, ol, il); mirror(lampN, on, inn); mirror(chrome, oc, ic); }
     // ---- tail lamps: three vertical bars a side in the dark housing (tail glow lampN, brake core), reverse lamp strip ----
@@ -636,14 +636,14 @@
     { const C = (k) => { inter.col = [k * 0.6, k * 0.6, k * 0.63]; }, rb = (x, y, z, sx, sy, sz, r, rz, ry, rx) => inter.add(rbox(sx, sy, sz, r), M4(x, y, z, rx || 0, ry || 0, rz || 0));
       C(0.03); inter.add(new T.BoxGeometry(2.3, 0.03, 1.5), M4(-1.85, 0.23, 0)); inter.add(new T.BoxGeometry(0.03, 0.45, 1.5), M4(-0.72, 0.45, 0, 0, 0, 0.5));   // footwell / firewall                                                 // carpet
       // dash: side profile from the windscreen base over the top, down the face to the knee bolster, extruded across the cabin
-      C(0.045); inter.add(slab([[-0.60, 0.985], [-0.78, 0.975], [-0.93, 0.955], [-0.99, 0.93], [-1.0, 0.86], [-0.95, 0.74], [-0.9, 0.58], [-0.78, 0.52], [-0.62, 0.55]], -0.75, 0.75, 0.02), new T.Matrix4());
-      C(0.06); for (const z of [-0.37, 0.37]) inter.add(slab([[-0.80, 0.955], [-0.90, 1.0], [-0.99, 1.005], [-1.045, 0.985], [-1.05, 0.95], [-0.98, 0.93]], z - 0.19, z + 0.19, 0.018), new T.Matrix4());    // twin cowls
-      C(0.02); for (const z of [-0.37]) inter.add(new T.PlaneGeometry(0.34, 0.08).rotateY(-PI / 2), M4(-1.0, 0.955, z, 0, 0, -0.35));   // cluster backplate
-      C(0.04); rb(-1.0, 0.72, 0, 0.16, 0.42, 0.27, 0.025, -0.28);                                                                      // centre stack
-      screen.add(new T.BoxGeometry(0.01, 0.13, 0.21), M4(-1.065, 0.84, 0, 0, 0, -0.3));
-      for (const z of [-0.075, 0.075]) { chrome.add(new T.TorusGeometry(0.034, 0.005, 6, 22).rotateY(PI / 2), M4(-1.035, 0.935, z)); C(0.012); inter.add(new T.CircleGeometry(0.034, 18).rotateY(-PI / 2), M4(-1.03, 0.935, z)); }
-      for (const z of [-0.68, 0.68]) { chrome.add(new T.TorusGeometry(0.038, 0.005, 6, 22).rotateY(PI / 2), M4(-1.0, 0.89, z)); C(0.012); inter.add(new T.CircleGeometry(0.038, 18).rotateY(-PI / 2), M4(-0.995, 0.89, z)); }
-      for (let k = 0; k < 5; k++) chrome.add(new T.BoxGeometry(0.03, 0.007, 0.007), M4(-1.1, 0.67, -0.08 + k * 0.04, 0, 0, -0.5));       // toggle switches
+      C(0.045); inter.add(slab([[-0.60, 0.985], [-0.78, 0.975], [-0.88, 0.965], [-0.925, 0.935], [-0.94, 0.86], [-0.92, 0.74], [-0.88, 0.58], [-0.78, 0.52], [-0.62, 0.55]], -0.84, 0.84, 0.02), new T.Matrix4());
+      C(0.06); for (const z of [-0.37, 0.37]) inter.add(slab([[-0.80, 0.975], [-0.88, 1.05], [-0.99, 1.062], [-1.05, 1.05], [-1.055, 1.03], [-0.93, 1.02], [-0.86, 0.975]], z - 0.2, z + 0.2, 0.018), new T.Matrix4());    // twin cowls
+      C(0.02); for (const z of [-0.37]) inter.add(new T.PlaneGeometry(0.36, 0.13).rotateY(-PI / 2), M4(-0.95, 0.96, z, 0, 0, -0.1));   // cluster backplate
+      C(0.04); rb(-0.96, 0.70, 0, 0.16, 0.36, 0.27, 0.025, -0.35);                                                                      // centre stack
+      screen.add(new T.BoxGeometry(0.01, 0.13, 0.21), M4(-0.955, 0.89, 0, 0, 0, -0.3));
+      for (const z of [-0.075, 0.075]) { chrome.add(new T.TorusGeometry(0.034, 0.005, 6, 22).rotateY(PI / 2), M4(-0.905, 0.975, z)); C(0.012); inter.add(new T.CircleGeometry(0.034, 18).rotateY(-PI / 2), M4(-0.9, 0.975, z)); }
+      for (const z of [-0.68, 0.68]) { chrome.add(new T.TorusGeometry(0.038, 0.005, 6, 22).rotateY(PI / 2), M4(-0.945, 0.9, z)); C(0.012); inter.add(new T.CircleGeometry(0.038, 18).rotateY(-PI / 2), M4(-0.94, 0.9, z)); }
+      for (let k = 0; k < 5; k++) chrome.add(new T.BoxGeometry(0.03, 0.007, 0.007), M4(-1.02, 0.6, -0.08 + k * 0.04, 0, 0, -0.5));       // toggle switches
       C(0.04); rb(-1.55, 0.40, 0, 0.95, 0.2, 0.24, 0.04); C(0.06); rb(-1.37, 0.53, 0, 0.12, 0.07, 0.07, 0.02);                    // console, shifter boot
       chrome.add(new T.SphereGeometry(0.026, 14, 10), M4(-1.37, 0.6, 0));
       for (const z of [-0.37, 0.37]) {                                                                                               // sport buckets
@@ -651,7 +651,7 @@
         C(0.04); rb(-2.03, 0.72, z, 0.11, 0.62, 0.40, 0.04, 0.28); C(0.05); for (const dz of [-0.22, 0.22]) rb(-2.0, 0.68, z + dz, 0.16, 0.52, 0.08, 0.035, 0.28); rb(-2.14, 1.1, z, 0.08, 0.17, 0.26, 0.035, 0.22);
       }
       C(0.04); rb(-2.37, 0.36, 0, 0.42, 0.1, 1.1, 0.04, 0.05); rb(-2.6, 0.66, 0, 0.12, 0.5, 1.1, 0.04, 0.5);                       // rear seat
-      C(0.035); for (const sd of [-1, 1]) { rb(-1.75, 0.66, sd * 0.79, 1.3, 0.56, 0.05, 0.02); C(0.05); rb(-1.75, 0.73, sd * 0.76, 0.5, 0.05, 0.1, 0.02); C(0.035); }   // door cards, armrests
+      C(0.035); for (const sd of [-1, 1]) { rb(-1.65, 0.69, sd * 0.785, 1.5, 0.62, 0.05, 0.02); C(0.05); rb(-1.75, 0.73, sd * 0.76, 0.5, 0.05, 0.1, 0.02); C(0.035); }   // door cards, armrests
       C(0.035); rb(-1.43, 1.285, 0, 0.025, 0.065, 0.25, 0.012); inter.add(new T.BoxGeometry(0.02, 0.06, 0.02), M4(-1.40, 1.32, 0));     // rear-view mirror
       chrome.add(new T.PlaneGeometry(0.23, 0.05).rotateY(-PI / 2), M4(-1.445, 1.285, 0));
       // steering wheel for the parked / ghost car (the driven car gets the articulated one from cockpit.js)
