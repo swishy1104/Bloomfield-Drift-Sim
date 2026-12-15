@@ -51,7 +51,7 @@ Before = `main` 0.44.0; after = this branch. Draw calls and triangles are exact 
 At High the second spot (residential, night) was also measured before the first chunking pass. SwiftShader at High is slow enough that the 11 s had not passed yet, so that row is unchanged too.
 
 **Summary (spots measured after chunking):**
-- 🟢 **Low:** triangles −20 % to −39 % (1.12–1.53M down to 0.70–0.94M). Draw calls change by −3 % to +17 % (at most +50).
+- 🟢 **Low:** triangles −24 % to −39 % (0.98–1.53M down to 0.70–0.94M). Draw calls change by −17 % to +17 % (at most +66).
 - 🟢 **High:** triangles −22 % to −33 % (golf course 1.34M → 0.90M). Draw calls change by +1 % to +22 % (cells add a few draws, and shadow-pass culling removes others).
 - 🖼️ **High picture:** frustum chunking does not change what is drawn on screen. The distance cull hides only sub-1.6 m parts more than 420 m away. `shots/improve-culling/low-race-after.jpg` is the probe's last frame (race under way, Low) after the change. It matches the before frame (trees, houses, signs, road furniture).
 
