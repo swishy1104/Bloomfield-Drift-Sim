@@ -223,7 +223,7 @@
     placeBall(R.hole.tee[0], R.hole.tee[1]); R.phase = 'walk'; autoClub(); aimDefault(); R.aim = aimAt(lastTarget);
     if (GW.flag) GW.flag(R.hole.n, true);
     if (AI() && R.nOpp) AI().startHole(i);
-    toast('Hole ' + R.hole.n + ' · Par ' + R.hole.par + ' · ' + R.hole.yards + ' yd'); M.v = 0; cp.ok = false; pvDirty = true;
+    toast('Hole ' + R.hole.n + ' · Par ' + R.hole.par + ' · ' + R.hole.yards + ' yd' + (R.hole.hcp ? ' · HCP ' + R.hole.hcp : '')); M.v = 0; cp.ok = false; pvDirty = true;
   }
   function placeBall(x, y) { b.x = x; b.y = y; b.h = GW.heightAt(x, y) + PHYS.R; b.vx = b.vy = b.vh = 0; b.mode = 2; b.surf = GW.surfaceAt(x, y); R.ball[0] = x; R.ball[1] = y; G.ball.visible = R.on; }
   function endRound(quiet) {
@@ -633,7 +633,7 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
   const toast = (m) => { if (B.game) B.game.toast(m); };
   function refreshHud() {
     const h = R.hole, c = CLUBS[R.club], range = R.mode === 'range', p = pin(), d = distPin(), surf = GW.surfaceAt(b.x, b.y), sl = GW.slopeAt(b.x, b.y);
-    el.hole.textContent = range ? 'Range' : 'Hole ' + h.n; el.par.textContent = range ? 'Practice' : 'Par ' + h.par + ' · ' + h.yards + ' yd';
+    el.hole.textContent = range ? 'Range' : 'Hole ' + h.n; el.par.textContent = range ? 'Practice' : 'Par ' + h.par + ' · ' + h.yards + ' yd' + (h.hcp ? ' · HCP ' + h.hcp : '');
     el.stroke.textContent = R.stroke; let tp = 0; for (let i = 0; i < R.card.length; i++) tp += R.card[i] - C.holes[i].par;
     el.score.textContent = range ? '—' : tp === 0 ? 'E' : tp > 0 ? '+' + tp : tp; el.scoreL.textContent = R.mode === 'match' ? matchText() : range ? 'Range' : R.card.length ? 'Thru ' + R.card.length : 'Score';
     const rise = range ? 0 : GW.heightAt(p[0], p[1]) - b.h; el.dist.textContent = range ? Math.round(hyp(b.x - C.range.tee[0], b.y - C.range.tee[1]) * YD) : Math.round(d * YD);
