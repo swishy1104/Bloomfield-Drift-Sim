@@ -200,7 +200,7 @@
     const yelp = near < 45; sirPh = (sirPh + dt / (yelp ? 0.34 : 3.8)) % 1;
     const tri = sirPh < 0.5 ? sirPh * 2 : 2 - sirPh * 2, f = yelp ? 700 + 780 * tri : 640 + 820 * (0.5 - 0.5 * Math.cos(Math.PI * tri));
     s.o1.frequency.setTargetAtTime(f, t, 0.012); s.o2.frequency.setTargetAtTime(f * 1.003, t, 0.012);
-    const level = active && game.settings.sound ? vol * 0.16 / (1 + near / 55) : 0; s.g.gain.setTargetAtTime(level, t, 0.08);
+    const level = active && game.settings.sound ? vol * 0.16 / (1 + near / 55) : 0; s.g.gain.setTargetAtTime(level, t, 0.08); pu.debug.siren = level;
     if (s.pan) s.pan.pan.setTargetAtTime(pan, t, 0.1);
   }
 

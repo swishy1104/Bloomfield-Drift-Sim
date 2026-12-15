@@ -185,7 +185,7 @@
       const f = FARES[Math.random() * FARES.length | 0]; j.mood = f[0]; j.who = f[1];
       j.phase = 'pickup'; j.pick = pickPlace(e.x, e.y, 120, 650, e.at); j.to = pickPlace(j.pick.x, j.pick.y, 350, 1700, j.pick.name);
       const d0 = roadDist(e.x, e.y, j.pick.x, j.pick.y); j.len = roadDist(j.pick.x, j.pick.y, j.to.x, j.to.y);
-      j.limit = j.t = d0 / 11 + 30; j.fare = Math.round(40 + j.len * 0.22);
+      j.limit = j.t = d0 / 11 + 30; j.fare = Math.round(40 + j.len * 0.17);
     } else {
       j.to = pickPlace(e.x, e.y, 350, 1800, e.at); j.len = roadDist(e.x, e.y, j.to.x, j.to.y);
       j.limit = j.t = j.len / e.v + (e.hot ? 12 : 25); j.fare = Math.round((60 + j.len * 0.2) * (e.fragile ? 1.35 : e.hot ? 1.2 : 1));
@@ -269,8 +269,9 @@
     marks.push(RPATH.n - 1);
     let px = p0[0], py = p0[1];
     for (let l = 0; l < laps; l++) for (const g of seq) { if (!ai.path(px, -py, g[0], -g[1], RPATH, true)) return; marks.push(RPATH.n - 1); px = g[0]; py = g[1]; }
-    const last = RPATH.n - 1, hx = RPATH.PX[last] - RPATH.PX[Math.max(0, last - 4)], hz = RPATH.PZ[last] - RPATH.PZ[Math.max(0, last - 4)], a = ai.roadAhead(RPATH.PX[last], RPATH.PZ[last], hx, hz, 70);
+    const last = RPATH.n - 1, hx = RPATH.PX[last] - RPATH.PX[Math.max(0, last - 4)], hz = RPATH.PZ[last] - RPATH.PZ[Math.max(0, last - 4)], a = ai.roadAhead(RPATH.PX[last], RPATH.PZ[last], hx, hz, 70) || ai.roadAhead(RPATH.PX[last], RPATH.PZ[last], hx, hz, 30);
     if (a) ai.path(RPATH.PX[last], RPATH.PZ[last], a[0], a[1], RPATH, true);      // run on past the line
+    else { const l = Math.hypot(hx, hz) || 1; for (let q = 1; q <= 16 && RPATH.n < 4096; q++) { RPATH.PX[RPATH.n] = RPATH.PX[last] + hx / l * q * 2.5; RPATH.PZ[RPATH.n] = RPATH.PZ[last] + hz / l * q * 2.5; RPATH.n++; } }      // no road on: straight on 40 m
     const S = new Float32Array(RPATH.n); for (let i = 1; i < RPATH.n; i++) S[i] = S[i - 1] + Math.hypot(RPATH.PX[i] - RPATH.PX[i - 1], RPATH.PZ[i] - RPATH.PZ[i - 1]);
     startS = S[marks[0]]; gateS = marks.slice(1).map((i) => S[i]); totalS = gateS[gateS.length - 1];
     const skill = 0.9 + 0.035 * e.lvl, grid = startS > 18 ? [[-9, -1.7], [-9, 1.7], [-17, 0]] : [[1, -2.6], [1, 2.6], [10, 0]];      // two rows behind the player, or alongside at a road end
@@ -301,9 +302,9 @@
     for (let k = 0; k < E.rivals.length; k++) {
       const a = E.rivals[k]; if (!a.on) continue;
       if (r.state === 'count') { a.k = 0; a.v = 0; }
-      else { const lead = me - (totalS - a.s); a.k = a.s >= totalS ? 0.6 : clamp(1 + (lead > 80 ? -0.08 : lead < -80 ? 0.08 : -lead / 1000), 0.92, 1.08); }
+      else { const lead = me - (totalS - a.s); a.k = a.s >= totalS - 3 ? 0.6 : clamp(1 + (lead > 80 ? -0.08 : lead < -80 ? 0.08 : -lead / 1000), 0.92, 1.08); }
       a.step(dt);
-      if (!rivalDone[k] && a.s >= totalS && r.state !== 'count') rivalDone[k] = r.t || 1e-3;
+      if (!rivalDone[k] && a.s >= totalS - 3 && r.state !== 'count') rivalDone[k] = r.t || 1e-3;
     }
     if (r.state !== 'done') { const p = position(false); setPos(p, E.rivals.length + 1); }
   }
