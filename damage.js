@@ -9,7 +9,7 @@
    - DENTS: on the first hit the car's deformable meshes (all but the wheel pivots and huge helper meshes) get their own BufferGeometry
      with cloned position + normal attributes (other attributes shared; geometry caches in the car files stay untouched), plus each
      vertex's rest position in car space. A dent pushes vertices within R of the contact point inwards (smooth falloff x a little
-     crumple noise hashed on position, so split seams stay closed), total push capped at 15 cm per vertex; normals tilt into the bowl.
+     crumple noise hashed on position, so split seams stay closed), total push capped at 18 cm per vertex; normals tilt into the bowl.
      Lamp patches and glass move with the skin since they are dented too.
    - PAINT AND LAMPS: paint materials (game.js view.paint) and lamp / glass materials get an onBeforeCompile patch chained onto their own
      (with its own program cache key) when the car is built: up to 8 scrape spots darken and roughen the paint with bare-metal streaks;
@@ -25,7 +25,7 @@
    - HUD: a top-view car outline (8 panels) above the minimap, white -> orange -> red, shown only once the car is damaged.
    - REPAIR: car change (new model), the Reset buttons and R / pad reset, and career.js's paid Repair button in the garage.
    Public: BD.damage = { mode 'off' | 'visual' | 'full', setMode(m), zones Float32Array(8) 0..1, total(), repair(), cost(), hit(x, z, dv)
-     (car-local contact point, +X forward, +Z right; for tools), steer (input offset), gasMul }. Events: game 'damage'(zone, dv), 'repair'.
+     (car-local contact point, +X forward, +Z right; for tools), steer (input offset), gasMul, info() (counts, for tools) }. Events: game 'damage'(zone, dv), 'repair'.
    Nothing allocated per frame: all scratch vectors and arrays are made once. */
 (function () {
   'use strict';
@@ -33,10 +33,10 @@
   if (!T || !game) return;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const store = game.store, $ = (id) => document.getElementById(id);
-  const NS = 8, NC = 6, CAP = 0.15;
+  const NS = 8, NC = 6, CAP = 0.18;
   const Z = new Float32Array(8);
   let mode = store.get('damage', 'visual'); if (mode !== 'off' && mode !== 'full') mode = 'visual';
-  const D = B.damage = { get mode() { return mode; }, setMode, zones: Z, total, repair, cost, hit: (x, z, dv) => impact(x, z, dv, true), steer: 0, gasMul: 1 };
+  const D = B.damage = { get mode() { return mode; }, setMode, zones: Z, total, repair, cost, hit: (x, z, dv) => impact(x, z, dv, true), steer: 0, gasMul: 1, info: () => ({ meshes: meshes ? meshes.length : 0, dented: meshes ? meshes.filter((e) => e.geo).length : 0, lampGlass: lampMats.length, scrapes: Array.from(U.dmgK.value).filter((k) => k > 0).length, cracks: Array.from(U.dmgCK.value).filter((k) => k > 0).length }) };
 
   // ------------------------------------------------------------------ per-car state
   let view = null, carRef = null, meshes = null, pvx = 0, pvy = 0, pr = 0, px = 0, py = 0, coolT = 0, scrapeT = 0, scrapeLvl = 0, sI = 0, cI = 0, hudDirty = true;
@@ -67,8 +67,9 @@
       if (kind === 'p') {
         sh.uniforms.dmgS = U.dmgS; sh.uniforms.dmgK = U.dmgK;
         sh.fragmentShader = PAINT_F + sh.fragmentShader
-          .replace('#include <color_fragment>', '#include <color_fragment>\nfloat dmgM = dmgMask(); float dmgSt = step(0.7, dmgH(vec3(floor(vDmgP.y*160.0), floor(vDmgP.x*3.0), 0.0)));\ndiffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.035,0.033,0.03), vec3(0.42,0.42,0.40), dmgSt*0.8), dmgM*0.85);')
-          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.8, dmgM);');
+          .replace('#include <color_fragment>', '#include <color_fragment>\nfloat dmgM = dmgMask(); float dmgSt = step(0.7, dmgH(vec3(floor(vDmgP.y*160.0), floor(vDmgP.x*3.0), 0.0)));\ndiffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.05,0.048,0.045), vec3(0.3,0.3,0.29), dmgSt*0.7), dmgM*0.8);')
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.85, dmgM);')
+          .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.15, dmgM);');
       } else {
         sh.uniforms.dmgC = U.dmgC; sh.uniforms.dmgCK = U.dmgCK;
         sh.fragmentShader = CRACK_F + sh.fragmentShader.replace('#include <dithering_fragment>', 'float dmgCr = dmgCrack(); gl_FragColor.rgb = mix(gl_FragColor.rgb * (1.0 - 0.55 * dmgCr), vec3(0.75), 0.35 * dmgCr * step(0.9, dmgCr));\n#include <dithering_fragment>');
@@ -128,8 +129,8 @@
       for (let i = 0, n = rest.length; i < n; i += 3) {
         const x = rest[i] - Px, y = rest[i + 1] - Py, z = rest[i + 2] - Pz, d2 = x * x + y * y + z * z; if (d2 >= R2) continue;
         if (!e.geo) own(e);
-        const d = Math.sqrt(d2), t = 1 - d / R, f = t * t * (3 - 2 * t), h = Math.sin(rest[i] * 91.7 + rest[i + 1] * 47.3 + rest[i + 2] * 63.1) * 0.5 + 0.5;
-        const k = depth * f * (0.7 + 0.6 * h), off = e.off;
+        const d = Math.sqrt(d2), t = 1 - d / R, f = t * t * (3 - 2 * t), h = 0.5 + 0.35 * Math.sin(rest[i] * 7.1 + rest[i + 1] * 5.3) * Math.sin(rest[i + 2] * 6.7 + rest[i] * 3.1) + 0.15 * Math.sin(rest[i] * 23.0 + rest[i + 1] * 19.0 + rest[i + 2] * 21.0);      // smooth buckles, then finer crumple
+        const k = depth * f * (0.55 + 0.9 * h), off = e.off;
         let ox = off[i] - dx * k, oy = off[i + 1] - dy * k - 0.25 * k, oz = off[i + 2] - dz * k; const L = Math.sqrt(ox * ox + oy * oy + oz * oz);
         if (L > CAP) { const s = CAP / L; ox *= s; oy *= s; oz *= s; }
         off[i] = ox; off[i + 1] = oy; off[i + 2] = oz; touched = true;
@@ -137,7 +138,7 @@
         const pa = e.geo.attributes.position, na = e.geo.attributes.normal, j = i / 3;
         v3.set(rest[i] + ox, rest[i + 1] + oy, rest[i + 2] + oz).applyMatrix4(e.Minv); pa.setXYZ(j, v3.x, v3.y, v3.z);
         if (na && d > 1e-4) {      // tilt the normal into the bowl: slope of the dent x the direction to its centre
-          const sl = depth * 6 * t * (1 - t) / R * 0.8;
+          const sl = Math.min(0.6, depth * 6 * t * (1 - t) / R * (0.55 + 0.9 * h));
           v3b.set(-x / d * sl, -y / d * sl, -z / d * sl).applyMatrix3(e.Mi);
           v3.fromBufferAttribute(na, j).add(v3b).normalize(); na.setXYZ(j, v3.x, v3.y, v3.z);
         }
@@ -162,15 +163,15 @@
     if (dv >= 2.4 || force) {
       // the push points from the contact into the car
       let dx = -x, dz = -z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-      const y = clamp(0.45 + 0.1 * Math.random(), 0.3, 0.7), R = 0.35 + 0.45 * sev, depth = 0.02 + 0.1 * sev;
+      const y = clamp(0.45 + 0.1 * Math.random(), 0.3, 0.7), R = 0.4 + 0.4 * sev, depth = 0.045 + 0.12 * sev;
       dent(x, y, z, dx, 0, dz, R, depth); if (sev > 0.35) dent(x, y + 0.25, z, dx, 0, dz, R * 0.8, depth * 0.6);
       Z[zi] = Math.min(1, Z[zi] + 0.12 + 0.6 * sev);
       if (zi === 0 || zi === 1 || zi === 7) { Z[0] = Math.min(1, Z[0] + 0.25 * sev); }
-      scrape(x, y, z, 0.45 + 0.4 * sev, 0.5 + 0.5 * sev);
+      scrape(x, y, z, 0.3 + 0.25 * sev, 0.45 + 0.4 * sev);
       if (sev > 0.12) crack(x, y, z, sev);
       if (mode === 'full') mech(zi, sev);
       crunch(sev); hudDirty = true; game.emit('damage', zi, dv);
-    } else scrape(x, 0.5, z, 0.35, 0.18);
+    } else scrape(x, 0.5, z, 0.28, 0.15);
   }
   function scrape(x, y, z, r, k) {      // a new scrape spot, or a stronger old one close by
     let best = -1, bd = 0.3;
