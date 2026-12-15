@@ -244,6 +244,7 @@
             if (nn && np && (!cn || !cp || (cn === 2 && cp === 2 && nn > 4 && np > 4 && (nn < 9 || np < 9)))) near = true;
           }
           if (near) {
+            // ponytail: at most 8 x 8 sub-cells, so a hair-thin outline on a huge cell can still step; refine the station spacing there if it shows
             const n = Math.min(8, Math.ceil(sz / FINE)), g = [];
             for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++) {
               const u = a / n, w = b / n, k0 = (1 - u) * (1 - w), k1 = u * (1 - w), k2 = u * w, k3 = (1 - u) * w, v = [0, 0, 0, 0, 0, 0, -1];
