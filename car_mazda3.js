@@ -825,5 +825,9 @@
   const prevBuild = B.buildCar;
   B.buildCar = function (s, driver) { return s && s.id === 'mazda3' ? build(s, driver) : prevBuild(s, driver); };
   B.mazda3Info = () => CACHE && CACHE.info; B.mazda3Body = E;
+  // warm the geometry cache while the page is idle, so picking the car in the garage does not hitch
+  if (typeof requestIdleCallback === 'function' && window.DriftPhysics) requestIdleCallback(() => {
+    const e = DriftPhysics.CARS.find((c) => c.id === 'mazda3'); if (e && !CACHE) geometry(DriftPhysics.makeCar(e, false).spec);
+  }, { timeout: 8500 });
   }
 })();
