@@ -152,6 +152,7 @@
       house.col = [0.05, 0.015, 0.015]; disc(house, r * 1.12, -0.002, -0.004, 36);
       const ring = (rr, b, d, tr) => { const pts = []; for (let k = 0; k <= 40; k++) { const a = k / 40 * 2 * PI, z = cz + Math.cos(a) * rr, y = cy + Math.sin(a) * rr; pts.push(new T.Vector3(X(z, y, d), y, z)); } b.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts, true), 48, tr, 6, true), new T.Matrix4()); };
       ring(r * 0.8, brake, -0.007, 0.0055); lampN.col = TB; ring(r * 0.4, lampN, -0.008, 0.0045); ring(r * 1.12, chrome, -0.004, 0.0035);
+      { const n = nrm3(gradR(cy, cz, [0, 0, 0])), ry = Math.atan2(n[2], -n[0]), m = M4(X(cz, cy, -0.0045), cy, cz, 0, ry, 0); lampN.col = [2.2, 0.07, 0.05]; lampN.add(new T.RingGeometry(r * 0.18, r * 0.62, 32).rotateY(-PI / 2), m); brake.add(new T.RingGeometry(r * 0.7, r * 0.9, 32).rotateY(-PI / 2), m); }
       disc(bl.tlens, r * 1.1, -0.006, -0.008, 36);
       lampN.col = TB; { const path = []; for (let i = 0; i <= 12; i++) { const z = lerp(0.40, 0.61, i / 12), y = lerp(0.756, 0.762, i / 12); path.push([X(z, y, -0.003), y, z]); } sweep(lampN, path, [[0.003, 0.004], [0.003, -0.004], [-0.002, -0.004], [-0.002, 0.004]], () => [-1, 0, 0], false);
         sweep(house, path.map((q) => [q[0] + 0.0025, q[1], q[2]]), [[0.002, 0.009], [0.002, -0.009], [-0.002, -0.009], [-0.002, 0.009]], () => [-1, 0, 0], false, [0.05, 0.015, 0.015]); }
