@@ -37,13 +37,14 @@
   function fit(g, text, maxW, size, font) { do { g.font = size + 'px ' + font; size -= 2; } while (g.measureText(text).width > maxW && size > 9); }
 
   // growable geometry buffers
-  function Buf() { return { pos: [], nor: [], col: [], uv: [], idx: [] }; }
+  function Buf() { return { pos: [], nor: [], col: [], uv: [], idx: [], sd: [] }; }   // sd: road ribbons' across-road metres and half-width (surfaces.js's wheel paths)
   function bufGeo(b) {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(b.pos), 3));
     if (b.nor.length) g.setAttribute('normal', new T.BufferAttribute(new Float32Array(b.nor), 3));
     if (b.col.length) g.setAttribute('color', new T.BufferAttribute(new Float32Array(b.col), 3));
     if (b.uv.length) g.setAttribute('uv', new T.BufferAttribute(new Float32Array(b.uv), 2));
+    if (b.sd && b.sd.length && b.sd.length * 3 === b.pos.length * 2) g.setAttribute('aSide', new T.BufferAttribute(new Float32Array(b.sd), 2));
     g.setIndex(new T.BufferAttribute(new Uint32Array(b.idx), 1));
     if (!b.nor.length) g.computeVertexNormals();
     return g;
@@ -317,12 +318,12 @@
         if ((dash && run % dash[1] > dash[0]) || (cut && cut[k])) { base = -1; continue; }
         const lx = tz, lz = -tx, cx = s.X[k] + lx * off, cz = s.Z[k] + lz * off, y = s.H[k] + lift, v = b.pos.length / 3;
         b.pos.push(cx + lx * hw, y, cz + lz * hw, cx - lx * hw, y, cz - lz * hw); b.nor.push(0, 1, 0, 0, 1, 0);
-        b.col.push(col.r, col.g, col.b, col.r, col.g, col.b); b.uv.push((cx + lx * hw) / 7, (cz + lz * hw) / 7, (cx - lx * hw) / 7, (cz - lz * hw) / 7);
+        b.col.push(col.r, col.g, col.b, col.r, col.g, col.b); b.uv.push((cx + lx * hw) / 7, (cz + lz * hw) / 7, (cx - lx * hw) / 7, (cz - lz * hw) / 7); if (b.sd) b.sd.push(off + hw, hw, off - hw, hw);
         if (base >= 0) b.idx.push(base, base + 1, v, base + 1, v + 1, v);
         base = v;
       }
     }
-    function disc(b, x, y, z, r, col) { const v = b.pos.length / 3; b.pos.push(x, y, z); b.nor.push(0, 1, 0); b.col.push(col.r, col.g, col.b); b.uv.push(x / 7, z / 7); for (let k = 0; k <= 10; k++) { const a = k / 10 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; b.pos.push(px, y, pz); b.nor.push(0, 1, 0); b.col.push(col.r, col.g, col.b); b.uv.push(px / 7, pz / 7); if (k) b.idx.push(v, v + k + 1, v + k); } }
+    function disc(b, x, y, z, r, col) { const v = b.pos.length / 3; b.pos.push(x, y, z); b.nor.push(0, 1, 0); b.col.push(col.r, col.g, col.b); b.uv.push(x / 7, z / 7); if (b.sd) b.sd.push(0, r); for (let k = 0; k <= 10; k++) { if (b.sd) b.sd.push(r, r); const a = k / 10 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; b.pos.push(px, y, pz); b.nor.push(0, 1, 0); b.col.push(col.r, col.g, col.b); b.uv.push(px / 7, pz / 7); if (k) b.idx.push(v, v + k + 1, v + k); } }
     const asphalt = { primary: lin(0x38383b), secondary: lin(0x3d3d40), tertiary: lin(0x434346), residential: lin(0x4b4b4d), unclassified: lin(0x4d4c4b), service: lin(0x565553), unknown: lin(0x565553), track: lin(0x565553) };
     const gravelC = lin(0x9a9080), yellow = lin(0xd9a514), white = lin(0xd8d8d2);
     for (const s of roads) {
@@ -693,7 +694,7 @@
     let lampLight = null, nightRoad = null;
     function roadNight() {
       const m = W.kit.roadMat;
-      if (!nightRoad) { nightRoad = new T.MeshPhongMaterial({ vertexColors: true, map: m.map, color: new T.Color(2.2, 2.2, 2.2), specular: lin(0x1c1c1c), shininess: 24, polygonOffset: true, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits }); if (B.wetPatch) B.wetPatch(nightRoad, 'phong'); }   // weather.js: wet asphalt
+      if (!nightRoad) { nightRoad = new T.MeshPhongMaterial({ vertexColors: true, map: m.map, color: new T.Color(2.2, 2.2, 2.2), specular: lin(0x1c1c1c), shininess: 24, polygonOffset: true, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits }); if (B.wetPatch) B.wetPatch(nightRoad, 'phong'); if (B.detailPatch) B.detailPatch(nightRoad, 'road'); }   // weather.js: wet asphalt; surfaces.js: detail
       return nightRoad;
     }
     function lampLights() {
