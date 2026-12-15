@@ -8,7 +8,7 @@
      The stand-in is built on first use, its geometry cached per model and size.
    - mergeGeometries(list) -> BufferGeometry: a small merge helper (r128's global build has no BufferGeometryUtils): non-indexed or
      indexed inputs with the same attribute set; groups dropped.
-   Public: BD.perf = { lodDist, cars (registered count), info() -> { cars, far }, mergeGeometries }.
+   Public: BD.perf = { enabled (car LOD on, default true; the probe turns it off for A/B), lodDist, cars (registered count), info() -> { cars, far }, mergeGeometries }.
    Per frame: one distance test per registered car, no allocation. */
 (function () {
   'use strict';
@@ -72,7 +72,7 @@
     return view;
   };
 
-  let lodD2 = 45 * 45, ticks = 0;
+  let lodD2 = 45 * 45, ticks = 0, enabled = true;
   function tick(dt) {
     const game = B.game; if (!game || !game.camera) return;
     const q = game.settings ? game.settings.quality : 2, d = LOD[q] === undefined ? 45 : LOD[q]; lodD2 = d * d;
@@ -86,7 +86,7 @@
       }
       e.dead = 0;
       let far = false;
-      if (g !== pv) {
+      if (g !== pv && enabled) {
         const m = g.matrixWorld.elements, dx = m[12] - cp.x, dy = m[13] - cp.y, dz = m[14] - cp.z, d2 = dx * dx + dy * dy + dz * dz;
         // 10 % hysteresis so a car hovering at the threshold does not flicker between models
         far = e.far ? d2 > lodD2 * 0.81 : d2 > lodD2;
@@ -107,6 +107,6 @@
     return out;
   }
 
-  B.perf = { get lodDist() { return Math.sqrt(lodD2); }, get cars() { return reg.length; }, info() { let f = 0; for (const e of reg) if (e.far) f++; return { cars: reg.length, far: f, ticks }; }, mergeGeometries };
+  B.perf = { get enabled() { return enabled; }, set enabled(v) { enabled = !!v; }, get lodDist() { return Math.sqrt(lodD2); }, get cars() { return reg.length; }, info() { let f = 0; for (const e of reg) if (e.far) f++; return { cars: reg.length, far: f, ticks }; }, mergeGeometries };
   (function hook(n) { if (B.game && B.game.on) B.game.on('frame', tick); else if (n < 600) setTimeout(() => hook(n + 1), 50); })(0);
 })();

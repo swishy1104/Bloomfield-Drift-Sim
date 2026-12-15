@@ -44,7 +44,11 @@
   // 5. a career street race with rivals and the police
   try {
     const E = BD.events, ev = E && E.list.find((e) => e.type === 'street');
-    if (ev) { E.start(ev, true); await sleep(2500); if (BD.pursuit && BD.pursuit.start) BD.pursuit.start(2, 'probe'); await sleep(1500); await measure('street race + police'); }
+    if (ev) { E.start(ev, true); await sleep(2500); if (BD.pursuit && BD.pursuit.start) BD.pursuit.start(2, 'probe'); await sleep(1500); await measure('street race + police');
+      // the race under way: the rivals pull 60-120 m ahead while the player waits; the same view with the car LOD off and on
+      g.advance(9, { brake: 1 }); await sleep(500);
+      if (BD.perf) { BD.perf.enabled = false; await measure('race, rivals ahead (LOD off)'); BD.perf.enabled = true; }
+      await measure('race, rivals ahead' + (BD.perf ? ' (LOD on)' : '')); }
   } catch (e) { rows.push({ spot: 'race failed: ' + e.message }); }
   function B_golf() {
     const G = window.BLOOMFIELD_GOLF || BD.BLOOMFIELD_GOLF, w = BD.golfWorld;
