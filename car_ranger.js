@@ -23,16 +23,16 @@
   const PI = Math.PI, { mono, lerp, clamp, sstep, lin, Bld, M4, sd2, sdLine, rounded, sweep, vPatch, mirror, mark, loft, probe, tyreGeo, rimGeo, brakeGeo, pbr, paintFix, honeycomb, assemble, withDriver, rbox, slab } = K;
 
   // ================================================================ shape (shape frame) ================================================================
-  const R0 = 0.33, XF = 0.43, XB = -1.60, NOSE = XF + 0.36, TAIL = -3.915;
+  const R0 = 0.33, AXR = -2.74, XF = 0.43, XB = -1.60, NOSE = XF + 0.36, TAIL = -3.915;
   const yF = mono([[XF, 0.40], [0.25, 0.445], [XB, 0.45]]);
   const zS = mono([[XF, 0.80], [0.2, 0.82], [-0.45, 0.805], [XB, 0.80]]), yS = mono([[XF, 0.40], [0.28, 0.455], [-0.45, 0.47], [XB, 0.47]]);
   const zM = mono([[XF, 0.858], [0, 0.862], [-0.45, 0.85], [XB, 0.848]]), yM = mono([[XF, 0.585], [0.25, 0.61], [XB, 0.625]]);
   const yL = mono([[XF, 0.84], [0, 0.83], [XB, 0.83]]);
-  const yJ = mono([[XF, 0.985], [0.1, 1.005], [-0.25, 1.052], [-0.45, 1.068], [XB, 1.075]]), zJ = mono([[XF, 0.835], [0, 0.845], [-0.45, 0.84], [XB, 0.835]]);
-  const zG = mono([[XF, 0.74], [-0.2, 0.75], [-0.42, 0.80], [XB, 0.80]]), yG = mono([[XF, 0.995], [0.1, 1.017], [-0.25, 1.066], [-0.45, 1.082], [XB, 1.088]]);
+  const yJ = mono([[XF, 0.955], [0.1, 0.99], [-0.25, 1.052], [-0.45, 1.068], [XB, 1.075]]), zJ = mono([[XF, 0.835], [0, 0.845], [-0.45, 0.84], [XB, 0.835]]);
+  const zG = mono([[XF, 0.74], [-0.2, 0.75], [-0.42, 0.80], [XB, 0.80]]), yG = mono([[XF, 0.965], [0.1, 1.0], [-0.25, 1.066], [-0.45, 1.082], [XB, 1.088]]);
   const zR = mono([[XF, 0.40], [0, 0.42], [-0.22, 0.55], [-0.36, 0.72], [-0.5, 0.71], [-1.0, 0.665], [-1.25, 0.67], [XB, 0.68]]);
-  const yR = mono([[XF, 1.002], [0, 1.025], [-0.22, 1.058], [-0.36, 1.092], [-0.5, 1.19], [-0.98, 1.55], [-1.2, 1.565], [XB, 1.56]]);
-  const yT = mono([[XF, 1.012], [0, 1.035], [-0.26, 1.062], [-0.30, 1.085], [-0.6, 1.31], [-0.95, 1.572], [-1.05, 1.605], [-1.25, 1.62], [-1.5, 1.616], [XB, 1.606]]);
+  const yR = mono([[XF, 0.972], [0, 1.012], [-0.22, 1.058], [-0.36, 1.092], [-0.5, 1.19], [-0.98, 1.55], [-1.2, 1.565], [XB, 1.56]]);
+  const yT = mono([[XF, 0.982], [0, 1.022], [-0.26, 1.062], [-0.30, 1.085], [-0.6, 1.31], [-0.95, 1.572], [-1.05, 1.605], [-1.25, 1.62], [-1.5, 1.616], [XB, 1.606]]);
   const zQ = mono([[XF, 0.25], [-0.3, 0.27], [-0.6, 0.32], [XB, 0.32]]);
   function keys(x) {
     const t = yT(x), r = zR(x), ry = Math.min(yR(x), t - 0.004), m = zM(x), j = zJ(x), gy = Math.min(yG(x), ry - 0.003);
@@ -51,6 +51,8 @@
     head: rounded([[0.40, 0.935], [0.75, 0.935], [0.75, 0.80], [0.40, 0.80]], [0.02, 0.01, 0.01, 0.02], 3),
     corner: rounded([[0.75, 0.935], [0.90, 0.935], [0.90, 0.80], [0.75, 0.80]], [0.01, 0.02, 0.02, 0.01], 3),
     grille: rounded([[0, 0.94], [0.385, 0.94], [0.385, 0.785], [0, 0.785], [-0.385, 0.785], [-0.385, 0.94]], [0.01, 0.02, 0.02, 0.01, 0.02, 0.02], 3),
+    archR: arch(AXR, 0.44),
+    tailB: rounded([[0.715, 1.065], [0.84, 1.065], [0.84, 0.80], [0.715, 0.80]], 0.012, 2),
     back: rounded([[0, 1.475], [0.52, 1.47], [0.54, 1.18], [0, 1.175], [-0.54, 1.18], [-0.52, 1.47]], [0.01, 0.05, 0.05, 0.01, 0.05, 0.05], 4),
   };
   function regions() {
@@ -77,25 +79,24 @@
 
   // ================================================================ parts ================================================================
   const TB = [6, 0.2, 0.12];
-  // a surface grid f(u, v) -> [x, y, z], u 0..nu, v 0..nv, normals from central differences, flipped to face away from inside(p) -> [x, y, z]
-  function grid(b, nu, nv, f, outDir, closedU) {
-    const P = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) P.push(f(i / nu, j / nv));
-    const at = (i, j) => P[clamp(i, 0, nu) * (nv + 1) + clamp(j, 0, nv)], o = b.p.length / 3;
-    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
-      const p = at(i, j), a = at(i + 1, j), c = at(i - 1, j), d = at(i, j + 1), e = at(i, j - 1), tu = [a[0] - c[0], a[1] - c[1], a[2] - c[2]], tv = [d[0] - e[0], d[1] - e[1], d[2] - e[2]];
-      let n = [tu[1] * tv[2] - tu[2] * tv[1], tu[2] * tv[0] - tu[0] * tv[2], tu[0] * tv[1] - tu[1] * tv[0]]; const l = Math.hypot(n[0], n[1], n[2]) || 1; n = n.map((q) => q / l);
-      const od = outDir(p); if (n[0] * od[0] + n[1] * od[1] + n[2] * od[2] < 0) n = n.map((q) => -q);
-      b.v(p[0], p[1], p[2], n[0], n[1], n[2]); if (b.uv) b.uv.push(0, 0);
-    }
-    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
-      const A = o + i * (nv + 1) + j, Bq = A + nv + 1, C = Bq + 1, D = A + 1, pa = at(i, j), pb = at(i + 1, j), pd = at(i, j + 1);
-      const cr = [(pb[1] - pa[1]) * (pd[2] - pa[2]) - (pb[2] - pa[2]) * (pd[1] - pa[1]), (pb[2] - pa[2]) * (pd[0] - pa[0]) - (pb[0] - pa[0]) * (pd[2] - pa[2]), (pb[0] - pa[0]) * (pd[1] - pa[1]) - (pb[1] - pa[1]) * (pd[0] - pa[0])];
-      const nn = [b.n[A * 3], b.n[A * 3 + 1], b.n[A * 3 + 2]], s = cr[0] * nn[0] + cr[1] * nn[1] + cr[2] * nn[2];
-      s >= 0 ? (b.tri(A, Bq, C), b.tri(A, C, D)) : (b.tri(A, C, Bq), b.tri(A, D, C));
-    }
-    void closedU;
+  // ---- Flareside bed: a second lofted skin, full cab width, flares moulded round the rear wheels, a step recess ahead of them ----
+  const BX0 = -1.665, BX1 = -3.80, BY1 = 1.10, BZI = 0.772, FLOOR = 0.80, AX = -2.74;
+  const flare = (x) => sstep(AX - 0.66, AX - 0.5, x) * (1 - sstep(AX + 0.5, AX + 0.66, x)), stepR = (x) => sstep(-1.775, -1.80, x) * (1 - sstep(-2.10, -2.125, x));
+  function bedKeys(x) {
+    const f = flare(x), st = stepR(x), zs = 0.80 + 0.075 * f - 0.10 * st, zm = 0.838 + 0.085 * f - 0.10 * st, zl = 0.848 + 0.065 * f, zj = 0.836 + 0.022 * f;
+    return [[0, 0.545, 0, 1, 0], [zs - 0.05, 0.55], [zs, 0.565], [zm, 0.70, st], [zl, 0.835, 1], [zj, 1.07, 1], [zj - 0.02, 1.094, 1], [0.785, 1.10], [0.4, 1.10], [0, 1.10, 0, -1, 0]];
   }
-  const BX0 = -1.675, BX1 = -3.80, BZ = 0.60, BY0 = 0.76, BY1 = 1.10, FLOOR = 0.80, AX = -2.74;
+  const BED_ROWS = [2, 2, 4, 3, 6, 3, 3, 4, 6];
+  const bedStations = () => { const S = []; for (let x = BX0 - 0.035; x > BX1 + 0.04; x -= 0.015) S.push(x); S.push(BX1 + 0.035); return S; };
+  const BCAP = { n: 6, D: [0.03, 0.033, 0.035, 0.035, 0.035, 0.035, 0.035, 0.035, 0.035, 0.035], P: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5], DY: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], CY: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
+  function bedRegions() {
+    const R = [], fld = (f, cut = true) => ({ f, cut }), reg = (m, p, box, ...c) => R.push({ m, p, box, c: c.map((q) => (q.f ? [q, 1] : q)) });
+    { const g = sd2(OL.archR); reg(null, 9, [AX - 0.6, AX + 0.6, -0.1, 0.85, 0.6, 1.2], fld((x, y) => g(x, y)), fld((x, y, z) => 0.62 - z, false)); }
+    reg(null, 8, [BX1, BX0, 1.08, 1.2, 0, 0.8], fld((x, y, z) => z - BZI), fld((x) => x - (BX0 - 0.036)), fld((x) => (BX1 + 0.036) - x), fld((x, y) => 1.085 - y, false));
+    const tl = sd2(OL.tailB); reg('tlens', 6, [BX1 - 0.05, BX1 + 0.1, 0.78, 1.08, 0.65, 0.9], fld((x, y, z) => tl(z, y)), fld((x) => x - (BX1 + 0.03), false));
+    return R;
+  }
+  let bf = null;
   function parts(bl, sf) {
     const { paint, trim, gloss, chrome, house, lamp, lampN, brake, under, dark, inter, interWheel, plate, mesh, tlens } = bl;
     const { sideZ, topY, faceX } = sf;
@@ -109,10 +110,10 @@
       const s0 = under.p.length / 3; under.v(cx, R0, 0.6, 0, 0, 1); for (const q of arc) under.v(q[0], q[1], 0.6, 0, 0, 1); for (let i = 1; i < arc.length; i++) under.tri(s0, s0 + i, s0 + i + 1);
       mirror(under, o, io); mirror(paint, o2, io2); }
     // ---- grille: recessed black egg-crate, two body-colour bars across, plain centre (no oval) ----
-    { const [om, im] = mark(mesh), [op, ip] = mark(paint);
+    { const [om, im] = mark(mesh), [op, ip] = mark(trim);
       vPatch(mesh, OL.grille, 2, 1, (z, y) => faceX(z, y, 0.75) - 0.04, [1, 0, 0], 0.02, 0.02, 26);
-      for (const y of [0.835, 0.89]) { const path = []; for (let k = 0; k <= 10; k++) { const z = 0.385 * k / 10; path.push([faceX(z, y, 0.75) - 0.012, y, z]); } paint.col = [1, 1, 1]; sweep(paint, path, [[0.012, 0.012], [0.012, -0.012], [-0.02, -0.012], [-0.02, 0.012]], () => [0, 1, 0], false); }
-      mirror(paint, op, ip); void om; void im; }
+      for (const y of [0.835, 0.89]) { const path = []; for (let k = 0; k <= 10; k++) { const z = 0.385 * k / 10; path.push([faceX(z, y, 0.75) - 0.012, y, z]); } sweep(trim, path, [[0.01, 0.008], [0.01, -0.008], [-0.02, -0.008], [-0.02, 0.008]], () => [0, 1, 0], false); }
+      mirror(trim, op, ip); void om; void im; }
     // ---- head lamps (reflector bowl, bulb), amber corner lamps (bulb glows at night), side reflectors ----
     { const [oh, ih] = mark(house), [on, inn] = mark(lampN);
       for (const z of [0.5, 0.65]) { const y = 0.865, x = faceX(z, y, 0.75) - 0.045; house.col = [0.75, 0.76, 0.78]; house.add(new T.SphereGeometry(0.075, 20, 8, 0, 2 * PI, 0, PI / 2).rotateZ(-PI / 2).scale(0.3, 0.85, 0.95), M4(x + 0.012, y, z)); lampN.col = [1, 0.96, 0.88]; lampN.add(new T.SphereGeometry(0.012, 10, 8), M4(x + 0.02, y, z)); }
@@ -143,63 +144,48 @@
     }
     // ---- cab underside: floor pan ----
     under.add(new T.BoxGeometry(2.0, 0.02, 1.5), M4(-0.6, 0.445, 0));
-    // ---- Flareside bed: box walls, rolled top rails, front wall, tailgate between corner posts, floor with ribs ----
-    { const [op, ip] = mark(paint), [ou, iu] = mark(under), [ot, it] = mark(trim);
+    // ---- Flareside bed: inside of the box (walls hanging from the rails' inner edge, front wall, tailgate), painted floor with ribs ----
+    { const [op, ip] = mark(paint), x0 = BX0 - 0.04, x1 = BX1 + 0.045, zi = BZI;
       paint.col = [1, 1, 1];
-      // side wall: outer skin (soft lower edge), inner skin, top rail (rolled), all right side then mirrored
-      const sideProf = [[BZ - 0.035, BY0], [BZ - 0.01, BY0 + 0.005], [BZ, BY0 + 0.03], [BZ, BY1 - 0.02], [BZ - 0.004, BY1], [BZ - 0.02, BY1 + 0.012], [BZ - 0.042, BY1 + 0.01], [BZ - 0.048, BY1 - 0.01], [BZ - 0.045, FLOOR]];
-      const xs = [BX0 - 0.0, BX1 + 0.0];
-      { const s0 = paint.p.length / 3, n = sideProf.length;
-        for (const x of xs) for (let k = 0; k < n; k++) { const q = sideProf[k], a = sideProf[Math.max(k - 1, 0)], c = sideProf[Math.min(k + 1, n - 1)], tz = c[0] - a[0], ty = c[1] - a[1], l = Math.hypot(tz, ty) || 1; paint.v(x, q[1], q[0], 0, -tz / l, ty / l); }
-        for (let k = 0; k < n - 1; k++) { const A = s0 + k, Bq = s0 + n + k; paint.tri(A, Bq + 1, Bq); paint.tri(A, A + 1, Bq + 1); } }
-      // front wall (bulkhead) and its cap
-      paint.add(rbox(0.04, BY1 - FLOOR + 0.02, 2 * BZ - 0.02, 0.012), M4(BX0 - 0.02, (BY1 + FLOOR) / 2 + 0.005, 0));
-      // corner posts at the back (they carry the tail lamps) and the tailgate between them
-      for (const sd of [1]) paint.add(rbox(0.05, BY1 - BY0 + 0.012, 0.1, 0.012), M4(BX1 + 0.025, (BY1 + BY0) / 2 + 0.005, sd * (BZ - 0.05)));
+      { const s0 = paint.p.length / 3; for (const x of [x0, x1]) for (const y of [BY1 - 0.005, FLOOR]) paint.v(x, y, zi, 0, 0, -1); paint.tri(s0, s0 + 1, s0 + 3); paint.tri(s0, s0 + 3, s0 + 2); }
       mirror(paint, op, ip);
-      const tg0 = paint.p.length / 3; void tg0;
-      paint.add(rbox(0.045, BY1 - FLOOR + 0.03, 2 * (BZ - 0.1) - 0.01, 0.01), M4(BX1 + 0.022, (BY1 + FLOOR) / 2, 0));
-      // tailgate: stamped panel (two shallow ribs), dark handle recess at the top centre
-      for (const y of [0.88, 1.02]) paint.add(rbox(0.01, 0.025, 2 * (BZ - 0.1) - 0.12, 0.006), M4(BX1 - 0.002, y, 0));
-      trim.add(rbox(0.012, 0.04, 0.22, 0.008), M4(BX1 - 0.001, 1.065, 0));
-      // floor: painted, with ribs; underside dark
-      paint.add(new T.BoxGeometry(BX0 - BX1 - 0.02, 0.012, 2 * BZ - 0.09), M4((BX0 + BX1) / 2, FLOOR - 0.006, 0));
-      for (let k = -5; k <= 5; k++) paint.add(new T.BoxGeometry(BX0 - BX1 - 0.12, 0.012, 0.035), M4((BX0 + BX1) / 2, FLOOR + 0.004, k * 0.1));
-      under.add(new T.BoxGeometry(BX0 - BX1, 0.02, 2 * BZ - 0.04), M4((BX0 + BX1) / 2, BY0 + 0.004, 0));
-      // stake-pocket caps on the top rails
-      const [ot2, it2] = mark(trim); for (const x of [BX0 - 0.12, BX1 + 0.12]) trim.add(new T.BoxGeometry(0.07, 0.006, 0.035), M4(x, BY1 + 0.012, BZ - 0.024)); mirror(trim, ot2, it2);
-      void ou; void iu; void ot; void it; }
-    // ---- step-side fenders round the rear wheels, step pads ahead of them ----
-    { const [op, ip] = mark(paint), [ou, iu] = mark(under), [ot, it] = mark(trim);
-      // cross profile (rho from the wheel centre, z), from the box wall to the rolled lip
-      const prof = [[0.64, BZ - 0.005], [0.625, 0.66], [0.60, 0.73], [0.565, 0.79], [0.52, 0.835], [0.475, 0.857], [0.445, 0.862], [0.432, 0.855], [0.43, 0.835]];
-      const pf = (u, j) => { const t = j * (prof.length - 1), k = Math.min(Math.floor(t), prof.length - 2), f = t - k; return [lerp(prof[k][0], prof[k + 1][0], f), lerp(prof[k][1], prof[k + 1][1], f)]; };
-      const a0 = 0.22, a1 = PI - 0.2, cx = AX, cy = R0;
-      const F = (u, v) => {
-        const a = lerp(a0, a1, u), tp = sstep(0, 0.12, u) * sstep(1, 0.9, u), [rho, z] = pf(u, v), rr = lerp(0.64, rho, Math.sqrt(tp)) + 0.035 * Math.sin(a), zz = BZ - 0.005 + (z - BZ + 0.005) * tp;
-        return [cx + Math.cos(a) * rr * 1.04, cy + Math.sin(a) * rr, zz];
-      };
-      grid(paint, 48, 14, F, (p) => [0, 0, 1]);
-      grid(under, 48, 14, (u, v) => { const p = F(u, v); return [p[0], p[1], p[2] - 0.004]; }, (p) => [cx - p[0], cy - p[1], -0.5]);
-      // step pad: body-colour box from the fender's front end towards the cab, black tread on top
-      paint.add(rbox(0.36, 0.08, 0.26, 0.025), M4(-1.88, 0.52, BZ + 0.12)); trim.add(rbox(0.32, 0.012, 0.22, 0.005), M4(-1.88, 0.565, BZ + 0.12));
-      // amber front / red rear side reflectors on the fender
-      lampN.col = [4.5, 2.1, 0.25]; const [ol, il] = mark(lampN); { const a = 0.35, r = 0.60; lampN.add(new T.BoxGeometry(0.06, 0.02, 0.004).rotateZ(a - PI / 2), M4(cx + Math.cos(a) * r * 1.04 + 0.01, cy + Math.sin(a) * r, 0.85, 0, 0, 0)); }
-      mirror(paint, op, ip); mirror(under, ou, iu); mirror(trim, ot, it); mirror(lampN, ol, il); }
-    // ---- tail lamps on the corner posts (red lens, tail glow, brake core), high-mount stop lamp, plate lamp ----
-    { const [ol, il] = mark(lampN), [ob, ib] = mark(brake), [ot, it] = mark(tlens), z = BZ - 0.05, x = BX1 - 0.006;
-      trim.add(rbox(0.03, 0.30, 0.10, 0.01), M4(x - 0.008, 0.95, z));
-      lampN.col = TB; lampN.add(new T.BoxGeometry(0.012, 0.19, 0.075), M4(x - 0.026, 0.985, z)); brake.add(new T.BoxGeometry(0.01, 0.12, 0.05), M4(x - 0.034, 0.99, z));
-      tlens.add(rbox(0.026, 0.27, 0.094, 0.008), M4(x - 0.03, 0.955, z));
-      lampN.col = [1.5, 1.5, 1.5]; lampN.add(new T.BoxGeometry(0.01, 0.04, 0.06), M4(x - 0.034, 0.85, z));     // reverse lamp under it
-      mirror(lampN, ol, il); mirror(brake, ob, ib); mirror(tlens, ot, it);
+      for (const [x, nx] of [[x0, -1], [x1, 1]]) { const s0 = paint.p.length / 3; for (const z of [-zi, zi]) for (const y of [BY1 - 0.005, FLOOR]) paint.v(x, y, z, nx, 0, 0); paint.tri(s0, s0 + 1, s0 + 3); paint.tri(s0, s0 + 3, s0 + 2); }
+      paint.add(new T.BoxGeometry(x0 - x1, 0.012, 2 * zi), M4((x0 + x1) / 2, FLOOR - 0.006, 0));
+      for (let k = -6; k <= 6; k++) paint.add(new T.BoxGeometry(x0 - x1 - 0.1, 0.012, 0.035), M4((x0 + x1) / 2, FLOOR + 0.004, k * 0.115));
+      // stake-pocket caps on the rails, tailgate handle, step treads in the recesses
+      const [ot, it] = mark(trim); for (const x of [BX0 - 0.13, BX1 + 0.13]) trim.add(new T.BoxGeometry(0.07, 0.006, 0.035), M4(x, BY1 + 0.003, 0.80));
+      trim.add(rbox(0.28, 0.016, 0.13, 0.006), M4(-1.955, 0.568, 0.79)); mirror(trim, ot, it);
+      trim.add(rbox(0.014, 0.045, 0.24, 0.008), M4(bf.rearX(0, 1.05, BX1) - 0.002, 1.05, 0)); }
+    // ---- flare lips round the rear wheel openings, side reflectors ----
+    { const [op, ip] = mark(paint), [ou, iu] = mark(under), arc = OL.archR.filter((q) => q[1] > 0.5), path = arc.map((q) => [q[0], q[1], bf.sideZ(q[0], q[1], 0.88)]);
+      for (const [b, z0, z1] of [[paint, 0, 0.025], [under, 0.022, 0.22]]) {
+        const s0 = b.p.length / 3;
+        for (const q of path) { const nx = AX - q[0], ny = R0 - q[1], l = Math.hypot(nx, ny); if (b.c) b.col = [0.7, 0.7, 0.7]; b.v(q[0], q[1], q[2] - z0, nx / l, ny / l, 0); b.v(q[0], q[1], q[2] - z1, nx / l, ny / l, 0); }
+        for (let i = 0; i < path.length - 1; i++) { const A = s0 + i * 2; b.tri(A, A + 2, A + 3); b.tri(A, A + 3, A + 1); }
+      }
+      const [ol, il] = mark(lampN); lampN.col = [4.5, 2.1, 0.25]; lampN.add(new T.BoxGeometry(0.06, 0.02, 0.004), M4(-2.12, 0.78, bf.sideZ(-2.12, 0.78, 0.86) + 0.001));
+      lampN.col = [1.6, 0.05, 0.03]; lampN.add(new T.BoxGeometry(0.06, 0.02, 0.004), M4(-3.62, 0.78, bf.sideZ(-3.62, 0.78, 0.86) + 0.001));
+      // inner wheelhouse: a dark half drum from the flare to the inner wall, closed at the inside
+      under.add(new T.CylinderGeometry(0.455, 0.455, 0.26, 24, 1, true, -PI / 2, PI).rotateX(PI / 2), M4(AX, R0, 0.75, 0, 0, PI / 2));
+      under.add(new T.CircleGeometry(0.455, 24, 0, PI), M4(AX, R0, 0.62));
+      mirror(paint, op, ip); mirror(under, ou, iu); mirror(lampN, ol, il); }
+    // ---- tail lamps in the bed's rear corners (lens cut in the skin; tail glow, brake core and reverse lamp behind it), high-mount stop lamp ----
+    { const [ol, il] = mark(lampN), [ob, ib] = mark(brake), z = 0.77;
+      lampN.col = TB; lampN.add(new T.BoxGeometry(0.006, 0.15, 0.09), M4(bf.rearX(z, 0.98, BX1) + 0.014, 0.98, z));
+      brake.add(new T.BoxGeometry(0.006, 0.09, 0.06), M4(bf.rearX(z, 0.98, BX1) + 0.009, 0.985, z));
+      lampN.col = [1.5, 1.5, 1.5]; lampN.add(new T.BoxGeometry(0.006, 0.045, 0.08), M4(bf.rearX(z, 0.85, BX1) + 0.012, 0.85, z));
+      mirror(lampN, ol, il); mirror(brake, ob, ib);
       brake.add(new T.BoxGeometry(0.02, 0.025, 0.24), M4(XB - 0.03, 1.605, 0)); trim.add(rbox(0.04, 0.04, 0.28, 0.01), M4(XB - 0.025, 1.6, 0)); }
-    // ---- rear step bumper (chrome), black step pad, plate in the recess ----
-    { const bx = TAIL + 0.06; chrome.add(rbox(0.12, 0.17, 1.62, 0.025), M4(bx, 0.52, 0)); trim.add(rbox(0.06, 0.012, 0.5, 0.004), M4(bx + 0.005, 0.607, 0));
-      under.add(new T.BoxGeometry(0.012, 0.168, 0.325), M4(TAIL - 0.003, 0.51, 0));
-      plate.add(new T.PlaneGeometry(0.305, 0.152).rotateY(-PI / 2), M4(TAIL - 0.011, 0.51, 0));
-      lampN.col = [1, 0.95, 0.85]; lampN.add(new T.BoxGeometry(0.01, 0.008, 0.04), M4(TAIL + 0.0, 0.594, 0));
-      for (const sd of [-1, 1]) dark.add(new T.BoxGeometry(0.18, 0.08, 0.06), M4(BX1 - 0.03, 0.52, sd * 0.4)); }
+    // ---- shut lines on the bed: tailgate (between the lamp corners) ----
+    { const W2 = 0.0022, line = (pts) => sweep(under, pts.map((q) => [bf.rearX(q[0], q[1], BX1) - 0.0005, q[1], q[0]]), [[0.0016, W2], [0.0016, -W2], [0, -W2], [0, W2]], () => [-1, 0, 0], false);
+      const dens = (a, c, n) => { const o = []; for (let k = 0; k <= n; k++) o.push([lerp(a[0], c[0], k / n), lerp(a[1], c[1], k / n)]); return o; };
+      for (const sd of [-1, 1]) line(dens([sd * 0.69, 0.78], [sd * 0.69, 1.085], 8)); line(dens([-0.69, 0.78], [0.69, 0.78], 20)); }
+    // ---- rear bumper: body colour, mounted under the tailgate on two brackets; black step pad, plate in the recess ----
+    { const bx = TAIL + 0.065; paint.col = [1, 1, 1]; paint.add(rbox(0.13, 0.17, 1.60, 0.03), M4(bx, 0.53, 0)); trim.add(rbox(0.07, 0.012, 0.5, 0.004), M4(bx + 0.005, 0.617, 0));
+      under.add(new T.BoxGeometry(0.012, 0.168, 0.325), M4(TAIL - 0.003, 0.52, 0));
+      plate.add(new T.PlaneGeometry(0.305, 0.152).rotateY(-PI / 2), M4(TAIL - 0.011, 0.52, 0));
+      lampN.col = [1, 0.95, 0.85]; lampN.add(new T.BoxGeometry(0.01, 0.008, 0.04), M4(TAIL + 0.0, 0.604, 0));
+      for (const sd of [-1, 1]) dark.add(new T.BoxGeometry(0.2, 0.08, 0.06), M4(BX1 + 0.02, 0.53, sd * 0.42)); }
     // ---- chassis: boxed ladder frame with the kick-up over the axle, crossmembers ----
     { const [od, id] = mark(dark), FZ = 0.42;
       const rail = []; for (let k = 0; k <= 40; k++) { const x = lerp(0.62, -3.80, k / 40), up = sstep(-1.75, -2.2, x) * (1 - sstep(-3.25, -3.55, x)); rail.push([x, 0.43 + 0.13 * up, FZ]); }
@@ -261,7 +247,9 @@
     const skin = loft({ keys, rows: ROWS, skin: skinStations(), capF: CAPF, capR: CAPR, regions: regions(), under: 2, ao: [0.42, 0.75, 0.55],
       cabin: (x, y) => x < -0.28 && y > 0.5,
       house: { hlens: ['house', 0.03, () => [0.72, 0.73, 0.76]], alens: ['house', 0.025, () => [0.75, 0.42, 0.06]] } }, bl, info);
-    parts(bl, probe(skin));
+    const bed = loft({ keys: bedKeys, rows: BED_ROWS, skin: bedStations(), capF: BCAP, capR: BCAP, regions: bedRegions(), under: 2, ao: [0.5, 0.8, 0.6],
+      house: { tlens: ['house', 0.02, () => [0.3, 0.02, 0.02]] } }, bl, {});
+    bf = probe(bed); parts(bl, probe(skin)); bf = null;
     const body = {}; for (const k of BODY_KEYS) if (bl[k].i.length) body[k] = bl[k].geo();
     // 215/65 R15 on 15 x 7 five-spoke alloys (polished faces, grey pockets); front discs, rear drums
     const rim = () => rimGeo({ rr: 0.2025, rw: 0.178, n: 5, sw: [0.034, 0.03], dish: 0.03, depth: 0.05, face: [0.78, 0.79, 0.81], flank: [0.45, 0.46, 0.48], lip: [0.85, 0.86, 0.88], barrel: [0.4, 0.41, 0.43], hub: 0.072, hubC: [0.7, 0.71, 0.73], cap: [0.75, 0.76, 0.78] });

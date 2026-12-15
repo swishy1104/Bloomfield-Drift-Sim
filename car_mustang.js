@@ -482,9 +482,9 @@
     lowerC: rounded([[0, 0.345], [0.52, 0.345], [0.70, 0.37], [0.76, 0.32], [0.62, 0.26], [0, 0.255], [-0.62, 0.26], [-0.76, 0.32], [-0.70, 0.37], [-0.52, 0.345]], 0.025, 3),
     // rear view (z, y)
     tail: rounded([[0.40, 0.94], [0.80, 0.94], [0.87, 0.90], [0.86, 0.785], [0.72, 0.77], [0.42, 0.78]], [0.02, 0.05, 0.04, 0.04, 0.02, 0.02], 4),
-    tailPanel: rounded([[0, 0.935], [0.84, 0.935], [0.84, 0.79], [0, 0.785]], 0.01, 2),
+    tailPanel: rounded([[0, 0.922], [0.84, 0.922], [0.84, 0.79], [0, 0.785]], 0.01, 2),
     tailS: [[-3.36, 0.95], [-3.62, 0.94], [-3.70, 0.79], [-3.48, 0.80]],
-    plateR: [[-0.155, 0.53], [0.155, 0.53], [0.155, 0.68], [-0.155, 0.68]],
+    plateR: [[-0.155, 0.45], [0.155, 0.45], [0.155, 0.60], [-0.155, 0.60]],
     diff: rounded([[0, 0.325], [0.62, 0.32], [0.80, 0.30], [0.82, 0.15], [0, 0.15], [-0.82, 0.15], [-0.80, 0.30], [-0.62, 0.32]], 0.03, 3),
     // plan view (x, z): hood heat extractors
     vent: rounded([[0.60, 0.39], [0.58, 0.56], [0.40, 0.585], [0.28, 0.56], [0.30, 0.40], [0.45, 0.375]], 0.035, 3),
@@ -522,7 +522,7 @@
     const tr = sd2(OL.tail), tp = sd2(OL.tailPanel); reg('gloss', 5, [-4.0, -3.5, 0.76, 0.96, 0, 0.9], fld((x, y, z) => tp(z, y)), fld((x) => x + 3.62, false));
     reg('trim', 5, [-2.35, -0.38, 0.1, 0.27, 0.7, 1.0], fld((x, y) => y - 0.255), fld((x, y, z) => 0.75 - z, false));
     reg('tlens', 6, [-4.0, -3.5, 0.74, 0.96, 0.35, 0.9], fld((x, y, z) => tr(z, y)), fld((x) => x + 3.62, false));
-    const pr = sd2(OL.plateR); reg('trim', 5, [-4.0, -3.6, 0.5, 0.71, 0, 0.18], fld((x, y, z) => pr(z, y) - 0.012), fld((x) => x + 3.68, false));
+    const pr = sd2(OL.plateR); reg('trim', 5, [-4.0, -3.6, 0.42, 0.63, 0, 0.18], fld((x, y, z) => pr(z, y) - 0.012), fld((x) => x + 3.68, false));
     const df = sd2(OL.diff); reg('trim', 5, [-4.0, -3.3, 0.1, 0.34, 0, 0.86], fld((x, y, z) => df(z, y)), fld((x) => x + 3.55, false));
     void sf; return R;
   }
@@ -632,9 +632,9 @@
       for (const z of [0.44, 0.57]) { const y = 0.25, x = rearX(z, 0.29, -3.8) + 0.04; chrome.add(new T.CylinderGeometry(0.05, 0.05, 0.08, 26, 1, true).rotateZ(PI / 2), M4(x - 0.03, y, z)); chrome.add(new T.TorusGeometry(0.05, 0.004, 6, 26).rotateY(PI / 2), M4(x - 0.07, y, z)); under.add(new T.CircleGeometry(0.047, 22).rotateY(-PI / 2), M4(x - 0.04, y, z)); }
       mirror(chrome, oc, ic); mirror(under, ou, iu); mirror(trim, ot, it);
       const s1 = plate.p.length / 3, P = (z, y) => [rearX(z, y, -3.8) - 0.006, y, z];
-      for (let j = 0; j <= 3; j++) for (let i = 0; i <= 6; i++) { const z = lerp(-0.1525, 0.1525, i / 6), y = lerp(0.53, 0.682, j / 3), q = P(z, y); plate.v(q[0], q[1], q[2], -1, 0, 0); }
+      for (let j = 0; j <= 3; j++) for (let i = 0; i <= 6; i++) { const z = lerp(-0.1525, 0.1525, i / 6), y = lerp(0.45, 0.602, j / 3), q = P(z, y); plate.v(q[0], q[1], q[2], -1, 0, 0); }
       for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) { const a = s1 + j * 7 + i; plate.tri(a, a + 8, a + 1); plate.tri(a, a + 7, a + 8); }
-      lampN.col = [1, 0.95, 0.85]; for (const z of [-0.09, 0.09]) lampN.add(new T.BoxGeometry(0.006, 0.004, 0.03), M4(rearX(z, 0.69, -3.8) + 0.01, 0.692, z)); }
+      lampN.col = [1, 0.95, 0.85]; for (const z of [-0.09, 0.09]) lampN.add(new T.BoxGeometry(0.006, 0.004, 0.03), M4(rearX(z, 0.61, -3.8) + 0.01, 0.612, z)); }
     // ---- deck-lid lip spoiler (body colour) ----
     { const [op, ip] = mark(paint), path = []; for (let k = 0; k <= 16; k++) { const z = 0.78 * k / 16, x = rearX(z, 1.0, -3.7); path.push([x + 0.012, topY(x + 0.02, z, 1.0) + 0.006, z]); }
       paint.col = [1, 1, 1]; sweep(paint, path, [[0.012, 0.008], [0.004, -0.03], [-0.004, -0.03], [-0.004, 0.0]], () => [0, 1, 0], false); mirror(paint, op, ip); }
