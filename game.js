@@ -359,7 +359,7 @@
     if (sim.steer !== null && !digitalSteer && (sim.steer || !steer)) { steer = sim.steer; inDev = 'wheel'; }
     else if (inDev === 'wheel' && !padWheel) inDev = isTouch ? 'touch' : 'kb';
     gas = Math.max(gas, sim.gas ?? 0); brake = Math.max(brake, sim.brake ?? 0); hb = Math.max(hb, sim.handbrake ?? 0);
-    inp.steer = clamp(steer, -1, 1); inp.gas = gas; inp.brake = brake; inp.handbrake = hb; inp.assist = S.assist;
+    inp.steer = clamp(steer + (B.damage ? B.damage.steer : 0), -1, 1); inp.gas = gas * (B.damage ? B.damage.gasMul : 1); inp.brake = brake; inp.handbrake = hb; inp.assist = S.assist;      // damage.js (Full): alignment pull, top-speed cap
     inp.clutch = sim.clutch ?? undefined;
     inp.gear = simGearbox === 'h' ? sim.gear ?? car.gear : simGearbox === 'sequential' ? car.gear : undefined;
     inp.tc = S.tc; inp.abs = S.abs; inp.esc = S.esc; inp.cs = S.cs; inp.device = inDev;

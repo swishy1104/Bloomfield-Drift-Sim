@@ -201,6 +201,13 @@
     const id = game.car.spec.id; if (id === 'cart') return;
     const u = ups(id), lv = level();
     add(upBox, 'div', 'crH', 'Upgrades · ' + carName(id).replace(/^\d{4} /, ''));
+    const dmg = B.damage; if (dmg && dmg.total() > 0) {      // damage.js: a paid repair (body, glass, alignment, tyres)
+      const cost = st.free ? 0 : dmg.cost(), row = add(upBox, 'div', 'item'), g = add(row, 'div', 'grow'); add(g, 'b', '', 'Body shop'); add(g, 'span', '', 'Damage ' + Math.round(dmg.total() * 100) + '% · dents, paint, lamps, glass, alignment, tyres');
+      add(row, 'button', 'btn small primary', 'Repair · ' + money(cost)).onclick = () => {
+        if (wallet().cash < cost) { toast('Not enough cash', 0, 0, 'The repair is ' + money(cost) + '. You have ' + money(wallet().cash) + '.', 'bad'); return; }
+        if (cost) wallet().pay(cost); dmg.repair(); toast('Repaired', -cost, 0, carName(id), 'lvl'); rerender();
+      };
+    }
     for (const k of UP_KEYS) {
       const d = UPGRADES[k], s = u[k], row = add(upBox, 'div', 'item'), g = add(row, 'div', 'grow'), nm = add(g, 'b', '', d.name);
       const pips = add(nm, 'span', 'pips'); for (let i = 1; i <= 3; i++) add(pips, 'i', i <= s ? 'on' : '');
