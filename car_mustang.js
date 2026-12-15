@@ -1,9 +1,9 @@
 /* Bloomfield Drift — Ford Mustang GT coupe (S550, 2018-2023 facelift look, 5.0 V8, Performance Pack wheels).
-   What this file adds: the Mustang's high-detail model, and BD.carKit, the loft kit it is built with (car_ranger.js uses it too).
+   What this file adds: the Mustang's high-detail model, and BD.fordKit, the loft kit it is built with (car_ranger.js uses it too).
    It wraps BD.buildCar like car_e300.js: spec.id 'mustang' gets this model, every other id falls through to the previous builder.
    Public surface: BD.buildCar(spec, driver) -> { group, wheels[FL,FR,RL,RR], steer[L,R], brake (MeshBasicMaterial the game recolours),
    setLights(on, beams), noseX, tailX, cockpit }; +X forward, +Y up, +Z right, origin = CG on the ground. BD.mustangInfo() (build
-   statistics), BD.carKit (below). Materials are named 'mustang.<part>'; only the body paint carries the spec colour exactly.
+   statistics), BD.fordKit (below). Materials are named 'mustang.<part>'; only the body paint carries the spec colour exactly.
    How it is made (shape frame: x forward from the front axle, y up from the ground, z right, metres; S550 coupe: 4.784 m long,
    1.916 m wide, 1.381 m high, 2.720 m wheelbase; proportions traced from side, front and rear photos, used as reference only):
    - Body: one skin lofted through ~240 stations x 48 rows per half-section. A section is ten key points (floor, sill, lower body,
@@ -19,7 +19,7 @@
    No logos, badges, emblems or lettering: the grille's horse, the tail panel's badge and the caliper script are left out.
    Budget: ~120k triangles, ~30 meshes; built once and cached (by axle position, tyre radius and track), warmed when the page idles.
 
-   BD.carKit (shared with car_ranger.js): mono, sstep, lerp, clamp, lin, Bld (geometry builder), M4, sd2 / sdLine / sdRBox (2D signed
+   BD.fordKit (shared with car_ranger.js): mono, sstep, lerp, clamp, lin, Bld (geometry builder), M4, sd2 / sdLine / sdRBox (2D signed
    distance fields), sweep, vPatch, mirror, mark, lathe, loft (the skin builder above, returns a surface probe), tyreGeo, rimGeo,
    brakeGeo, honeycomb, pbr / iblFix / paintFix (materials), assemble (meshes, wheels, lamps, beams and cockpit into the build shape). */
 (function () {
@@ -429,7 +429,7 @@
   let driverMode = false;
   const withDriver = (d, f) => { driverMode = !!d; try { return f(); } finally { driverMode = false; } };
 
-  B.carKit = { rbox, slab, mono, sstep, lerp, clamp, lin, Bld, M4, sd2, sdLine, sdRBox, rounded, nrm3, sweep, vPatch, mirror, mark, V2, lathe, loft, probe, tyreGeo, rimGeo, brakeGeo, iblFix, paintFix, pbr, honeycomb, assemble, withDriver };
+  B.fordKit = { rbox, slab, mono, sstep, lerp, clamp, lin, Bld, M4, sd2, sdLine, sdRBox, rounded, nrm3, sweep, vPatch, mirror, mark, V2, lathe, loft, probe, tyreGeo, rimGeo, brakeGeo, iblFix, paintFix, pbr, honeycomb, assemble, withDriver };
 
   // ================================================================ Mustang shape (shape frame) ================================================================
   const R0 = 0.343, XF = 0.46, XB = -3.24;            // tyre radius of the shape, front and rear cap bases

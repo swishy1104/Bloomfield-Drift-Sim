@@ -1,6 +1,6 @@
 /* Bloomfield Drift — Ford Ranger Splash (1993-97 regular cab, short Flareside bed, colour-keyed front bumper and grille).
    What this file adds: the Ranger's high-detail model. It wraps BD.buildCar like car_e300.js: spec.id 'ranger' gets this model, every
-   other id falls through. Built with BD.carKit from car_mustang.js (which must load first; without it the previous builder is kept).
+   other id falls through. Built with BD.fordKit from car_mustang.js (which must load first; without it the previous builder is kept).
    Public surface: BD.buildCar(spec, driver) -> { group, wheels[FL,FR,RL,RR], steer[L,R], brake, setLights(on, beams), noseX, tailX,
    cockpit }; +X forward, +Y up, +Z right, origin = CG on the ground. BD.rangerInfo() (build statistics). Materials 'ranger.<part>'.
    How it is made (shape frame: x forward from the front axle, y up from the ground, z right, metres; 1993-97 regular cab short bed:
@@ -18,7 +18,7 @@
    Budget: ~110k triangles, ~30 meshes; built once and cached, warmed when the page idles. */
 (function () {
   'use strict';
-  const T = window.THREE, B = window.BD, K = B && B.carKit;
+  const T = window.THREE, B = window.BD, K = B && B.fordKit;
   if (!T || !K || typeof B.buildCar !== 'function') return;
   const PI = Math.PI, { mono, lerp, clamp, sstep, lin, Bld, M4, sd2, sdLine, rounded, sweep, vPatch, mirror, mark, loft, probe, tyreGeo, rimGeo, brakeGeo, pbr, paintFix, honeycomb, assemble, withDriver, rbox, slab } = K;
 
