@@ -212,6 +212,8 @@
             } else if (kind[i] === 0 && d < hl + 2 && (turnT[i] -= dt) <= 0 && Math.cos(hd[i]) * dx - Math.sin(hd[i]) * dz < 0) { dir[i] = -dir[i]; turnT[i] = 3; }   // a parked car across the walk: turn back
           }
         }
+        // ponytail: the fade is a shrink (InstancedMesh has no per-instance alpha in r128), patch the Lambert shader with an instanced opacity for a real fade
+        // ponytail: people are not solid (the car passes through as they vanish), add them to W.dynamic if they should ever block the car
         if (gone[i]) { fade[i] -= dt / 0.3; if (fade[i] <= 0) { free(i); continue; } }
         else if (fade[i] < 1) fade[i] = Math.min(1, fade[i] + dt / 0.6);
         // --- moving ---
