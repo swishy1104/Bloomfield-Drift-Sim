@@ -302,7 +302,9 @@
           let cx = 0, cy = 0, cz = 0; for (const v of pc) { cx += v[0]; cy += v[1]; cz += v[2]; } cx /= pc.length; cy /= pc.length; cz /= pc.length;
           let best = null, bp = -1;
           for (const r of cand) { if (r.p <= bp) continue; let ins = true; for (const cd of r.c) if (cd[1] * cd[0].f(cx, cy, cz) >= 0) { ins = false; break; } if (ins) { best = r; bp = r.p; } }
-          const m = best ? best.m : j < RB[1] ? 'under' : 'paint'; if (!m) continue;
+          // floor rows are the dark underside, unless they wrap up a face (at the nose and tail tips they face forward or back)
+          let ny = 0; if (!best && j < RB[1]) { for (const v of pc) ny += v[4]; ny /= pc.length; }
+          const m = best ? best.m : j < RB[1] && ny < -0.55 ? 'under' : 'paint'; if (!m) continue;
           emit(m, bl[m], pc, 0);
           if (cab(cx, cy, cz) && !(opt.noLiner && opt.noLiner.includes(m))) emit('liner', bl.liner, pc, 0.014);
           const L = lens[m]; if (L) for (let q = 0; q < L.length; q += 3) { const col = L[q + 2] ? L[q + 2](cy, cz, cx) : null, off = typeof L[q + 1] === 'function' ? L[q + 1](cx, cy, cz) : L[q + 1]; if (col !== false) emit(m + 'H' + q + (typeof off === 'number' ? '' : off.join()), bl[L[q]], pc, off, col, true); }
