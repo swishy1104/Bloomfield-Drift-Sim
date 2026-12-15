@@ -112,6 +112,8 @@
     reg('gloss', 6, [0.5, 1.0, 0.28, 0.43, 0.5, 0.74], ...fv(OL.fog, 0.5));
     const tr = sd2(OL.tailR), ts = sd2(OL.tailS);
     reg('tlens', 6, [-3.8, -3.4, 0.87, 1.02, 0, 0.92], fld((x, y, z) => tr(z, y)), fld((x) => x + 3.56, false));
+    // inside the racetrack ring the lamp is gloss black: only a band 18 mm wide round the outline lights up
+    reg('gloss', 7, [-3.8, -3.55, 0.87, 1.02, 0, 0.86], fld((x, y, z) => tr(z, y) + 0.018), fld((x) => x + 3.58, false));
     reg('tlens', 6, [-3.8, -3.4, 0.87, 1.02, 0.6, 0.92], fld((x, y) => ts(x, y)), fld((x, y, z) => 0.62 - z, false), fld((x) => -3.64 - x, false));
     const dtop = mono([[0, 0.31], [0.5, 0.305], [0.75, 0.29]]);
     reg('trim', 5, [-3.8, -3.4, 0.15, 0.32, 0, 0.8], fld((x, y, z) => y - dtop(z)), fld((x, y, z) => z - 0.78), fld((x) => x + 3.6, false));
@@ -182,8 +184,8 @@
       const sideP = (q) => [q[0], q[1], sideZ(q[0], q[1])], sideN = () => [0, 0, 1];
       line(dens([[-0.49, 0.99], [-0.465, 0.86], [-0.455, 0.70], [-0.465, 0.50], [-0.47, 0.25]], 4), sideP, sideN);
       line(dens([[-1.49, 1.01], [-1.48, 0.86], [-1.48, 0.60], [-1.485, 0.25]], 5), sideP, sideN);
-      line(dens([[-2.92, 1.03], [-2.86, 0.88], [-2.82, 0.78], [-2.79, 0.70], [-2.71, 0.63], [-2.62, 0.56], [-2.53, 0.48], [-2.47, 0.38], [-2.44, 0.28]], 3), sideP, sideN);
-      line(dens([[-0.47, 0.25], [-1.5, 0.245], [-2.44, 0.25]], 8), sideP, sideN);
+      line(dens([[-2.92, 1.03], [-2.90, 0.88], [-2.86, 0.80], [-2.78, 0.765], [-2.68, 0.758], [-2.56, 0.735], [-2.45, 0.675], [-2.37, 0.585], [-2.32, 0.485], [-2.29, 0.38], [-2.28, 0.25]], 3), sideP, sideN);
+      line(dens([[-0.47, 0.25], [-1.5, 0.245], [-2.28, 0.25]], 8), sideP, sideN);
       line(dens([[0.50, 0.70], [0.45, 0.63], [0.40, 0.57], [0.35, 0.53]], 4), sideP, sideN);
       line(dens([[-3.10, 0.85], [-3.30, 0.84], [-3.50, 0.85]], 4), sideP, sideN);
       const topN = () => [0, 1, 0];
@@ -199,12 +201,12 @@
       sweep(under, fd, [[0.0016, W2], [0.0016, -W2], [0, -W2], [0, W2]], () => [0, 0, -1], true);
     }
     // ---- rear: blank plate on the boot lid, plate lamps, twin round exhaust tips, third brake lamp, wipers, antenna ----
-    { const P = (z, y) => [rearX(z, y) - 0.004, y, z], s1 = inter.p.length / 3, y0 = 0.70, y1 = 0.852; inter.col = [0.8, 0.82, 0.85];
+    { const P = (z, y) => [rearX(z, y) - 0.004, y, z], s1 = inter.p.length / 3, y0 = 0.47, y1 = 0.622; inter.col = [0.8, 0.82, 0.85];
       for (let j = 0; j <= 4; j++) for (let i = 0; i <= 6; i++) { const z = lerp(-0.1525, 0.1525, i / 6), y = lerp(y0, y1, j / 4), q = P(z, y), n = nrm3(gradR(y, z, [0, 0, 0])); inter.v(q[0], q[1], q[2], n[0], n[1], n[2]); }
       for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { const a = s1 + j * 7 + i; inter.tri(a, a + 1, a + 8); inter.tri(a, a + 8, a + 7); }
-      lampN.col = [1, 0.95, 0.85]; for (const z of [-0.08, 0.08]) lampN.add(new T.BoxGeometry(0.004, 0.006, 0.03), M4(rearX(z, 0.862) - 0.002, 0.862, z));
+      lampN.col = [1, 0.95, 0.85]; for (const z of [-0.08, 0.08]) lampN.add(new T.BoxGeometry(0.004, 0.006, 0.03), M4(rearX(z, 0.632) - 0.002, 0.632, z));
       const [oc, ic] = mark(chrome), [ou, iu] = mark(under);
-      for (const z of [0.52]) { chrome.add(new T.CylinderGeometry(0.042, 0.044, 0.08, 24, 1, true).rotateZ(PI / 2), M4(-3.69, 0.255, z)); chrome.add(new T.TorusGeometry(0.042, 0.004, 6, 24).rotateY(PI / 2), M4(-3.73, 0.255, z)); under.add(new T.CircleGeometry(0.04, 18).rotateY(-PI / 2), M4(-3.715, 0.255, z)); }
+      for (const z of [0.64]) { const ex = rearX(z, 0.33) + 0.01; chrome.add(new T.CylinderGeometry(0.042, 0.044, 0.1, 24, 1, true).rotateZ(PI / 2), M4(ex + 0.03, 0.29, z)); chrome.add(new T.TorusGeometry(0.042, 0.004, 6, 24).rotateY(PI / 2), M4(ex - 0.02, 0.29, z)); under.add(new T.CircleGeometry(0.04, 18).rotateY(-PI / 2), M4(ex, 0.29, z)); }
       mirror(chrome, oc, ic); mirror(under, ou, iu);
       brake.add(new T.BoxGeometry(0.02, 0.016, 0.26), M4(-2.48, topY(-2.48, 0) - 0.03, 0, 0, 0, -0.45)); trim.add(new T.BoxGeometry(0.03, 0.022, 0.3), M4(-2.47, topY(-2.47, 0) - 0.038, 0, 0, 0, -0.45));
       for (const [z0, z1, dy] of [[-0.54, 0.03, 0.012], [-0.03, 0.5, 0.02]]) { const path = []; for (let k = 0; k <= 16; k++) { const z = lerp(z0, z1, k / 16), x = GW(-0.54 + 0.09 * (z / 0.66) * (z / 0.66)) - 0.03 - dy * 0.6; path.push([x, topY(x, Math.abs(z)) + 0.012 + dy * 0.3, z]); } sweep(trim, path, [[0.009, 0.004], [0.009, -0.004], [-0.004, -0.007], [-0.004, 0.007]], () => [0, 1, 0], false); }

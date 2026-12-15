@@ -407,7 +407,7 @@
     const cx = (arc[0][0] + arc[arc.length - 1][0]) / 2, [o, io] = mark(under), [o2, io2] = mark(paint), path = arc.map((q) => [q[0], q[1], sideZ(q[0], q[1])]);
     for (const [b, z0, z1] of [[paint, 0, 0.022], [under, 0.02, 0.34]]) {
       const s0 = b.p.length / 3;
-      for (const q of path) { const nx = cx - q[0], ny = cy - q[1], l = Math.hypot(nx, ny); if (b.c) b.col = [0.7, 0.7, 0.7]; b.v(q[0], q[1], q[2] - z0, nx / l, ny / l, 0); b.v(q[0], q[1], Math.min(q[2] - z1, zIn), nx / l, ny / l, 0); }
+      for (const q of path) { const nx = cx - q[0], ny = cy - q[1], l = Math.hypot(nx, ny); if (b.c) b.col = [0.7, 0.7, 0.7]; b.v(q[0], q[1], q[2] - z0, nx / l, ny / l, 0); b.v(q[0], q[1], b === under ? zIn : q[2] - z1, nx / l, ny / l, 0); }
       for (let i = 0; i < path.length - 1; i++) { const A = s0 + i * 2; b.tri(A, A + 2, A + 3); b.tri(A, A + 3, A + 1); }
     }
     const s0 = under.p.length / 3; under.v(cx, cy, zIn, 0, 0, 1); for (const q of arc) under.v(q[0], q[1], zIn, 0, 0, 1); for (let i = 1; i < arc.length; i++) under.tri(s0, s0 + i, s0 + i + 1);
