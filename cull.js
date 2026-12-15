@@ -19,7 +19,7 @@
   const LAYER = 31;
   // which static sets get a distance cull: small parts only (bounding radius of one instance under SMALL m: kerbs, posts, bins,
   // hydrants, porch lamps, benches, grass and flower tufts). Trees, cars and buildings are frustum-chunked only.
-  const SMALL = 1.6, FAR = [160, 260, 420], CELL = 200, CELL_SMALL = 120, GRID = 4;
+  const SMALL = 1.6, FAR = [160, 260, 420], CELL = 200, CELL_SMALL = 120, GRID = 4, MIN_SPAN = 400;
   const SKIP = /^(grass-tufts|weather|traffic|ai|events|golf:flags)/;
   const sets = [], cells = [];        // cells: { m (child), x, z, r, far: [3] | null, hid }
   let enabled = true, frames = 0, hiddenN = 0;
@@ -32,6 +32,7 @@
     const gr = geo.boundingSphere.radius, gc = geo.boundingSphere.center;
     let ex0 = 1e9, ex1 = -1e9, ez0 = 1e9, ez1 = -1e9;
     for (let i = 0; i < n; i++) { const o = i * 16; if (M[o] === 0 && M[o + 5] === 0 && M[o + 10] === 0) continue; const x = M[o + 12], z = M[o + 14]; if (x < ex0) ex0 = x; if (x > ex1) ex1 = x; if (z < ez0) ez0 = z; if (z > ez1) ez1 = z; }
+    if (Math.max(ex1 - ex0, ez1 - ez0) < MIN_SPAN) return 0;      // a local set (one house, one lot): splitting would only add draws
     cell = Math.max(cell, Math.max(ex1 - ex0, ez1 - ez0) / GRID);      // at most about GRID x GRID cells: draw calls stay near the old count
     const byCell = new Map();
     for (let i = 0; i < n; i++) {
