@@ -9,7 +9,7 @@
    single 2048 px atlas (all lettering, clock faces, chain-link), ground pads, wires and flags (the only per-frame work).
    Footprints in BD.heroSkip (drawn by hand by heroes.js plug-ins) get none of the props above (signs, doors, shop fronts, awnings,
    cornices, chimneys, porches, steeples, the courthouse portico). Solids go on W.obstacles / W.walls before the game builds collision. Reads no settings, makes no DOM, emits no events.
-   Leaves W.lightSpots = { doors: [{ x, z, y (floor), h, w, nx, nz, ux, uz, kind }], shops: [{ x0, z0, x1, z1, y0, y1, nx, nz }] } (every door and shop
+   Leaves W.lightSpots = { doors: [{ x, z, y (floor), h, w, nx, nz, ux, uz, a0, a1 (the wall's ends along u from the door), kind, fp, porch: [from, to, depth] | undefined }], shops: [{ x0, z0, x1, z1, y0, y1, nx, nz }] } (every door and shop
    window it drew outside the hero footprints; town_night.js lights them) and W.landmarks = { counts by name, tris: { per section }, triangles, skipped: [why], unsigned: [why],
    obstacles: [from, to), walls: [from, to) } (ranges of this module's entries in W.obstacles / W.walls, in items).
    Three repairs to what the world already drew are marked "ponytail" below: the roof world.js puts on the round water tank is
@@ -185,7 +185,7 @@
       const n = Math.max(1, Math.round(f.L / 3.3)), tw = f.L / n; let i = U.clamp(Math.floor(t / tw), 0, n - 1); if ((b.kind === 'block' || b.kind === 'shed') && n > 1 && i === n >> 1 && f.L >= fronts(b).maxL) i += i ? -1 : 1;
       const tc = (i + 0.5) * tw, hw = Math.max(w / 2 + 0.15, tw * (cw || 0.23)), ht = Math.min(b.wallH, Math.max(h + 0.2, storey(b) * (b.kind === 'house' ? 0.8 : 0.88)));
       wq(f, b.floorY, tc - hw, tc + hw, 0.04, 0, ht, trim || WHITE); leaf(b, f, tc, w, h, c, glazed); if (ht - h > 0.45) wq(f, b.floorY, tc - w / 2, tc + w / 2, 0.07, h + 0.12, ht - 0.12, GLASS2);
-      if (cur !== junk) { const q = wp(f, tc, 0); spots.doors.push({ x: q[0], z: q[1], y: b.floorY, h: ht, w: hw, nx: f.nx, nz: f.nz, ux: f.ux, uz: f.uz, kind: b.kind }); }   // town_night.js hangs a lamp beside it
+      if (cur !== junk) { const q = wp(f, tc, 0); spots.doors.push({ x: q[0], z: q[1], y: b.floorY, h: ht, w: hw, nx: f.nx, nz: f.nz, ux: f.ux, uz: f.uz, a0: -tc, a1: f.L - tc, kind: b.kind, fp: b.fp }); }   // town_night.js hangs a lamp beside it
       return tc;
     }
 
@@ -263,6 +263,7 @@
         face(pick(PROOF), w3(f, a - 0.2, 0.02, yr), w3(f, c + 0.2, 0.02, yr), w3(f, c + 0.2, d + 0.25, yr - 0.48), w3(f, a - 0.2, d + 0.25, yr - 0.48));
         face(WHITE, w3(f, a - 0.2, d + 0.25, yr - 0.48), w3(f, c + 0.2, d + 0.25, yr - 0.48), w3(f, c + 0.2, d + 0.25, yr - 0.68), w3(f, a - 0.2, d + 0.25, yr - 0.68));
         if (cur !== junk) W.walls.push(...wp(f, a, d), ...wp(f, c, d), ...wp(f, a, 0), ...wp(f, a, d), ...wp(f, c, 0), ...wp(f, c, d)); count('porches');
+        if (cur !== junk && spots.doors.length) spots.doors[spots.doors.length - 1].porch = [a - t, c - t, d];   // its span along the wall from the door, and depth
       } else { stoop(b, f, t, 1.5, 1); count('stoops'); }
     }
     done('houses');
