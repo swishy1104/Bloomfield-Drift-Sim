@@ -1,5 +1,28 @@
 # Bloomfield Drift changelog
 
+## 0.43.0
+
+### Cars
+
+- New high-detail models for the Ford Mustang, Ford Ranger (flareside bed), Mazda3, Mazda MX-5 Miata, Ford Crown Victoria (light bar on L), VW Passat and Dodge Dart, with full cabins.
+
+### Career and police
+
+- Career mode with 31 events, 5 named rivals and the night-time Courthouse Crown final. Start with $500 and buy cars from $3,500 to $14,000.
+- Police pursuits with box-ins, PIT manoeuvres, spike strips that puncture tyres, and a search circle. Turn them off in Options > Police.
+- First-run onboarding.
+
+### Golf
+
+- A visible golfer whose swing follows the meter, 1 to 3 AI partners, stroke, match and skins play (with carry-overs), a shot tracer, flags and tee markers, and golf cart sound.
+
+### World and graphics
+
+- Physical sky with moving clouds, moon and stars, plus a Dawn time preset.
+- Weather: clear, cloudy, rain, fog or random. Rain makes roads wet, with puddles and lamp reflections, and reduces grip.
+- Detailed asphalt and grass textures, swaying grass, steadier shadows, and colour grading for each time of day. Post effects can be switched on or off.
+- Sidewalks and kerbs, 229 street lights and 714 porch lights across town.
+
 ## 0.42.13
 
 ### Sim racing
