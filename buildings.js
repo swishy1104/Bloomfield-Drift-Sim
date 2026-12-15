@@ -401,7 +401,7 @@
         return h < pb ? 2 : !fr && h > 0.93 && h < 1 ? 3 : shut ? 0 : 1;
       };
       // which sash a window shows: a house keeps one muntin pattern, blinds and curtains vary from window to window
-      const cellAt = (tl, h) => tl === 4 || tl === 13 ? (h < 0.35 ? 6 : 5) : tl === 7 ? (h < 0.4 ? 8 : 7) : tl === 10 ? 9 : tl === 3 ? h * 4 | 0 : h < 0.2 ? 1 : h < 0.35 ? 3 : h < 0.5 ? 4 : six ? 2 : 0;
+      const cellAt = (tl, h) => tl === 4 || tl === 13 ? (h < 0.35 ? 6 : 5) : tl === 7 ? (h < 0.75 ? 8 : 7) : tl === 10 ? 9 : tl === 3 ? h * 4 | 0 : h < 0.2 ? 1 : h < 0.35 ? 3 : h < 0.5 ? 4 : six ? 2 : 0;
       // each run: its eave (the lowest roof edge over it), its length, and how far out its face looks onto a street (the 2 m mask: roadway or gravel road)
       let corn = false; const eaves = runs.map((run) => {
         const e0 = run[0], e1 = run[run.length - 1], L = Math.hypot(e1.x1 - e0.x, e1.z1 - e0.z); let He = 1e9, st = 99; for (const e of run) He = Math.min(He, e.h0, e.h1);

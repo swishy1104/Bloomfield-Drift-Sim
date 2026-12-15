@@ -55,7 +55,7 @@
     function wash(kind, x, y, z, nx, nz, w, h, c) {
       const key = kind + ':' + Math.floor((x + W.HALF) / POOL) + ',' + Math.floor((z + W.HALF) / POOL); let p = pools.get(key);
       if (!p) pools.set(key, p = { b: U.Buf(), kind }); const ux = -nz, uz = nx, X = x + nx * 0.06, Z = z + nz * 0.06;
-      quad(p.b, [X - ux * w / 2, y - h / 2, Z - uz * w / 2], [X + ux * w / 2, y - h / 2, Z + uz * w / 2], [X + ux * w / 2, y + h / 2, Z + uz * w / 2], [X - ux * w / 2, y + h / 2, Z - uz * w / 2], c);
+      quad(p.b, [X + ux * w / 2, y - h / 2, Z + uz * w / 2], [X - ux * w / 2, y - h / 2, Z - uz * w / 2], [X - ux * w / 2, y + h / 2, Z - uz * w / 2], [X + ux * w / 2, y + h / 2, Z + uz * w / 2], c);   // wound to face (nx, nz)
     }
     // the road surface (roads sit a little above the terrain): the highest road ribbon under the point, or -inf
     const kit = B.townKit(W), roadY = kit.roadY;
@@ -118,12 +118,13 @@
 
     // ---------- 3. lit shop windows and the spill on the sidewalk ----------
     const SHOP = lin(0xffd79a), SPILL = lin(0xffc98a);
-    const shopV0 = lit.pos.length / 3;
+    const shopB = U.Buf();   // lit interiors: one texture of shelves and ceiling lights, repeated every 2.6 m, row picked per shop
     for (const s of (W.lightSpots && W.lightSpots.shops) || []) {
-      const ox = s.nx * 0.005, oz = s.nz * 0.005;
-      quad(lit, [s.x0 + ox, s.y0, s.z0 + oz], [s.x1 + ox, s.y0, s.z1 + oz], [s.x1 + ox, s.y1, s.z1 + oz], [s.x0 + ox, s.y1, s.z0 + oz], SHOP.clone().multiplyScalar(0.75 + rnd() * 0.25));
+      const ox = s.nx * 0.005, oz = s.nz * 0.005, len = Math.hypot(s.x1 - s.x0, s.z1 - s.z0), row = (rnd() * 4 | 0) / 4, shift = rnd();
+      quad(shopB, [s.x1 + ox, s.y0, s.z1 + oz], [s.x0 + ox, s.y0, s.z0 + oz], [s.x0 + ox, s.y1, s.z0 + oz], [s.x1 + ox, s.y1, s.z1 + oz], SHOP.clone().multiplyScalar(0.7 + rnd() * 0.3), [shift + len / 2.6, row + 0.004, shift, row + 0.246]);
       // the spill: a strip on the ground in front, bright at the wall fading out ~3.5 m (v runs out from the wall); split in ~3 m pieces to follow the grade
-      const L = Math.hypot(s.x1 - s.x0, s.z1 - s.z0), n = Math.max(1, Math.round(L / 3)), D = 3.6;
+      const L = Math.hypot(s.x1 - s.x0, s.z1 - s.z0), n = Math.max(1, Math.round(L / 3)), mx = (s.x0 + s.x1) / 2, mz = (s.z0 + s.z1) / 2, rd = kit.near(mx + s.nx * 2, mz + s.nz * 2, 20);
+      const D = rd ? Math.max(0.8, Math.min(3.6, rd.d + 2 - rd.s.hw - 0.15)) : 3.6;   // up to the kerb, not out over the street
       const key = 'spill:' + Math.floor((s.x0 + W.HALF) / POOL) + ',' + Math.floor((s.z0 + W.HALF) / POOL); let p = pools.get(key); if (!p) pools.set(key, p = { b: U.Buf(), kind: 'spill' });
       for (let k = 0; k < n; k++) {
         const a = k / n, e = (k + 1) / n, ax = s.x0 + (s.x1 - s.x0) * a, az = s.z0 + (s.z1 - s.z0) * a, ex = s.x0 + (s.x1 - s.x0) * e, ez = s.z0 + (s.z1 - s.z0) * e;
@@ -133,7 +134,6 @@
       }
       out.shopWindows++;
     }
-    const shopV1 = lit.pos.length / 3;
 
     // ---------- meshes ----------
     const soft = (inner) => U.canvasTex(64, 64, (c, w) => { const gr = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, '#fff'); gr.addColorStop(inner, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, w); });
@@ -141,7 +141,7 @@
     const spillTex = U.canvasTex(64, 64, (c, w, h) => { const img = c.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = j / (h - 1), u = i / (w - 1), a = Math.pow(1 - v, 1.8) * Math.min(1, Math.min(u, 1 - u) * 5); const o = (j * w + i) * 4; img.data[o] = img.data[o + 1] = img.data[o + 2] = 255; img.data[o + 3] = 255 * a; } c.putImageData(img, 0, 0); });
     const poolTex = soft(0.4);
     const addMat = (map, c) => new T.MeshBasicMaterial({ map, color: c, transparent: true, blending: T.AdditiveBlending, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
-    const mats = { street: addMat(poolTex, new T.Color(0.5, 0.5, 0.5)), porch: addMat(soft(0.25), new T.Color(0.42, 0.42, 0.42)), porchPool: addMat(poolTex, new T.Color(0.4, 0.4, 0.4)), spill: addMat(spillTex, new T.Color(0.55, 0.55, 0.55)) };
+    const mats = { street: addMat(poolTex, new T.Color(0.5, 0.5, 0.5)), porch: addMat(soft(0.25), new T.Color(0.42, 0.42, 0.42)), porchPool: addMat(poolTex, new T.Color(0.4, 0.4, 0.4)), spill: addMat(spillTex, new T.Color(0.4, 0.4, 0.4)) };
     const base = {}; for (const k in mats) base[k] = mats[k].color.r;
     const groups = [];
     for (const p of pools.values()) {
@@ -152,6 +152,23 @@
     let fitMesh = null, litMesh = null;
     if (fit.idx.length) { fitMesh = new T.Mesh(U.bufGeo(fit), new T.MeshLambertMaterial({ vertexColors: true })); fitMesh.castShadow = true; fitMesh.name = 'town-night-fittings'; scene.add(fitMesh); out.tris += fit.idx.length / 3; }
     if (lit.idx.length) { litMesh = new T.Mesh(U.bufGeo(lit), new T.MeshBasicMaterial({ vertexColors: true })); litMesh.name = 'town-night-lit'; scene.add(litMesh); out.tris += lit.idx.length / 3; }
+    // a lit shop interior seen through the glass, 4 rows (one per shop look) of a 2.6 m bay: warm ceiling glow, light fittings, shelf units and goods in silhouette
+    const shopTex = U.canvasTex(256, 512, (g) => {
+      const r = U.mulberry(77);
+      for (let row = 0; row < 4; row++) {
+        const y0 = row * 128, gr = g.createLinearGradient(0, y0, 0, y0 + 128); gr.addColorStop(0, '#fff6dc'); gr.addColorStop(0.45, '#f4d9a2'); gr.addColorStop(1, '#b98a52'); g.fillStyle = gr; g.fillRect(0, y0, 256, 128);
+        g.fillStyle = 'rgba(255,255,250,0.9)'; for (let x = 18; x < 256; x += 80) g.fillRect(x + row * 9 % 30, y0 + 6, 46, 5);   // ceiling lights
+        const kind = row % 4;
+        if (kind < 3) for (let x = 6 + row * 13 % 40; x < 256; x += 70 + (r() * 30 | 0)) {   // shelf units: dark frame, shelves, goods
+          const w = 40 + r() * 20, top = y0 + 40 + r() * 18; g.fillStyle = 'rgba(70,46,26,0.85)'; g.fillRect(x, top, w, y0 + 128 - top);
+          for (let sy = top + 8; sy < y0 + 124; sy += 16) { g.fillStyle = 'rgba(230,205,160,0.9)'; g.fillRect(x + 3, sy, w - 6, 2); for (let gx = x + 4; gx < x + w - 6; gx += 5 + r() * 4) { g.fillStyle = ['#c84a3a', '#3a6aa8', '#e8c050', '#4f8a4a', '#f0ece0', '#8a4aa0'][r() * 6 | 0]; g.fillRect(gx, sy - 4 - r() * 6, 3 + r() * 3, 4 + r() * 6); } }
+        }
+        else for (let x = 10; x < 256; x += 64) { g.fillStyle = 'rgba(60,40,24,0.8)'; g.fillRect(x, y0 + 86, 40, 4); g.fillRect(x + 4, y0 + 90, 3, 38); g.fillRect(x + 33, y0 + 90, 3, 38); g.fillRect(x - 6, y0 + 72, 3, 56); g.fillRect(x + 43, y0 + 72, 3, 56); }   // a diner: tables and chairs
+        g.fillStyle = 'rgba(80,52,30,0.55)'; g.fillRect(0, y0 + 118, 256, 10);   // the floor line
+      }
+    }, true);
+    let shopMesh = null;
+    if (shopB.idx.length) { shopMesh = new T.Mesh(U.bufGeo(shopB), new T.MeshBasicMaterial({ map: shopTex, vertexColors: true })); shopMesh.name = 'town-night-shops'; shopMesh.visible = false; scene.add(shopMesh); out.tris += shopB.idx.length / 3; }
     const halos = [];
     for (const [k, pts, size, c] of [['street', halo.street, 2.4, 0xffd8a0], ['porch', halo.porch, 0.9, 0xffe2b0]]) {
       if (!pts.length) continue;
@@ -172,7 +189,7 @@
         if (on) { set(lamps, lin(0xfff1d6), 1); set(porchPanes, WARM, 1.1); }
         col.needsUpdate = true;
       }
-      if (litMesh && shopV1 > shopV0) litMesh.geometry.setDrawRange(0, on ? Infinity : shopV0 / 4 * 6);       // the shop glass quads were built last: by day a draw range drops them and the landmarks' glass shows
+      if (shopMesh) shopMesh.visible = on;   // by day the landmarks' dark glazing shows
       const k = full ? 1 : 0.5;
       for (const m of groups) { const kind = m.userData.kind; m.visible = on && (quality > 0 || (kind !== 'porchPool' && kind !== 'spill')); m.material.color.setScalar(base[kind] * k); }
       for (const h of halos) h.visible = on;
