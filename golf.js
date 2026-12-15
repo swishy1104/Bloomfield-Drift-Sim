@@ -7,14 +7,19 @@
    ball-follow in flight and a top-down green camera (all through BD.game.cam); the golf HUD (club selector, distance to the pin
    and how it plays, wind, lie, hole/par/yards, stroke and score, meter, messages), the scorecard panel (M) with gross, net and
    handicap; rules (water = +1 and a drop: near the crossing or replay; OOB = stroke and distance; max strokes per hole, Options);
-   modes: practice range, stroke play over 9 or 18 holes, match play against a computer opponent; the round is saved in progress.
+   modes: practice range, stroke play over 9 or 18 holes alone or with one to three AI partners (golf_ai.js), match play against an AI
+   opponent, skins against one to three ($5 a skin, ties carry over); the round (with the partners' cards and balls) is saved in progress.
+   The swing: the accuracy click starts the golfer's downswing (golf_golfer.js) and the ball leaves at impact (phase 'strike', state.swing);
+   partners' shots get a watch camera (V / D-pad down / Options; Space skips; after you hole out Space plays out their hole); a leaderboard
+   card (L / D-pad up), opponent rows and a leaderboard on the scorecard; a ribbon tracer over the whole flight and landing marks per golfer.
    Reads BD.BLOOMFIELD_GOLF (holes) and BD.golfWorld (heights, surfaces, slopes); when they are missing it builds its own flat
    stub (one 380 m par 4 with green, fairway, rough, bunker and pond at the real course's position) so it runs alone.
-   Public: BD.golf = { startRound({ holes: 9 | 18, mode: 'stroke' | 'match' | 'range', clubs }), inRound, endRound(), setClubs(list
+   Public: BD.golf = { startRound({ holes: 9 | 18, mode: 'stroke' | 'match' | 'skins' | 'range', opponents: 0-3, skill: 'easy' | 'club' | 'pro', clubs }),
+   phys (the shared ball physics for golf_ai.js: mkBall, step, roll, strokeLaunch, windNow / windMean, CLUBS, SURF, ...), inRound, endRound(), setClubs(list
    of club ids or a set name 'rental' | 'standard' | 'tour'), practice(), resume(), saved (a round in progress, or null), state
    (hole, holeIdx, par, stroke, card, phase, ball: [x, y] map metres, club, aim, putt, wind, ...), CLUBS, handicap(), debug }.
    Store keys (bd.golf.*): round (in progress), rounds (history: the handicap and the pro shop's scoreboard), max (max strokes), set.
-   Keys: Space / pad A / SWING button = meter click, ← → (A D) aim, ↑ ↓ trajectory, 1-9 0 and [ ] clubs, P putt mode, C camera,
+   Keys: L leaderboard, V watch partners; Space / pad A / SWING button = meter click (and skips a partner's shot), ← → (A D) aim, ↑ ↓ trajectory, 1-9 0 and [ ] clubs, P putt mode, C camera,
    M scorecard; mouse drag or right stick = free-look. Golf keys are taken in the capture phase while a round is on so the car,
    photo mode and the races panel do not react; Escape still pauses. BD.golf never moves the car. */
 (function () {
@@ -573,7 +578,7 @@
 #gBtns .pad{position:static;width:60px;height:60px;font-size:13px} #gSwing{width:96px!important;height:96px!important;font-size:19px!important;background:rgba(200,32,43,.82)!important}
 #gDrop{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:10px;background:var(--panel);padding:16px 18px;border-radius:8px;pointer-events:auto;box-shadow:inset 0 0 0 1.5px var(--line)}
 #gDrop h3{margin:0;font:700 22px/1 var(--text)}
-#gBoard{left:14px;top:226px;width:190px;font-size:14px;line-height:1.3;padding:6px 10px} #gBoard .bh{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:2px} #gBoard .bm{font:700 16px var(--text);color:var(--gold)}
+#gBoard{left:14px;top:226px;width:214px;font-size:14px;line-height:1.3;padding:6px 10px} #gBoard .bh{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:2px} #gBoard .bm{font:700 16px var(--text);color:var(--gold)}
 #gBoard .br{display:flex;gap:6px;align-items:baseline;white-space:nowrap} #gBoard .br b{width:12px;color:var(--dim)} #gBoard .br span{flex:1;overflow:hidden;text-overflow:ellipsis} #gBoard .br i{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums} #gBoard .br small{color:var(--dim);font-size:11px;width:40px;text-align:right} #gBoard .br.you span{color:var(--gold)}
 .touch #gBoard{top:200px;width:150px;font-size:12px}
 #hud.golf #dash,#hud.golf #drift,#hud.golf #chTrack,#hud.golf #total{visibility:hidden} #hud.golfAim #touch .pad{display:none}
@@ -609,6 +614,8 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
     const opt = document.createElement('div'); opt.className = 'opt'; opt.innerHTML = '<label>Golf: max strokes a hole</label><div class="seg" id="segGolfMax"><button data-v="8">8</button><button data-v="10">10</button><button data-v="12">12</button><button data-v="0">None</button></div>';
     document.getElementById('pOptions').appendChild(opt);
     const seg = $('segGolfMax'), segSet = (v) => { for (const bt of seg.children) bt.classList.toggle('on', bt.dataset.v === String(v)); }; segSet(maxStrokes()); for (const bt of seg.children) bt.onclick = () => { store.set('max', +bt.dataset.v); segSet(+bt.dataset.v); };
+    const opt2 = document.createElement('div'); opt2.className = 'opt'; opt2.innerHTML = '<label>Golf: watch partners\' shots</label><div class="seg" id="segGolfWatch"><button data-v="1">On</button><button data-v="0">Off</button></div>'; document.getElementById('pOptions').appendChild(opt2);
+    const segW = $('segGolfWatch'), wSet = () => { for (const bt of segW.children) bt.classList.toggle('on', bt.dataset.v === (watchOn() ? '1' : '0')); }; wSet(); for (const bt of segW.children) bt.onclick = () => { store.set('watch', bt.dataset.v === '1'); wSet(); };
     // Controls panel rows
     const help = document.getElementById('pHelp'), kb = help.querySelector('.kb'), tp = help.querySelector('.tp');
     if (kb) kb.insertAdjacentHTML('beforeend', '<div><kbd>Space</kbd></div><span>Golf: swing meter click (start, power, accuracy)</span><div><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></div><span>Golf: aim, trajectory (high / punch); drag the mouse to look around</span><div><kbd>1</kbd>-<kbd>9</kbd> <kbd>0</kbd> <kbd>[</kbd> <kbd>]</kbd></div><span>Golf: choose a club</span><div><kbd>P</kbd> <kbd>C</kbd> <kbd>M</kbd></div><span>Golf: putting mode, camera, scorecard</span><div><kbd>L</kbd> <kbd>V</kbd></div><span>Golf with partners: leaderboard on / off, watch their shots on / off; <kbd>Space</kbd> skips a partner\'s shot or finishes the hole while you wait</span>');

@@ -86,6 +86,7 @@
   function offLine(P0, x, y) { let bd = 1e18; for (let k = 0; k + 1 < P0.length; k++) { const ax = P0[k][0], ay = P0[k][1], ex = P0[k + 1][0] - ax, ey = P0[k + 1][1] - ay, L2 = ex * ex + ey * ey || 1e-9, t = clamp(((x - ax) * ex + (y - ay) * ey) / L2, 0, 1); bd = Math.min(bd, hyp(ax + ex * t - x, ay + ey * t - y)); } return bd; }
   const r1 = { x: 0, y: 0, mode: 0, carry: 0, surf: '', miss: 0, side: 0, along: 0 };
   const PEN = { water: 45, oob: 55, bunker: 9, rough: 4, path: 1, tee: 0, fairway: 0, green: 0 };
+  // ponytail: the whole plan runs in one frame (measured 5-20 ms; up to ~40 ms for a long breaking putt), once per AI shot at address; spread the candidate sims over frames if it shows as a hitch
   function plan(a) {
     const p = pin(), g = GW(), d = hyp(p[0] - a.b.x, p[1] - a.b.y), surf = g.surfaceAt(a.b.x, a.b.y), pl = a.plan, aim0 = Math.atan2(p[1] - a.b.y, p[0] - a.b.x);
     if (surf === 'green' || (d < 11 && (surf === 'fairway' || surf === 'tee'))) {      // putt: read speed and line

@@ -1,8 +1,8 @@
 /* Bloomfield Drift — the player on foot, the golf carts, the wallet and the pro shop (golf contract item 4).
    What this file adds (plain IIFE, loads last; polls for BD.game.world and waits for BD.golfWorld.ready when the course is installed):
    - ON FOOT: E (pad X, touch WALK) when the car is stopped gets the player out: the car stays where it is (its physics step is skipped
-     while nobody is in it; it is driven again the moment the player gets back in), a stylised person (cream shirt, dark trousers, red cap,
-     arms and legs that swing with speed, a golf bag on the back during a round) walks on W.heightXZ with WASD / arrows / left stick
+     while nobody is in it; it is driven again the moment the player gets back in), the golfer from golf_golfer.js (cream shirt, dark trousers, red cap; walk
+     and run cycles, a golf bag on the back during a round, the swing played from BD.golf.state.swing; the old box person without it) walks on W.heightXZ with WASD / arrows / left stick
      (1.6 m/s, Shift / right trigger / E-BRAKE pad runs at 4 m/s), heading relative to a third-person chase camera (C or pad Y: near /
      far; mouse drag or right stick looks around), blocked by W.collide (which BD.golfWorld wraps for the course) and by parked vehicles,
      cannot enter water, cannot leave the map. E near a vehicle gets in. If anything else moves the car while the player is out (Reset,
@@ -15,8 +15,8 @@
    - WALLET: BD.wallet = { cash (bd.cash, starts $100), earn(n, why) (HUD toast '+$12: drift'), pay(n) -> false if short }: $1 per 100
      drift points when a drift banks ('bank'), $40 per race finish, +$100 for a best time ('raceFinish'); a cash readout in the HUD.
    - PRO SHOP: walking into the clubhouse door (BLOOMFIELD_GOLF.clubhouse.door, or a marked stub door 10 m east of the start when the
-     course is missing) opens #pProShop through BD.game.openPanel: Play 9 holes $18, 18 holes $30, Practice range $5, stroke or match
-     play, club sets (Rental free / Standard $150 / Tour $400, owned sets persisted; passed to BD.golf.setClubs as { set, ids, acc, dist }),
+     course is missing) opens #pProShop through BD.game.openPanel: Play 9 holes $18, 18 holes $30, Practice range $5, stroke play, match
+     play or skins, playing partners (alone, 1-3: Dale, Marcy, Gene) and their game (Weekend / Club / Pro), club sets (Rental free / Standard $150 / Tour $400, owned sets persisted; passed to BD.golf.setClubs as { set, ids, acc, dist }),
      Golf cart rental $10 for the round, the scoreboard of past rounds (bd.golf.rounds) and the handicap, Leave. Paying calls
      BD.golf.startRound({ holes, mode, clubs }) and puts the player beside the first tee (BD.golf.state.ball) or beside a cart if rented.
    Public surface: BD.player = { onFoot, exit(), enter(vehicle?), pos: [x, y] (map metres, live), heading, walkSpeed, cameraMode,
