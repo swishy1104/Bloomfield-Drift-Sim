@@ -778,7 +778,7 @@
 
   // ================================================================ geometry (built once) ================================================================
   const BODY_KEYS = ['paint', 'under', 'trim', 'gloss', 'chrome', 'glass', 'hlens', 'tlens', 'refl', 'liner', 'inter', 'interWheel', 'house', 'lamp', 'lampN', 'brake', 'plate', 'screen', 'mesh', 'wing'];
-  const HB = [0.08, 0.085, 0.095], TR = [0.32, 0.012, 0.016];
+  const HB = [0.025, 0.027, 0.032], TR = [0.32, 0.012, 0.016];
   let CACHE = null;
   function geometry(s) {
     const key = [s.a, s.R, s.track].join();
@@ -801,7 +801,7 @@
       // Snowflake White Pearl: a pearl base (no metal flake) under clearcoat
       paint: K.pbr({ color: lin(s.color), metalness: 0.15, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.03, side: T.DoubleSide, vertexColors: true }, 1.1, K.paintFix),
       wing: K.pbr({ color: lin(0x3a3c40), roughness: 0.2, metalness: 0.9, side: T.DoubleSide }, 1.1),
-      mesh: K.pbr({ color: lin(0xffffff), map: pins(), roughness: 0.22, metalness: 0.3, side: T.DoubleSide }, 0.9),
+      mesh: K.pbr({ color: lin(0x5a5a5a), map: pins(), roughness: 0.3, metalness: 0.3, side: T.DoubleSide }, 0.45),
     });
     return K.assemble(s, driver, G, M, { XN, XT, zo: null, cockpit: { mount: new T.Vector3(WHEEL[0], WHEEL[1], WHEEL[2]), eyeY: 1.17, tilt: 0.38, needles } });
   }

@@ -268,7 +268,7 @@
 
   // ================================================================ geometry (built once) ================================================================
   const BODY_KEYS = ['paint', 'under', 'trim', 'gloss', 'chrome', 'glass', 'top', 'hlens', 'tlens', 'refl', 'liner', 'inter', 'interWheel', 'house', 'lamp', 'lampN', 'brake', 'plate', 'screen', 'mesh'];
-  const HB = [0.06, 0.065, 0.075], TR = [0.32, 0.012, 0.016];
+  const HB = [0.025, 0.027, 0.032], TR = [0.32, 0.012, 0.016];
   let CACHE = null;
   function geometry(s) {
     const key = [s.a, s.R, s.track].join();
