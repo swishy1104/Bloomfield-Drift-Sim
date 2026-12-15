@@ -622,6 +622,8 @@
     const sx = clamp(px - span, 0, 2048), sy = clamp(py - span, 0, 2048), sw = Math.min(2048, px + span) - sx, sh = Math.min(2048, py + span) - sy;
     if (sw > 0 && sh > 0) mini.drawImage(W.mapCanvas, sx, sy, sw, sh, sx, sy, sw, sh);
     if (W.drawMap) W.drawMap(mini, px, py, span);      // the corridors out of town (routes.js)
+    const GR = window.BLOOMFIELD_GOLF && window.BLOOMFIELD_GOLF.rect;      // the golf course over them, within 500 m of it
+    if (GR && car.x > GR.x0 - 500 && car.x < GR.x1 + 500 && car.y > GR.y0 - 500 && car.y < GR.y1 + 500) { const gm = golfMap(); mini.drawImage(gm.cv, gm.ox, gm.oy, gm.w, gm.h); }
     if (race && race.state !== 'done') for (let q = Math.min(race.total, race.i + 2) - 1; q >= race.i; q--) { const p = race.seq[q % race.seq.length]; mini.fillStyle = q === race.i ? '#f2c230' : '#f6ead3'; mini.strokeStyle = '#1b1a1c'; mini.lineWidth = 3 / f; mini.beginPath(); mini.arc((p[0] + W.HALF) * k, (-p[1] + W.HALF) * k, (q === race.i ? 15 : 10) / f, 0, 7); mini.fill(); mini.stroke(); }
     for (const m of api.markers) { if (Math.abs(m.x - car.x) > 360 || Math.abs(m.y - car.y) > 360) continue; mini.fillStyle = m.c; mini.strokeStyle = '#1b1a1c'; mini.lineWidth = 2 / f; mini.beginPath(); mini.arc((m.x + W.HALF) * k, (-m.y + W.HALF) * k, (m.r || 6) / f, 0, 7); mini.fill(); mini.stroke(); }
     mini.setTransform(1, 0, 0, 1, 0, 0); mini.fillStyle = '#c8202b'; mini.strokeStyle = '#fff'; mini.lineWidth = 3; mini.beginPath(); mini.moveTo(R, R - 16); mini.lineTo(R + 11, R + 12); mini.lineTo(R, R + 5); mini.lineTo(R - 11, R + 12); mini.closePath(); mini.fill(); mini.stroke();
@@ -829,30 +831,78 @@
   // course editor: tap the map to drop checkpoints
   const ed = { pts: [], laps: 2, loop: true, cx: 1024, cy: 1024, zoom: 1, ptrs: new Map(), moved: 0, pinch: 0, discardTimer: 0, coursesBack: null };
   const edC = $('edMap'), edG = edC.getContext('2d');
+  // the map shows the whole world in the town map's pixels (negative past its west and north edges): the town canvas, routes.js's corridors
+  // (W.drawMap), the golf course and place labels; the view is clamped to the world's bounds and zooms out until all of it fits
+  let edB = null, edL = null, golfM;
+  function edBounds() {      // [x0, y0, x1, y1] map px: the town, the corridor strips and the golf course, plus a margin
+    if (edB) return edB; const k = W.mapScale, H = W.HALF, b = (edB = [0, 0, 2048, 2048]), G = window.BLOOMFIELD_GOLF;
+    const add = (X0, Z0, X1, Z1) => { b[0] = Math.min(b[0], (X0 + H) * k); b[1] = Math.min(b[1], (Z0 + H) * k); b[2] = Math.max(b[2], (X1 + H) * k); b[3] = Math.max(b[3], (Z1 + H) * k); };
+    for (const R of W.corridors || []) add(R.X0, R.Z0, R.X1, R.Z1);
+    if (G) add(G.rect.x0, -G.rect.y1, G.rect.x1, -G.rect.y0);
+    b[0] -= 250; b[1] -= 250; b[2] += 250; b[3] += 250; return b;
+  }
+  function golfMap() {      // Phil Harris Golf Course (golf_course.js) for the map and the minimap: drawn once at 1 px per metre, placed at {ox, oy, w, h} map px
+    const D = window.BLOOMFIELD_GOLF; if (golfM !== undefined) return golfM; if (!D) return (golfM = null);
+    const r = D.rect, k = W.mapScale, cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = r.x1 - r.x0; cv.height = r.y1 - r.y0;
+    const path = (p) => { g.beginPath(); p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0] - r.x0, r.y1 - q[1])); };
+    const fill = (c, ps) => { g.fillStyle = c; for (const p of ps) { path(p); g.closePath(); g.fill(); } };
+    const line = (c, w, ps) => { g.strokeStyle = c; g.lineWidth = w; for (const p of ps) { path(p); g.stroke(); } };
+    g.lineCap = g.lineJoin = 'round'; fill('#7f9c55', [D.course]); if (D.range) fill('#93b063', [D.range.poly]);
+    for (const h of D.holes) { fill('#6cb05a', h.fairway); fill('#e6d7a0', h.bunkers); fill('#5f8ea3', h.water); fill('#a8e486', [h.green.poly]); }
+    line('#5f8ea3', 2, D.streams); line('#dcd6c4', 2.5, D.cartPaths); line('#2a2420', 8, [D.entrance]); line('#f6ead3', 6, [D.entrance]);
+    fill('#8a8f92', D.carpark); fill('#5b4a40', D.buildings.map((b) => b.poly)); if (D.clubhouse) fill('#8a4338', [D.clubhouse.poly]);
+    g.fillStyle = '#d8f0a8'; for (const h of D.holes) g.fillRect(h.tee[0] - r.x0 - 3, r.y1 - h.tee[1] - 3, 6, 6);
+    return (golfM = { cv, ox: (r.x0 + W.HALF) * k, oy: (-r.y1 + W.HALF) * k, w: cv.width * k, h: cv.height * k });
+  }
+  function edLabels() {      // [x, y (map metres), text, shown from / below this many css px per metre, font px, raise px (> 0: a place dot under it)]
+    if (edL) return edL; const G = window.BLOOMFIELD_GOLF;
+    edL = [[-1300, 2400, 'Bloomfield', 0, 0.3, 18, 0], [-10026, 950, 'Switz City', 0, 1, 16, 0], [-17700, 1980, 'Linton', 0, 1, 18, 0], [-18087.6, 1255.3, 'Taco Bell', 0.08, 99, 13, 12],
+      [-6000, 518, 'SR 54', 0, 1, 12, 0], [-13500, 1329, 'SR 54', 0, 1, 12, 0], [1095, 4046, 'IN-157', 0, 1, 12, 0], [592, -2484, 'US 231', 0, 1, 12, 0]];
+    if (G) { const r = G.rect; edL.push([(r.x0 + r.x1) / 2, r.y0 - 240, 'Phil Harris Golf Course', 0, 1, 14, 0]); for (const h of G.holes) edL.push([h.tee[0], h.tee[1], String(h.n), 0.6, 99, 12, 0]); }
+    return edL;
+  }
   function edDraw() {
     const w = edC.clientWidth, h = edC.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); if (!w) return;
-    if (edC.width !== Math.round(w * dpr)) { edC.width = Math.round(w * dpr); edC.height = Math.round(h * dpr); }
-    const s = w / 2048 * ed.zoom * dpr, k = W.mapScale; edG.setTransform(1, 0, 0, 1, 0, 0); edG.fillStyle = '#a39a6a'; edG.fillRect(0, 0, edC.width, edC.height);
-    edG.setTransform(s, 0, 0, s, edC.width / 2 - ed.cx * s, edC.height / 2 - ed.cy * s); edG.drawImage(W.mapCanvas, 0, 0);
+    if (edC.width !== Math.round(w * dpr) || edC.height !== Math.round(h * dpr)) { edC.width = Math.round(w * dpr); edC.height = Math.round(h * dpr); }
+    edClampView();
+    const s = w / 2048 * ed.zoom * dpr, k = W.mapScale, cw = edC.width, ch = edC.height, gm = golfMap(); edG.setTransform(1, 0, 0, 1, 0, 0); edG.fillStyle = '#a39a6a'; edG.fillRect(0, 0, cw, ch);
+    edG.setTransform(s, 0, 0, s, cw / 2 - ed.cx * s, ch / 2 - ed.cy * s); edG.drawImage(W.mapCanvas, 0, 0);      // off-screen parts are clipped by the canvas
+    if (W.drawMap) W.drawMap(edG, ed.cx, ed.cy, Math.max(cw, ch) / 2 / s);
+    if (gm) edG.drawImage(gm.cv, gm.ox, gm.oy, gm.w, gm.h);
+    edG.setTransform(1, 0, 0, 1, 0, 0); edG.textAlign = 'center'; edG.textBaseline = 'middle'; edG.lineJoin = 'round'; edG.strokeStyle = 'rgba(27,26,28,.85)';
+    const ppm = s * k / dpr;
+    for (const L of edLabels()) {
+      const x = ((L[0] + W.HALF) * k - ed.cx) * s + cw / 2, y = ((-L[1] + W.HALF) * k - ed.cy) * s + ch / 2 - L[6] * dpr;
+      if (ppm < L[3] || ppm >= L[4] || x < -300 || x > cw + 300 || y < -40 || y > ch + 40) continue;
+      if (L[6]) { edG.fillStyle = '#f2c230'; edG.lineWidth = 2 * dpr; edG.beginPath(); edG.arc(x, y + L[6] * dpr, 4 * dpr, 0, 7); edG.fill(); edG.stroke(); }
+      edG.font = '700 ' + L[5] * dpr + 'px "Barlow Condensed", Arial'; edG.lineWidth = 3 * dpr; edG.fillStyle = '#fff'; edG.strokeText(L[2], x, y); edG.fillText(L[2], x, y);
+    }
+    edG.setTransform(s, 0, 0, s, cw / 2 - ed.cx * s, ch / 2 - ed.cy * s);
     const P2 = (p) => [(p[0] + W.HALF) * k, (-p[1] + W.HALF) * k], u = 1 / s * dpr;
     if (ed.pts.length > 1) { edG.strokeStyle = '#c8202b'; edG.lineWidth = 4 * u; edG.setLineDash([10 * u, 7 * u]); edG.beginPath(); ed.pts.forEach((p, i) => { const q = P2(p); edG[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }); if (ed.loop && ed.pts.length > 2) edG.closePath(); edG.stroke(); edG.setLineDash([]); }
     ed.pts.forEach((p, i) => { const q = P2(p); edG.fillStyle = i ? '#f2c230' : '#c8202b'; edG.strokeStyle = '#1b1a1c'; edG.lineWidth = 2 * u; edG.beginPath(); edG.arc(q[0], q[1], 11 * u, 0, 7); edG.fill(); edG.stroke(); edG.fillStyle = i ? '#1b1a1c' : '#fff'; edG.font = '700 ' + 13 * u + 'px "Barlow Condensed", Arial'; edG.textAlign = 'center'; edG.textBaseline = 'middle'; edG.fillText(i ? String(i + 1) : 'S', q[0], q[1] + u); });
     api.emit('mapDraw', edG, u);      // events.js: event markers on the map
     const c = P2([car.x, car.y]); edG.fillStyle = '#fff'; edG.strokeStyle = '#1b1a1c'; edG.beginPath(); edG.arc(c[0], c[1], 6 * u, 0, 7); edG.fill(); edG.stroke();
   }
-  function edClampView() { const half = 1024 / ed.zoom; ed.cx = clamp(ed.cx, half, 2048 - half); ed.cy = clamp(ed.cy, half, 2048 - half); }
-  function edZoom(f, mx, my) { const w = edC.clientWidth, s0 = w / 2048 * ed.zoom, z = clamp(ed.zoom * f, 1, 12), wx = ed.cx + (mx - w / 2) / s0, wy = ed.cy + (my - edC.clientHeight / 2) / s0, s1 = w / 2048 * z; ed.zoom = z; ed.cx = wx - (mx - w / 2) / s1; ed.cy = wy - (my - edC.clientHeight / 2) / s1; edClampView(); edDraw(); }
+  const edFit = () => { const b = edBounds(); return Math.min(edC.clientWidth / (b[2] - b[0]), edC.clientHeight / (b[3] - b[1])) * 2048 / edC.clientWidth; };      // the zoom that shows the whole world
+  function edClampView() {      // edDraw calls it: zoom from the whole world to 12x the town's width, the view inside the world (centred on an axis it all fits)
+    const w = edC.clientWidth, h = edC.clientHeight, b = edBounds(); if (!w || !h) return;
+    ed.zoom = clamp(ed.zoom, edFit(), 12); const s = w / 2048 * ed.zoom, hw = w / 2 / s, hh = h / 2 / s;
+    ed.cx = b[2] - b[0] <= 2 * hw ? (b[0] + b[2]) / 2 : clamp(ed.cx, b[0] + hw, b[2] - hw);
+    ed.cy = b[3] - b[1] <= 2 * hh ? (b[1] + b[3]) / 2 : clamp(ed.cy, b[1] + hh, b[3] - hh);
+  }
+  function edZoom(f, mx, my) { const w = edC.clientWidth, s0 = w / 2048 * ed.zoom, z = clamp(ed.zoom * f, edFit(), 12), wx = ed.cx + (mx - w / 2) / s0, wy = ed.cy + (my - edC.clientHeight / 2) / s0, s1 = w / 2048 * z; ed.zoom = z; ed.cx = wx - (mx - w / 2) / s1; ed.cy = wy - (my - edC.clientHeight / 2) / s1; edDraw(); }
   edC.addEventListener('pointerdown', (e) => { edC.setPointerCapture(e.pointerId); ed.ptrs.set(e.pointerId, [e.offsetX, e.offsetY]); ed.moved = 0; ed.pinch = 0; });
   edC.addEventListener('pointermove', (e) => {
     const p = ed.ptrs.get(e.pointerId); if (!p) return; const s = edC.clientWidth / 2048 * ed.zoom;
-    if (ed.ptrs.size === 1) { ed.moved += Math.abs(e.offsetX - p[0]) + Math.abs(e.offsetY - p[1]); if (ed.moved > 6) { ed.cx -= (e.offsetX - p[0]) / s; ed.cy -= (e.offsetY - p[1]) / s; edClampView(); edDraw(); } }
+    if (ed.ptrs.size === 1) { ed.moved += Math.abs(e.offsetX - p[0]) + Math.abs(e.offsetY - p[1]); if (ed.moved > 6) { ed.cx -= (e.offsetX - p[0]) / s; ed.cy -= (e.offsetY - p[1]) / s; edDraw(); } }
     ed.ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
     if (ed.ptrs.size === 2) { const [a, b] = Array.from(ed.ptrs.values()), d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ed.pinch) edZoom(d / ed.pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); ed.pinch = d; ed.moved = 99; }
   });
   const edUp = (e) => {
     const had = ed.ptrs.delete(e.pointerId); if (!had || ed.ptrs.size || ed.moved > 6 || e.type === 'pointercancel') return;
     const s = edC.clientWidth / 2048 * ed.zoom, mx = ed.cx + (e.offsetX - edC.clientWidth / 2) / s, my = ed.cy + (e.offsetY - edC.clientHeight / 2) / s, x = mx / W.mapScale - W.HALF, z = my / W.mapScale - W.HALF;
-    if (ed.drop) { dropAt(x, z, 120); return; }
+    if (ed.drop) { dropAt(x, z, clamp(24 / (s * W.mapScale), 120, 400)); return; }      // 24 css px of slack when zoomed far out
     const r = W.nearestRoad(x, z, 90);
     if (!r || Math.abs(r.x) > W.PLAY - 20 || Math.abs(r.z) > W.PLAY - 20) { $('edHint').textContent = 'No street there. Tap closer to a road inside the map.'; return; }
     if (ed.pts.length >= 40) { $('edHint').textContent = 'A course holds up to 40 checkpoints.'; return; }
@@ -863,7 +913,7 @@
   $('bZin').onclick = () => edZoom(1.6, edC.clientWidth / 2, edC.clientHeight / 2); $('bZout').onclick = () => edZoom(1 / 1.6, edC.clientWidth / 2, edC.clientHeight / 2);
   function edHint() { const n = ed.pts.length; $('edHint').textContent = n === 0 ? 'Tap streets to drop checkpoints in driving order. The first one is the start line. Drag to pan, pinch or scroll to zoom.' : n === 1 ? 'Start line set. Tap the next street corner.' : n + ' checkpoints. ' + (ed.loop ? 'The loop closes back to the start.' : 'The last one is the finish.'); }
   // map view = the course editor's map in 'drop' mode: a tap on a street (or a place button) puts the car there, facing along the road
-  const DROPS = { taco: [-18087.6, 1255.3], north: [1942.9, 6188.8], south: [523, -2560] };
+  const DROPS = { taco: [-18087.6, 1255.3], north: [1942.9, 6188.8], south: [523, -2560] };      // golf: the course's car park, square: home
   function resetEditorCancel() {
     clearTimeout(ed.discardTimer);
     ed.discardTimer = 0;
@@ -879,17 +929,23 @@
     if (!W || mode !== 'drive') return; if (race && race.state !== 'done') { toast('Quit the race first: Menu, then Quit race'); return; }
     if (B.events && B.events.job) { toast('Finish or abandon the job first'); return; }      // a drop on the job's ring would pay the fare
     if (B.pursuit && B.pursuit.active) { toast('Lose the police first'); return; }      // a drop would end the chase with no fine
-    setDrop(true); ed.pts = []; ed.zoom = 3; ed.cx = (car.x + W.HALF) * W.mapScale; ed.cy = (-car.y + W.HALF) * W.mapScale; edClampView(); openPanel('pEditor', from);
+    setDrop(true); ed.pts = []; ed.zoom = 3; ed.cx = (car.x + W.HALF) * W.mapScale; ed.cy = (-car.y + W.HALF) * W.mapScale; openPanel('pEditor', from);
     $('edHint').textContent = 'Tap any street to drop your car there. Drag to pan, pinch or scroll to zoom.'; requestAnimationFrame(edDraw);
   }
   function dropAt(X, Z, maxD) {
     const r = W.nearestRoad(X, Z, maxD); if (!r) { $('edHint').textContent = 'No street there. Tap on or next to a road.'; return; }
     setDrop(false); closePanel(); placeCar(r.x, -r.z, Math.atan2(-(r.tz || 0), r.tx || 1)); toast('Dropped on ' + (r.name || 'the road'));
   }
-  for (const b of document.querySelectorAll('[data-drop]')) b.onclick = () => { const k = b.dataset.drop; if (k === 'square') { setDrop(false); closePanel(); placeCar(home.x, home.y, home.psi); toast('Dropped at the courthouse square'); } else dropAt(DROPS[k][0], -DROPS[k][1], 250); };
+  function dropCar(x, y, psi, where) { setDrop(false); closePanel(); placeCar(x, y, psi); toast('Dropped at ' + where); }
+  for (const b of document.querySelectorAll('[data-drop]')) b.onclick = () => {
+    const k = b.dataset.drop, G = window.BLOOMFIELD_GOLF, p = G && G.carpark[0];      // golf.js runs on a stub while golf_course.js is missing
+    if (k === 'square') dropCar(home.x, home.y, home.psi, 'the courthouse square');
+    else if (k === 'golf') { if (p) dropCar((p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2, Math.PI / 2, 'Phil Harris Golf Course'); }      // the car park's middle, facing the clubhouse
+    else dropAt(DROPS[k][0], -DROPS[k][1], 250);
+  };
   function openEditor() {
     ed.coursesBack = panelBack;
-    setDrop(false); ed.pts = []; ed.zoom = 3; ed.cx = (car.x + W.HALF) * W.mapScale; ed.cy = (-car.y + W.HALF) * W.mapScale; edClampView(); $('edName').value = '';
+    setDrop(false); ed.pts = []; ed.zoom = 3; ed.cx = (car.x + W.HALF) * W.mapScale; ed.cy = (-car.y + W.HALF) * W.mapScale; $('edName').value = '';
     openPanel('pEditor'); edHint(); seg('segType', ed.loop ? 'loop' : 'sprint'); seg('segLaps', String(ed.laps)); requestAnimationFrame(edDraw);
   }
   $('bNewCourse').onclick = openEditor;

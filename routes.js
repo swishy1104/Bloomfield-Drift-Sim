@@ -20,7 +20,7 @@
    ribbon draws it; the decks' own level; a blend over the town's last 8 m), W.surface, W.maskAt, W.inBuilding, W.nearestRoad
    (band roads only where a car can stand: 3 m or more inside the fence, so a reset never lands on it) and W.buildCollision (-> W.collide) so they answer inside the corridors, and
    adds W.corridors (the strips), W.inCorridor(X, Z) (inside a corridor's fence: game.js lifts the map-edge clamp there) and
-   W.drawMap(ctx, px, py, span) (the corridors on the minimap). W.roads is unchanged: street furniture and challenges stay in town, and
+   W.drawMap(ctx, px, py, span) (the corridors on the minimap and game.js's big map). W.roads is unchanged: street furniture and challenges stay in town, and
    traffic.js treats everything past PLAY - 60 m as the map edge (no spawns, cars end there), so the corridors have no traffic. */
 (function () {
   'use strict';
