@@ -37,13 +37,14 @@
   function fit(g, text, maxW, size, font) { do { g.font = size + 'px ' + font; size -= 2; } while (g.measureText(text).width > maxW && size > 9); }
 
   // growable geometry buffers
-  function Buf() { return { pos: [], nor: [], col: [], uv: [], idx: [] }; }
+  function Buf() { return { pos: [], nor: [], col: [], uv: [], idx: [], sd: [] }; }   // sd: road ribbons' across-road metres and half-width (surfaces.js's wheel paths)
   function bufGeo(b) {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(b.pos), 3));
     if (b.nor.length) g.setAttribute('normal', new T.BufferAttribute(new Float32Array(b.nor), 3));
     if (b.col.length) g.setAttribute('color', new T.BufferAttribute(new Float32Array(b.col), 3));
     if (b.uv.length) g.setAttribute('uv', new T.BufferAttribute(new Float32Array(b.uv), 2));
+    if (b.sd && b.sd.length && b.sd.length * 3 === b.pos.length * 2) g.setAttribute('aSide', new T.BufferAttribute(new Float32Array(b.sd), 2));
     g.setIndex(new T.BufferAttribute(new Uint32Array(b.idx), 1));
     if (!b.nor.length) g.computeVertexNormals();
     return g;
@@ -226,7 +227,8 @@
   float inMap = step(0.0, vGround.x) * step(vGround.x, 1.0) * step(0.0, vGround.y) * step(vGround.y, 1.0);
   vec3 pav = mix(vec3(0.028, 0.028, 0.030), vec3(0.085, 0.084, 0.082), smoothstep(0.0, 0.8, gt.g));      // fresh to weathered asphalt
   pav = mix(pav, vec3(0.25, 0.245, 0.23), smoothstep(0.86, 1.0, gt.g)) * (0.8 + 0.4 * texture2D(map, vUv).g);   // concrete
-  diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, 0.7 + 0.55 * gt.g, inMap), pav, smoothstep(0.35, 0.65, gt.r) * inMap);   // crisp kerb-like edges, not 1 m bilinear ramps`);
+  float paved = smoothstep(0.35, 0.65, gt.r) * inMap;      // weather.js wets the paved part
+  diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, 0.7 + 0.55 * gt.g, inMap), pav, paved);   // crisp kerb-like edges, not 1 m bilinear ramps`);
     };
     // each 260 m chunk exists at 5, 10 and 20 m spacing; the 2.5 m level is built on demand for the chunks around the camera.
     // The coarse levels sit flat for a few metres either side of a road so they never poke through the road ribbons
@@ -316,12 +318,12 @@
         if ((dash && run % dash[1] > dash[0]) || (cut && cut[k])) { base = -1; continue; }
         const lx = tz, lz = -tx, cx = s.X[k] + lx * off, cz = s.Z[k] + lz * off, y = s.H[k] + lift, v = b.pos.length / 3;
         b.pos.push(cx + lx * hw, y, cz + lz * hw, cx - lx * hw, y, cz - lz * hw); b.nor.push(0, 1, 0, 0, 1, 0);
-        b.col.push(col.r, col.g, col.b, col.r, col.g, col.b); b.uv.push((cx + lx * hw) / 7, (cz + lz * hw) / 7, (cx - lx * hw) / 7, (cz - lz * hw) / 7);
+        b.col.push(col.r, col.g, col.b, col.r, col.g, col.b); b.uv.push((cx + lx * hw) / 7, (cz + lz * hw) / 7, (cx - lx * hw) / 7, (cz - lz * hw) / 7); if (b.sd) b.sd.push(off + hw, hw, off - hw, hw);
         if (base >= 0) b.idx.push(base, base + 1, v, base + 1, v + 1, v);
         base = v;
       }
     }
-    function disc(b, x, y, z, r, col) { const v = b.pos.length / 3; b.pos.push(x, y, z); b.nor.push(0, 1, 0); b.col.push(col.r, col.g, col.b); b.uv.push(x / 7, z / 7); for (let k = 0; k <= 10; k++) { const a = k / 10 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; b.pos.push(px, y, pz); b.nor.push(0, 1, 0); b.col.push(col.r, col.g, col.b); b.uv.push(px / 7, pz / 7); if (k) b.idx.push(v, v + k + 1, v + k); } }
+    function disc(b, x, y, z, r, col) { const v = b.pos.length / 3; b.pos.push(x, y, z); b.nor.push(0, 1, 0); b.col.push(col.r, col.g, col.b); b.uv.push(x / 7, z / 7); if (b.sd) b.sd.push(0, r); for (let k = 0; k <= 10; k++) { if (b.sd) b.sd.push(r, r); const a = k / 10 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; b.pos.push(px, y, pz); b.nor.push(0, 1, 0); b.col.push(col.r, col.g, col.b); b.uv.push(px / 7, pz / 7); if (k) b.idx.push(v, v + k + 1, v + k); } }
     const asphalt = { primary: lin(0x38383b), secondary: lin(0x3d3d40), tertiary: lin(0x434346), residential: lin(0x4b4b4d), unclassified: lin(0x4d4c4b), service: lin(0x565553), unknown: lin(0x565553), track: lin(0x565553) };
     const gravelC = lin(0x9a9080), yellow = lin(0xd9a514), white = lin(0xd8d8d2);
     for (const s of roads) {
@@ -428,12 +430,12 @@
         return bufGeo(b);
       }
       const nearG = treeGeo(14, 0.3, 0.7, 0.36, 5, 11), farG = treeGeo(10, 0.42, 0.6, 0.3, 3, 12);   // far: more, larger cards round a small dark core, so the silhouette stays leafy
-      const wind = W.wind = { value: 0 };
+      const wind = W.wind = { value: 0 }, gust = W.gust = { value: 1 };   // gust: sway strength (weather.js raises it in rain)
       const sway = (sh) => {      // crowns sway in the breeze: more at the top, each tree out of phase
-        sh.uniforms.uWind = wind;
-        sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        sh.uniforms.uWind = wind; sh.uniforms.uGust = gust;
+        sh.vertexShader = 'uniform float uWind, uGust;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   #ifdef USE_INSTANCING
-    float ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23, sw = transformed.y * transformed.y * 0.02;
+    float ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23, sw = transformed.y * transformed.y * 0.02 * uGust;
     transformed.x += sin(uWind * 1.7 + ph) * sw; transformed.z += cos(uWind * 1.3 + ph * 1.7) * sw;
   #endif`);
       };
@@ -666,7 +668,8 @@
     const TIMES = {
       golden: { dir: [-0.62, 0.5, 0.6], sun: 0xffe2b8, si: 1.85, sky: 0xcfe0ff, gnd: 0x9a7a48, hi: 0.95, fog: 0xf0d8b0, fd: 0.00019, zen: [0.17, 0.40, 0.80], hor: [0.95, 0.80, 0.60], glow: [1.0, 0.62, 0.28], cloud: [1.0, 0.97, 0.93], exp: 1.05, win: 0.1 },
       midday: { dir: [-0.22, 0.86, 0.46], sun: 0xfff6e6, si: 2.0, sky: 0xd4e4ff, gnd: 0x8c8660, hi: 1.0, fog: 0xdbe6ee, fd: 0.00015, zen: [0.13, 0.36, 0.84], hor: [0.74, 0.85, 0.95], glow: [1.0, 0.92, 0.75], cloud: [1.0, 1.0, 1.0], exp: 1.0, win: 0 },
-      dusk: { dir: [-0.9, 0.13, 0.42], sun: 0xff9050, si: 1.35, sky: 0x8f9ccc, gnd: 0x6a503c, hi: 0.72, fog: 0xd9a184, fd: 0.00024, zen: [0.10, 0.17, 0.42], hor: [0.99, 0.58, 0.32], glow: [1.0, 0.45, 0.16], cloud: [0.86, 0.66, 0.62], exp: 1.12, win: 1.25 },
+      dusk: { dir: [-0.9, 0.085, 0.42], sun: 0xff9050, si: 1.35, sky: 0x8f9ccc, gnd: 0x6a503c, hi: 0.72, fog: 0xd9a184, fd: 0.00024, zen: [0.10, 0.17, 0.42], hor: [0.99, 0.58, 0.32], glow: [1.0, 0.45, 0.16], cloud: [0.86, 0.66, 0.62], exp: 1.12, win: 1.25 },
+      dawn: { dir: [0.92, 0.1, 0.36], sun: 0xffb07a, si: 1.3, sky: 0xa8b4d8, gnd: 0x6e5a48, hi: 0.78, fog: 0xc8b4b8, fd: 0.00028, zen: [0.12, 0.22, 0.48], hor: [0.96, 0.70, 0.55], glow: [1.0, 0.6, 0.35], cloud: [0.95, 0.78, 0.74], exp: 1.12, win: 0.6 },   // sunrise in the east-south-east, a cool morning haze
       // night: the directional light is the moon (low in the east-south-east, so it still casts the shadows), the sky draws stars and the moon
       night: { dir: [0.84, 0.3, 0.34], sun: 0x9db4ff, si: 0.3, sky: 0x40507e, gnd: 0x141519, hi: 0.22, fog: 0x0e1424, fd: 0.00042, zen: [0.004, 0.007, 0.02], hor: [0.04, 0.05, 0.09], glow: [0.02, 0.025, 0.035], cloud: [0.035, 0.04, 0.055], exp: 1.45, win: 1.5, night: 1 },
     };
@@ -676,7 +679,7 @@
       sunDir.set(t.dir[0], t.dir[1], t.dir[2]).normalize(); sun.color.copy(lin(t.sun)); sun.intensity = t.si;
       hemi.color.copy(lin(t.sky)); hemi.groundColor.copy(lin(t.gnd)); hemi.intensity = t.hi;
       scene.fog.color.copy(lin(t.fog)); scene.fog.density = t.fd;
-      u.zen.value.fromArray(t.zen); u.hor.value.fromArray(t.hor); u.glow.value.fromArray(t.glow); u.cloud.value.fromArray(t.cloud); u.night.value = t.night || 0;
+      if (u.zen) { u.zen.value.fromArray(t.zen); u.hor.value.fromArray(t.hor); u.glow.value.fromArray(t.glow); u.cloud.value.fromArray(t.cloud); u.night.value = t.night || 0; }   // the fallback sky (sky.js replaces it)
       if (t.night && !lampLight && W.streets) lampLight = lampLights();
       if (lampLight) lampLight.visible = !!t.night;
       const rm = t.night ? roadNight() : W.kit.roadMat, was = rm === W.kit.roadMat ? nightRoad : W.kit.roadMat;
@@ -691,7 +694,8 @@
     let lampLight = null, nightRoad = null;
     function roadNight() {
       const m = W.kit.roadMat;
-      return nightRoad || (nightRoad = new T.MeshPhongMaterial({ vertexColors: true, map: m.map, color: new T.Color(2.2, 2.2, 2.2), specular: lin(0x1c1c1c), shininess: 24, polygonOffset: true, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits }));
+      if (!nightRoad) { nightRoad = new T.MeshPhongMaterial({ vertexColors: true, map: m.map, color: new T.Color(2.2, 2.2, 2.2), specular: lin(0x1c1c1c), shininess: 24, polygonOffset: true, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits }); if (B.wetPatch) B.wetPatch(nightRoad, 'phong'); if (B.detailPatch) B.detailPatch(nightRoad, 'road'); }   // weather.js: wet asphalt; surfaces.js: detail
+      return nightRoad;
     }
     function lampLights() {
       const O = W.obstacles, r0 = W.streets.obstacles, hAtNow = W.heightXZ, b = Buf(), hp = [], n = 6;
@@ -699,7 +703,7 @@
         const r = O[k + 2]; if (r !== 0.16 && r !== 0.14) continue;   // streets.js's lamp posts: 0.16 the ornamental posts downtown (head 4.2 m up), 0.14 the cobra-heads (8.2 m, 2.85 m out toward the road)
         let x = O[k], z = O[k + 1], hy = 4.2, R = 8;
         if (r === 0.14) { const q = W.nearestRoad(x, z, 30); if (q) { const dx = q.x - x, dz = q.z - z, l = Math.hypot(dx, dz) || 1; x += dx / l * 2.85; z += dz / l * 2.85; } hy = 8.18; R = 13; }
-        hp.push(x, hAtNow(x, z) + hy, z);
+        hp.push(x, hAtNow(x, z) + hy, z); W.lampHeads = hp;      // weather.js reflects the heads in wet asphalt
         const v0 = b.pos.length / 3;
         for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
           const px = x + (2 * i / n - 1) * R, pz = z + (2 * j / n - 1) * R; b.pos.push(px, hAtNow(px, pz) + 0.2, pz); b.uv.push(i / n, j / n);
@@ -717,12 +721,14 @@
     }
     W.setTime('golden'); W.sun = sun; W.hemi = hemi; W.sky = sky;
     scene.add(hemi, sun, sun.target);
+    if (B.initAtmosphere) B.initAtmosphere({ scene, W, sky, sun, hemi, TIMES });      // sky.js: physical sky, clouds, weather-matched light and fog
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.35; sun.shadow.camera.near = 10; sun.shadow.camera.far = 700;
     let nearR = 75, farK = [1, 1, 0.6, 0.38];
     W.setLeaves = (on) => { leaves.visible = on; };      // falling leaves around the camera (Options)
     /** 0 low (no shadows), 1 medium, 2 high. Safe to call at any time. */
+    let shE = 85, shSz = 2048;
     W.setQuality = function (q) {
-      sun.castShadow = q > 0; const sz = q > 1 ? 2048 : 1024, e = q > 1 ? 85 : 60, sc = sun.shadow.camera;
+      sun.castShadow = q > 0; const sz = q > 1 ? 2048 : 1024, e = q > 1 ? 85 : 60, sc = sun.shadow.camera; shE = e; shSz = sz;
       if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
       sun.shadow.mapSize.set(sz, sz); sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.updateProjectionMatrix();
       nearR = [45, 75, 105][q]; farK = [[1, 0.45, 0.25, 0.12], [1, 0.8, 0.5, 0.3], [1, 1, 0.6, 0.38]][q];   // far-tree density by distance band (phones draw half the woods) lg.setDrawRange(0, [140, 320, 520][q]);
@@ -733,10 +739,19 @@
     const leafTex = canvasTex(32, 32, (g) => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(16, 16, 13, 7, 0.6, 0, 7); g.fill(); });
     const leaves = new T.Points(lg, new T.PointsMaterial({ size: 0.34, map: leafTex, vertexColors: true, transparent: true, alphaTest: 0.4, sizeAttenuation: true })); leaves.frustumCulled = false; scene.add(leaves);
 
-    let lodT = 0;
+    let lodT = 0; const shF = new T.Vector3(), shC = new T.Vector3(), shR = new T.Vector3(), shU = new T.Vector3();
     W.update = function (dt, t, cam, focus) {
+      if (B.camPos) B.camPos.value.copy(cam.position);      // sky.js / weather.js / surfaces.js / grass.js shader patches
       sky.position.copy(cam.position); sky.material.uniforms.time.value = t; W.wind.value = t;
-      sun.position.copy(focus).addScaledVector(sunDir, 300); sun.target.position.copy(focus);
+      // shadow frustum fitted to what the camera sees (pushed 40 % of its half-width ahead of the focus along the view) and snapped
+      // to whole shadow texels in the light's own frame, so the shadows stay put instead of crawling as the car moves
+      // ponytail: one fitted frustum (8 cm texels at High), no cascades; split it in two by patching the Lambert shadow lookup if near-car shadows need to be crisper
+      shF.set(focus.x - cam.position.x, 0, focus.z - cam.position.z); const fl = shF.length();
+      shC.copy(focus); if (fl > 0.5) shC.addScaledVector(shF, 0.4 * shE / fl);
+      shR.set(0, 1, 0).cross(sunDir).normalize(); shU.copy(sunDir).cross(shR);
+      const tx = 2 * shE / shSz, a = shC.dot(shR), b = shC.dot(shU);
+      shC.addScaledVector(shR, Math.round(a / tx) * tx - a).addScaledVector(shU, Math.round(b / tx) * tx - b);
+      sun.position.copy(shC).addScaledVector(sunDir, 300); sun.target.position.copy(shC);
       for (const f of W.animated) f(t, dt, cam);
       if (leaves.visible) for (let k = 0; k < LN; k++) {   // leaves drift down around the camera and wrap
         let x = lp[3 * k] + (Math.sin(t * 0.9 + lph[k]) * 1.4 + 1.1) * dt, y = lp[3 * k + 1] - (0.9 + (k % 5) * 0.16) * dt, z = lp[3 * k + 2] + Math.cos(t * 0.7 + lph[k]) * 1.2 * dt;

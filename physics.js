@@ -18,7 +18,7 @@
    ground under the CG at static ride) vh vgPrev fresh air gap fall land (closing speed at touchdown) pitch (nose up +) roll (left side up +) cut shiftT shiftCd
    manual u v speed beta slip[4] (slip speed, m/s) Fz[4] surf[4] hh[4]. Set c.fresh after moving the car: step() re-seats everything.
    Optional input on the car: flat[4] (puncture hook, 0 inflated .. 1 flat: grip x (1 - 0.45 flat), +0.07 g rolling drag), absent = none.
-   Public surface: window.DriftPhysics = { CARS, SURF, makeCar, step, shift, selectGear, torqueAt, G }.
+   Public surface: window.DriftPhysics = { CARS, SURF, makeCar, step, shift, selectGear, torqueAt, G, setWetness (weather grip hook) }.
    Pure (no DOM / three.js) so the tools and the bench run it under node. */
 (function (root) {
   'use strict';
@@ -125,6 +125,10 @@
     { mu: 0.80, rr: 0.025, rrv: 0.001, soft: 1.5 },
     { mu: 0.4, rr: 0.3, rrv: 0, soft: 2.0 },
   ];
+  // weather hook (weather.js): setWetness(k), k 0 dry .. 1 soaked, scales the grip of the dry table above. Wet asphalt keeps 75 %
+  // (a road tyre on a sub-millimetre water film, no aquaplaning), grass 85 %, gravel 92 %; rolling drag stays. Never called inside step().
+  const SURF_DRY = SURF.map((q) => q.mu), WET_LOSS = [0.15, 0.25, 0.08, 0];
+  function setWetness(k) { k = Math.min(1, Math.max(0, +k || 0)); for (let i = 0; i < SURF.length; i++) SURF[i].mu = SURF_DRY[i] * (1 - WET_LOSS[i] * k); }
 
   function torqueAt(s, rpm) {
     const t = s.tq;
@@ -671,5 +675,5 @@
     return c;
   }
 
-  root.DriftPhysics = { CARS, SURF, makeCar, step, shift, selectGear, torqueAt, G };
+  root.DriftPhysics = { CARS, SURF, makeCar, step, shift, selectGear, torqueAt, G, setWetness };
 })(typeof window !== 'undefined' ? window : globalThis);
