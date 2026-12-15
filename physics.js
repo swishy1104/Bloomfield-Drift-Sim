@@ -17,6 +17,7 @@
    left +) gear rpm thr brk axf ayf (90 ms filtered tyre-force accelerations, for the camera) anf h (body reference height, world: the
    ground under the CG at static ride) vh vgPrev fresh air gap fall land (closing speed at touchdown) pitch (nose up +) roll (left side up +) cut shiftT shiftCd
    manual u v speed beta slip[4] (slip speed, m/s) Fz[4] surf[4] hh[4]. Set c.fresh after moving the car: step() re-seats everything.
+   Optional input on the car: flat[4] (puncture hook, 0 inflated .. 1 flat: grip x (1 - 0.45 flat), +0.07 g rolling drag), absent = none.
    Public surface: window.DriftPhysics = { CARS, SURF, makeCar, step, shift, selectGear, torqueAt, G }.
    Pure (no DOM / three.js) so the tools and the bench run it under node. */
 (function (root) {
@@ -533,7 +534,9 @@
       c.fzf[i] = Fz[i] > 0 ? c.fzf[i] + (Fz[i] - c.fzf[i]) * kz : 0;      // (a wheel off the ground carries nothing at once)
       const sf = SURF[c.surf[i]], ty = i < 2 ? s.tyF : s.tyR, fz = c.fzf[i];
       const q = clamp(fz / FzNom, 0.2, 2.5);
-      const mu = s.mu * ty.mu * sf.mu * clamp(1 - ty.ls * (q - 1), 0.7, 1.15);
+      // puncture hook: c.flat[i] 0 (inflated) .. 1 (flat), set by pursuit.js's spike strips; a flat tyre keeps 55 % of its grip
+      const fl = c.flat ? c.flat[i] : 0;
+      const mu = s.mu * ty.mu * sf.mu * clamp(1 - ty.ls * (q - 1), 0.7, 1.15) * (1 - 0.45 * fl);
       const kp = ty.kpk * sf.soft, tap = ty.tap0 * (1 + ty.ea * (q - 1)) * sf.soft, wR = c.w[i] * s.R;
       // drift build (arcade): on a steep grass climb its driven tyres dig up to 15 % harder (from a 10 % grade, full at 20 %), so it
       // climbs the grass hills the old model let it climb; flat grass is unchanged
@@ -577,7 +580,7 @@
         const room = Math.abs(wn) - avx * (1 - 0.9 * kp) / s.R;
         if (tb > room) tb = room > 0 ? room : 0;
       }
-      tb += (sf.rr + sf.rrv * avx) * fz * s.R * dt / Ieff;
+      tb += (sf.rr + sf.rrv * avx + 0.07 * fl) * fz * s.R * dt / Ieff;      // a flat tyre drags (+0.07 g of rolling resistance)
       if (Math.abs(wn) <= tb) wn = 0; else wn -= Math.sign(wn) * tb;
       W0[i] = c.w[i]; c.w[i] = wn; IE[i] = Ieff; FX0[i] = fx; FY0[i] = fy; DF[i] = dF; MUF[i] = mu * fz * tcx;
     }

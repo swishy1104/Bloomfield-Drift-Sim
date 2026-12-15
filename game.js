@@ -39,6 +39,7 @@
   // ------------------------------------------------------------------ module API (also used by tools/shot.js)
   // Events: frame(dt, driving, time) every frame after physics | crash(speed m/s) | land(speed) | shift(gear) | bank(points)
   //         car(spec) | drive() | raceStart(course) | raceGate(index, total) | raceSplit(data) | raceFinish(seconds, isBest) | raceQuit()
+  //         garage() after the garage list is drawn | mapDraw(ctx, unit) while the map is drawn (map-canvas pixels; unit = one screen px)
   const listeners = {};
   const api = B.game = {
     cam: null,                 // [X,Y,Z, lookX,lookY,lookZ, fov] pins the camera (world coords)
@@ -823,6 +824,7 @@
     const P2 = (p) => [(p[0] + W.HALF) * k, (-p[1] + W.HALF) * k], u = 1 / s * dpr;
     if (ed.pts.length > 1) { edG.strokeStyle = '#c8202b'; edG.lineWidth = 4 * u; edG.setLineDash([10 * u, 7 * u]); edG.beginPath(); ed.pts.forEach((p, i) => { const q = P2(p); edG[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }); if (ed.loop && ed.pts.length > 2) edG.closePath(); edG.stroke(); edG.setLineDash([]); }
     ed.pts.forEach((p, i) => { const q = P2(p); edG.fillStyle = i ? '#f2c230' : '#c8202b'; edG.strokeStyle = '#1b1a1c'; edG.lineWidth = 2 * u; edG.beginPath(); edG.arc(q[0], q[1], 11 * u, 0, 7); edG.fill(); edG.stroke(); edG.fillStyle = i ? '#1b1a1c' : '#fff'; edG.font = '700 ' + 13 * u + 'px "Barlow Condensed", Arial'; edG.textAlign = 'center'; edG.textBaseline = 'middle'; edG.fillText(i ? String(i + 1) : 'S', q[0], q[1] + u); });
+    api.emit('mapDraw', edG, u);      // events.js: event markers on the map
     const c = P2([car.x, car.y]); edG.fillStyle = '#fff'; edG.strokeStyle = '#1b1a1c'; edG.beginPath(); edG.arc(c[0], c[1], 6 * u, 0, 7); edG.fill(); edG.stroke();
   }
   function edClampView() { const half = 1024 / ed.zoom; ed.cx = clamp(ed.cx, half, 2048 - half); ed.cy = clamp(ed.cy, half, 2048 - half); }
@@ -945,6 +947,7 @@
       for (const [label, v] of [['Power', (s.hp - 100) / 500], ['Grip', (s.mu - 0.8) / 0.3], ['Agility', 1 - (s.m - 1000) / 1000]]) { const w = document.createElement('div'), f = document.createElement('i'); w.title = label; w.setAttribute('aria-label', label + ' ' + Math.round(clamp(v, 0.08, 1) * 10) + ' of 10'); f.style.width = Math.round(clamp(v, 0.08, 1) * 100) + '%'; w.append(label, f); bars.append(w); }
       info.append(n, sp, bars); b.append(sw, info); b.onclick = () => { setCar(c.id, S.drift); renderGarage(); }; list.append(b);
     }
+    api.emit('garage');      // career.js: prices, locked cars, paid resprays and the upgrade shop
   }
   $('bPadSetup').onclick = () => padSetupStart(false); $('bPadStd').onclick = () => { padMap = null; store.set('padMap', null); padOptText(); toast('Standard controller layout'); }; padOptText();
   for (const [button, target] of [['bCockpitSetup', 'pCockpit'], ['bSimSetup', 'pSim'], ['bSimTest', 'pSimTest'], ['bWheelFeedback', 'pWheelFeedback']]) {
