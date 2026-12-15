@@ -1,7 +1,7 @@
 /* Bloomfield Drift — grass tufts (BD.grass): real blades on the grass round the camera, swaying in the wind.
    One instanced mesh of tufts (seven tapered blades each, no textures, no alpha test), streamed in 6 m cells round the camera:
    a cell's tufts are seeded by its coordinates (the same grass comes back when you return), kept only on grass (W.maskAt 0 and
-   W.surface 0, off W.residential's walks and beds; on the golf course only in the rough), set on the terrain (W.heightXZ) and coloured from the ground's own palette
+   W.surface 0, off W.residential's walks and beds and the downtown sidewalks (W.sidewalkRuns); on the golf course only in the rough), set on the terrain (W.heightXZ) and coloured from the ground's own palette
    (W.kit.groundColor) so they melt into the terrain. Blades sway with the trees' wind (W.wind, W.gust: harder in rain) and
    shrink to nothing toward the edge of the field, so cells come and go without popping. New cells are filled up to 24 a frame, nearest first.
    Quality 2: 36 m round the camera, up to 4,400 tufts (about 2,000 on grass in town: 14k triangles, one draw); 1: 22 m; 0: off.
@@ -51,11 +51,20 @@
     const hash = (i, j, k) => { let x = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(k, 83492791)) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967295; };
     const golf = () => B.golfWorld && B.golfWorld.ready ? B.golfWorld : null;
 
+    // downtown sidewalks (town_streetscape.js's W.sidewalkRuns: 1 m samples, walk from kerb offset e to e + w), indexed once into 1.5 m cells
+    // ponytail: cell-grid test, so grass also stops up to a cell beyond the walk's outer edge; exact strip test if that ever shows
+    let walk = null;
+    const wkey = (x, z) => Math.floor(x / 1.5) * 65536 + Math.floor(z / 1.5);
+    const onDowntownWalk = (x, z) => {
+      if (!walk) { walk = new Set(); for (const r of (W.sidewalkRuns || [])) for (const q of r.pts) for (let d = q.e; d <= q.e + q.w; d += 0.5) walk.add(wkey(q.X + q.nx * d, q.Z + q.nz * d)); }
+      return walk.has(wkey(x, z));
+    };
+
     function fill(slot, ix, iz) {
       cellX[slot] = ix; cellZ[slot] = iz; const gw = golf();
       for (let k = 0; k < PER; k++) {
         const o = (slot * PER + k) * 16, x = (ix + hash(ix, iz, k * 2)) * C, z = (iz + hash(ix, iz, k * 2 + 1)) * C;
-        let ok = W.maskAt(x, z) === 0 && W.surface(x, z) === 0 && !(W.residential && W.residential.covered && W.residential.covered(x, z));      // not on hero drives or lots, walks, beds
+        let ok = W.maskAt(x, z) === 0 && W.surface(x, z) === 0 && !(W.residential && W.residential.covered && W.residential.covered(x, z)) && !onDowntownWalk(x, z);      // not on hero drives or lots, walks, beds
         if (ok && gw && gw.inCourse(x, -z)) ok = gw.surfaceAt(x, -z) === 'rough';
         if (!ok) { M[o] = M[o + 5] = M[o + 10] = 0; M[o + 13] = -1e4; continue; }
         const a = hash(iz, ix, k) * 6.283, s = 0.6 + hash(ix + 7, iz, k) * 0.55, c = Math.cos(a) * s, sn = Math.sin(a) * s;
