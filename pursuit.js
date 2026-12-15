@@ -2,8 +2,8 @@
    BD.buildCar, so its look follows cars.js) patrol the streets around the player and chase on BD.ai's road graph.
    - PATROLS: 1 (Low) / 2 (Medium, High) cruisers spawned 170-380 m away out of view, driving to random places in their lane at
      town speeds; despawned past 650 m. None during races, golf rounds, or with Options > Police off.
-   - OFFENCES seen by a patrol within 90 m with a clear line of sight (no building on the line): speeding (the posted limit by road
-     class: 25 mph residential, 30 in town, 35 county, 55 highway, +12 mph tolerance), a crash, or ramming a police car (+1 heat).
+   - OFFENCES seen by a patrol within 90 m with a clear line of sight (no building on the line): speeding for 1.5 s (the posted limit by road
+     class: 25 mph residential, 30 in town, 35 county, 55 highway, +15 mph tolerance), a crash, or ramming a police car (+1 heat).
    - HEAT 1-5: rises every 35 s x heat of chase and with each ram. Units: 1 / 2 / 3 / 3 / 4 (capped 2 / 3 / 4 by graphics level),
      faster and grippier with heat (28 -> 44 m/s, 7.4 -> 9 m/s2). Units drive the road graph to the player's last known position
      (re-planned every 0.9 s) and switch to direct pursuit inside 45 m with a clear view. Reinforcements arrive from out of view.
@@ -357,15 +357,15 @@
     // offences, checked five times a second
     if (!pu.enabled || !allowed() || (scanT -= dt) > 0) return; scanT = 0.2;
     if (B.player && B.player.onFoot) return;
-    const lim = limitHere(), over = c.speed - lim; if (over <= 12 / MPH) speedT = Math.max(0, speedT - 0.2);
+    const lim = limitHere(), over = c.speed - lim; if (over <= 15 / MPH) speedT = Math.max(0, speedT - 0.2);
     for (const a of pu.patrols) {
-      const d = Math.hypot(a.x - X, a.z - Z); if (d > 90 || !los(a.x, a.z, X, Z, 90)) continue;
-      if (over > 12 / MPH) { if ((speedT += 0.2) >= 1.5) { speedT = 0; start(1, 'Speeding: ' + Math.round(c.speed * MPH) + ' in a ' + Math.round(lim * MPH), a); } else if (speedT <= 0.2) game.toast('Police ahead: slow down'); return; }      // seen speeding for 1.5 s
+      const d = Math.hypot(a.x - X, a.z - Z); if (d > 70 || !los(a.x, a.z, X, Z, 70)) continue;
+      if (over > 15 / MPH) { if ((speedT += 0.2) >= 1.5) { speedT = 0; start(1, 'Speeding: ' + Math.round(c.speed * MPH) + ' in a ' + Math.round(lim * MPH), a); } else if (speedT <= 0.2) game.toast('Police ahead: slow down'); return; }      // seen speeding for 1.5 s
     }
   }
   game.on('crash', (v) => {
-    if (!pu.enabled || pu.active || v < 5 || !allowed()) return; const p = pxz();
-    for (const a of pu.patrols) if (Math.hypot(a.x - p[0], a.z - p[1]) < 70 && los(a.x, a.z, p[0], p[1], 70)) { start(1, 'Reckless driving', a); return; }
+    if (!pu.enabled || pu.active || v < 7 || !allowed()) return; const p = pxz();
+    for (const a of pu.patrols) if (Math.hypot(a.x - p[0], a.z - p[1]) < 50 && los(a.x, a.z, p[0], p[1], 50)) { start(1, 'Reckless driving', a); return; }
   });
   game.on('raceStart', () => { end(true); for (const a of pu.patrols.slice()) release(a); });
 
