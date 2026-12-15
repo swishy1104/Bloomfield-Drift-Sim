@@ -4,7 +4,8 @@
      6 m (bridges, 2.5 m apart in height, are not junctions; parallel neighbours are not either, as in traffic.js) clustered to 12 m,
      plus every road end; an edge per road piece between two nodes, weighted by length x class (service x 1.8, residential x 1.15).
    - PATHS: A* over the graph from the road sample nearest a point to the one nearest another point; the result is the chain of road
-     samples (2.5 m) between them, rounded at the joins and given a speed profile (lateral grip and braking limits per driver).
+     samples (2.5 m) between them, rounded at the joins and given a speed profile (lateral grip and braking limits per driver, scaled
+     live by wet asphalt's grip, DriftPhysics.SURF[1].mu, when it rains).
    - AGENTS: kinematic cars (the same model as the player's: BD.buildCar) that follow a path in a lane (lat metres right of the
      centreline) with acceleration, braking and grip limits, slow for or swerve round the player and each other, or drive DIRECT to a
      moving target (a police car closing in, off-road if it must); pushed out of walls by W.collide; two circles each in W.dynamic, so
@@ -213,7 +214,7 @@
     for (let i = 0; i < n; i++) {      // grip limit from the curvature over +-3 samples (about 7.5 m)
       const p = Math.max(0, i - 3), q = Math.min(n - 1, i + 3), ux = X[i] - X[p], uz = Z[i] - Z[p], wx = X[q] - X[i], wz = Z[q] - Z[i], lu = Math.hypot(ux, uz), lw = Math.hypot(wx, wz);
       const ang = lu > 0.1 && lw > 0.1 ? Math.acos(clamp((ux * wx + uz * wz) / (lu * lw), -1, 1)) : 0, Rr = (lu + lw) / Math.max(ang, 1e-3);
-      V[i] = Math.min(a.vtop, Math.sqrt(a.alat * Rr));
+      V[i] = Math.sqrt(a.alat * Rr);      // uncapped: step() applies vtop after the wet-grip scale
     }
     if (n) V[n - 1] = Math.min(V[n - 1], a.endV === undefined ? 0 : a.endV);
     for (let i = n - 2; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] * V[i + 1] + 2 * a.decel * (S[i + 1] - S[i])));
@@ -224,7 +225,7 @@
   function show(a, on) {
     if (on && !a.view && B.buildCar && game && game.scene) {
       const spec = a.color !== undefined ? Object.assign({}, a.spec, { color: a.color }) : a.spec;
-      a.view = B.buildCar(spec, true); a.view.group.rotation.order = 'YZX'; game.scene.add(a.view.group);
+      a.view = B.buildCar(spec, false); a.view.group.rotation.order = 'YZX'; game.scene.add(a.view.group);
       if (a.view.setLights && W.time) a.view.setLights(W.time === 'dusk' || W.time === 'night', false);
     }
     if (on && !a.on) { a.on = true; if (!ai.agents.includes(a)) ai.agents.push(a); if (!W.dynamic.includes(a.d0)) W.dynamic.push(a.d0, a.d1); }
@@ -262,7 +263,7 @@
       // the slowest the profile asks for over the next stretch we can still brake for (the profile already holds the braking ramps)
       let i = at(a, a.s); a.ci = i; vT = a.PV[i];
       for (let q = i; q < a.n && a.PS[q] - a.s < 60; q++) if (a.PV[q] < vT) vT = Math.min(vT, Math.sqrt(a.PV[q] * a.PV[q] + 2 * a.decel * Math.max(0, a.PS[q] - a.s)));
-      vT *= a.k;
+      const DP = window.DriftPhysics; vT = Math.min(a.vtop, vT * (DP ? Math.sqrt(DP.SURF[1].mu) : 1)) * a.k;      // rain: corner and brake on wet asphalt's grip (weather.js)
       if (a.s >= a.PS[a.n - 1] - 0.5) vT = 0;
     } else if (a.mode === 'direct') {
       const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz) || 1;

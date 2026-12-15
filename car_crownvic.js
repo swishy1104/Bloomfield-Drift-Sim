@@ -3,7 +3,8 @@
    other id still goes to the builder before it. Public surface: BD.buildCar(spec, driver) -> { group, wheels[FL,FR,RL,RR], steer[L,R],
    brake, setLights(on, beams), noseX, tailX, cockpit }; +X forward, +Y up, +Z right, origin = CG on the ground.
    Also BD.policeLights = { on, toggle() }: the roof light bar of the player's Crown Victoria flashes red (driver side) and blue while on;
-   the L key toggles it when driving (L is free: game.js, sim-controls.js, player.js, golf.js, radio.js and challenges.js do not use it).
+   the L key toggles it when driving (game.js, sim-controls.js, player.js, radio.js and challenges.js do not use L; golf.js takes it for
+   its partner board only on foot or in the cart).
    At Medium and High quality two coloured point lights flash with the bar and light the street; at Low the bar glows on its own.
    How it is made: car_kit.js (the car_e300.js machinery, generalised) lofts one skin through ~300 stations x 49 rows from the curves
    below (measured from the real car: 2,913 mm wheelbase, 5,385 mm long, 1,986 mm wide, 1,481 mm high, 235/55 R17 on 17 x 7.5 steel

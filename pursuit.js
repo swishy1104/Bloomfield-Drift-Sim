@@ -1,7 +1,7 @@
 /* Bloomfield Drift — police pursuits (BD.pursuit). Crown Victoria Police Interceptors (the garage's crownvic model through
    BD.buildCar, so its look follows cars.js) patrol the streets around the player and chase on BD.ai's road graph.
    - PATROLS: 1 (Low) / 2 (Medium, High) cruisers spawned 170-380 m away out of view, driving to random places in their lane at
-     town speeds; despawned past 650 m. None during races, golf rounds, or with Options > Police off.
+     town speeds; despawned past 650 m. None during races, golf rounds (on the course), or with Options > Police off.
    - OFFENCES seen by a patrol within 90 m with a clear line of sight (no building on the line): speeding for 1.5 s (the posted limit by road
      class: 25 mph residential, 30 in town, 35 county, 55 highway, +15 mph tolerance), a crash, or ramming a police car (+1 heat).
    - HEAT 1-5: rises every 35 s x heat of chase and with each ram. Units: 1 / 2 / 3 / 3 / 4 (capped 2 / 3 / 4 by graphics level),
@@ -115,7 +115,8 @@
     const town = Math.hypot(c.x, c.y) < 900;
     return (r.cls === 'residential' || r.cls === 'service' || r.cls === 'unknown' ? 25 : r.cls === 'primary' || r.cls === 'secondary' ? (town ? 30 : 55) : town ? 30 : 35) / MPH;
   }
-  const allowed = () => game.mode === 'drive' && !(game.race && game.race.state !== 'done') && !(B.golf && B.golf.inRound);
+  // a golf round only keeps the police away on the course itself: a range bucket or a round left by driving off stays on (golf.js R.on)
+  const allowed = () => game.mode === 'drive' && !(game.race && game.race.state !== 'done') && !(B.golf && B.golf.inRound && (!(B.golfWorld && B.golfWorld.ready) || (pxz(), B.golfWorld.inCourse(playerXZ[0], -playerXZ[1]))));
 
   // ------------------------------------------------------------------ pursuit state
   function start(heat, reason, spotter) {
@@ -129,6 +130,7 @@
   }
   function heatUp(reason) { if (pu.heat >= 5) return; pu.heat++; chaseT = 0; for (const a of pu.units) tuneAgent(a, chaseV(), chaseG(), 5.5); game.toast('Heat ' + pu.heat + (reason ? ': ' + reason.toLowerCase() : '')); }
   function end(silent) {
+    if (bustAnim) { bustAnim = null; bustEl.hidden = true; } if (game.cam === bustCam) game.cam = null;      // a chase ended mid-bust (Options, a race, the map)
     if (!pu.active && !pu.units.length && !pu.blocks.length) return;
     pu.active = false; pu.state = 'idle'; pu.heat = 0; box.hidden = true; endT = 0; searchOff(); stripsOff();
     if (game.car.flat && game.car.flat.some((f) => f > 0)) { game.car.flat = null; flatT.fill(0); game.toast('Tyres changed: you are back on four good ones'); }
@@ -258,16 +260,21 @@
     lights.material.uniforms.uH.value = game.renderer.domElement.height;
   }
 
-  // the light bar: the model's highest vertices (the bar sits on the roof), measured once per model in the car's own frame
-  const V3 = new T.Vector3(), M4 = new T.Matrix4();
+  // the light bar: the model's own red and blue bar meshes (materials '<prefix>.barR' / '.barB', as car_crownvic.js names them), else
+  // its highest vertices (the bar sits on the roof), measured once per model in the car's own frame
+  const V3 = new T.Vector3(), M4 = new T.Matrix4(), BB = new T.Box3();
   function barOf(a) {
     const g = a.view.group, p0 = g.position.clone(), r0 = g.rotation.clone(); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
-    let top = -1, sx = 0, n = 0;
-    for (let pass = 0; pass < 2; pass++) g.traverse((o) => {
-      const at = o.isMesh && o.geometry.attributes.position; if (!at) return; M4.copy(o.matrixWorld);
-      for (let i = 0; i < at.count; i++) { V3.fromBufferAttribute(at, i).applyMatrix4(M4); if (!pass) top = Math.max(top, V3.y); else if (V3.y > top - 0.06 && Math.abs(V3.z) < 0.7) { sx += V3.x; n++; } }
-    });
-    a.barX = n ? sx / n : 0; a.barY = top > 0 ? top + 0.04 : (a.spec.H || 1.48) + 0.1;
+    BB.makeEmpty(); g.traverse((o) => { if (o.isMesh && o.material && /\.bar[RB]$/.test(o.material.name)) BB.expandByObject(o); });
+    if (!BB.isEmpty()) { a.barX = (BB.min.x + BB.max.x) / 2; a.barY = BB.max.y + 0.04; }
+    else {
+      let top = -1, sx = 0, n = 0;
+      for (let pass = 0; pass < 2; pass++) g.traverse((o) => {
+        const at = o.isMesh && o.geometry.attributes.position; if (!at) return; M4.copy(o.matrixWorld);
+        for (let i = 0; i < at.count; i++) { V3.fromBufferAttribute(at, i).applyMatrix4(M4); if (!pass) top = Math.max(top, V3.y); else if (V3.y > top - 0.06 && Math.abs(V3.z) < 0.7) { sx += V3.x; n++; } }
+      });
+      a.barX = n ? sx / n : 0; a.barY = top > 0 ? top + 0.04 : (a.spec.H || 1.48) + 0.1;
+    }
     g.position.copy(p0); g.rotation.copy(r0); g.updateMatrixWorld(true);
   }
 
@@ -393,7 +400,7 @@
     jumpX = c.x; jumpY = c.y;
     let near = 1e9;
     if (pu.active) {
-      if (!allowed()) { if (bustAnim) { bustAnim = null; bustEl.hidden = true; } end(true); }
+      if (!allowed()) end(true);
       else if (bustAnim) { if (step) bustFrame(step); }
       else if (step) { near = chaseFrame(step); }
       if (pu.active) hudFrame();

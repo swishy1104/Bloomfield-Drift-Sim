@@ -262,6 +262,7 @@
   function buy(holes, mode, price) {
     if (!B.golf || !B.golf.startRound) { toast('Golf is not installed'); return; }
     if (!B.golf.ready) { toast('The golf course is still loading'); return; }
+    if (B.pursuit && B.pursuit.active) { toast('Lose the police first'); return; }      // a round would end the chase with no fine
     if (!wallet.pay(price)) return;
     B.golf.startRound(mode === 'range' ? { mode: 'range', clubs: clubSet() } : { holes, mode: shop.mode, opponents: shop.mode === 'match' ? 1 : shop.mode === 'skins' ? Math.max(1, shop.partners) : shop.partners, skill: shop.skill, clubs: clubSet() });
     B.game.closePanel(); roundWas = true;

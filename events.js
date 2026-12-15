@@ -192,8 +192,9 @@
     if (!ready) return;
     const lk = locked(e); if (lk) { game.toast(lk + ' for ' + e.name); return; }
     if (game.race && game.race.state !== 'done') { game.toast('Quit the race first'); return; }
-    if (E.job) cancelJob('Job abandoned');
+    if (B.golf && B.golf.inRound) { game.toast('Finish or end your golf round first'); return; }
     if (B.pursuit && B.pursuit.active) { game.toast('Lose the police first'); return; }
+    if (E.job) cancelJob('Job abandoned');
     if (game.panel) game.closePanel();
     if (e.type === 'race' || e.type === 'trial' || e.type === 'street') { mapTarget = null; setObjective(null); game.startRace(e.course); return; }
     if (e.type === 'drift') { showOnMap(e); return; }
@@ -272,7 +273,7 @@
   // ------------------------------------------------------------------ race-based events: medals, rivals, payouts
   let cur = null;
   const byCourse = (id) => E.list.find((e) => e.course && e.course.id === id) || null;
-  game.on('raceStart', (course) => { cur = byCourse(course.id); if (E.job) cancelJob('Job abandoned for a race'); hideRivals(); if (cur && cur.type === 'street') spawnRivals(cur); posEl.hidden = !(cur && cur.type === 'street'); setObjective(null); mapTarget = null; });
+  game.on('raceStart', (course) => { cur = byCourse(course.id); if (cur && locked(cur)) cur = null; if (E.job) cancelJob('Job abandoned for a race'); hideRivals(); if (cur && cur.type === 'street') spawnRivals(cur); posEl.hidden = !(cur && cur.type === 'street'); setObjective(null); mapTarget = null; });
   game.on('raceQuit', () => { hideRivals(); posEl.hidden = true; cur = null; });
   game.on('raceFinish', (t) => {
     const e = cur; if (!e || !B.career) return; const C = B.career;
@@ -397,7 +398,7 @@
   }
   function promptFrame(driving) {
     const c = car(); near = null;
-    if (driving && !E.job && !(B.pursuit && B.pursuit.active) && !(game.race && game.race.state !== 'done') && !(B.player && B.player.onFoot) && c.speed < 5) {
+    if (driving && !E.job && !(B.pursuit && B.pursuit.active) && !(game.race && game.race.state !== 'done') && !(B.golf && B.golf.inRound) && !(B.player && B.player.onFoot) && c.speed < 5) {
       for (const e of E.list) { if (!e.startable) continue; const d = Math.hypot(e.x - c.x, e.y - c.y); if (d < 11) { near = e; break; } }
     }
     if (near !== nearShown) {

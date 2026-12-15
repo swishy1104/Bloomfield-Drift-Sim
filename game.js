@@ -650,6 +650,7 @@
     }
   }
   function startRace(course) {
+    if (B.pursuit && B.pursuit.active) { toast('Lose the police first'); return; }      // a race would end the chase with no fine
     closePanel(); if (mode === 'title') enterDrive();
     const p0 = course.pts[0], p1 = course.pts[1], r = W.nearestRoad(p0[0], -p0[1], 60);
     let psi = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
@@ -864,6 +865,8 @@
   }
   function openDropMap(from) {
     if (!W || mode !== 'drive') return; if (race && race.state !== 'done') { toast('Quit the race first: Menu, then Quit race'); return; }
+    if (B.events && B.events.job) { toast('Finish or abandon the job first'); return; }      // a drop on the job's ring would pay the fare
+    if (B.pursuit && B.pursuit.active) { toast('Lose the police first'); return; }      // a drop would end the chase with no fine
     setDrop(true); ed.pts = []; ed.zoom = 3; ed.cx = (car.x + W.HALF) * W.mapScale; ed.cy = (-car.y + W.HALF) * W.mapScale; edClampView(); openPanel('pEditor', from);
     $('edHint').textContent = 'Tap any street to drop your car there. Drag to pan, pinch or scroll to zoom.'; requestAnimationFrame(edDraw);
   }

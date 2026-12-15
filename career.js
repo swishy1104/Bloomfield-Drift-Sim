@@ -19,7 +19,7 @@
    - GOLF: a finished round (BD.golf.inRound true -> false, newest entry of the golf.rounds store) pays by net score against par.
    - TOASTS: reward cards top right (title, + cash, + rep, a note), level-up cards; the HUD tracker under the cash shows the level.
    - ONBOARDING: four short cards on the first drive (career, event markers, a first goal with Show me, the police and their
-     Options switch), once (bd.career.onboard). A new player starts with $500.
+     Options switch), once (bd.career.onboard, set when the first card shows); Enter next, Escape skip, each moves on after 12 s. A new player starts with $500.
    - CAREER PAGE (main-menu Career, the HUD Career button, K): Next up (the first open event with no medal), Featured, level and rep bar, cash, stats, every career event by type with its
      medal / stars / best and Start or Show on map, the town map with the event markers, Free garage, and Reset career (two clicks).
    Store (bd.career): { v, rep, owned[], ups { car: { tyres, brakes, power, suspension } }, stats, paid { key: stars }, medals { event: 1..3 },
@@ -82,7 +82,7 @@
     #crLevel i{display:inline-block;vertical-align:middle;width:60px;height:5px;border-radius:2px;background:rgba(246,234,211,.2);margin-left:6px;overflow:hidden}
     #crLevel i s{display:block;height:100%;background:var(--gold);text-decoration:none}
     .touch #crLevel{left:0;bottom:auto;top:222px}
-    #hud.racing #crLevel{display:none}
+    #hud.racing #crLevel,#hud.golf #crLevel{display:none}
     @media (max-width:520px){#crLevel{left:124px}.touch #crLevel{left:0}}
     #pCareer{width:min(720px,100%)}
     #crHead{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:end}
@@ -342,15 +342,21 @@
     ['A first goal', 'Try a fare from the North Washington taxi stand, or beat Dust Harker in the Sand Hollar Drag. A second car starts at $3,500. The compass on the minimap points to your goal.'],
     ['The police', 'Speed past a patrol car or crash near one and they give chase. Break their line of sight to escape; get pulled over and you pay a fine. Switch them off in Options, Police.'],
   ];
-  let oi = -1;
+  let oi = -1, onbT = 0;
   function onbShow(i) {
-    oi = i; if (i >= STEPS.length) { onb.hidden = true; store.set('career.onboard', 1); return; }
+    oi = i; onbT = 12; if (i >= STEPS.length) { onb.hidden = true; store.set('career.onboard', 1); return; }
+    if (!i) store.set('career.onboard', 1);      // shown once, even if it is never clicked through
     oS.textContent = 'Getting started · ' + (i + 1) + ' of ' + STEPS.length; oT.textContent = STEPS[i][0]; oP.textContent = STEPS[i][1];
     oGo.hidden = i !== 2; oNext.textContent = i === STEPS.length - 1 ? 'Got it' : 'Next'; onb.hidden = false;
   }
   oNext.onclick = () => { oNext.blur(); onbShow(oi + 1); };
   oSkip.onclick = () => { oSkip.blur(); onbShow(STEPS.length); };
   oGo.onclick = () => { oGo.blur(); const e = B.events && (B.events.byId['tx-square'] || B.events.byId['sr-hollar']); if (e) B.events.showOnMap(e); onbShow(oi + 1); };
+  // keys and pads: Enter next, Escape skip; each card also moves on by itself after 12 s of driving (a wheel or pad has no mouse)
+  addEventListener('keydown', (e) => {
+    if (onb.hidden || game.panel || game.mode !== 'drive' || (e.code !== 'Enter' && e.code !== 'Escape')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); (e.code === 'Enter' ? oNext : oSkip).click();
+  }, true);
   game.on('drive', () => { if (!store.get('career.onboard', 0) && oi < 0) setTimeout(() => { if (game.mode === 'drive' && !store.get('career.onboard', 0) && oi < 0) onbShow(0); }, 1200); });
   /** The career's suggestion: the first open event (ladder order, then by level) with no medal yet. */
   function nextUp() {
@@ -360,9 +366,10 @@
   }
 
   let ready = false;
-  game.on('frame', (dt) => {
+  game.on('frame', (dt, driving) => {
     if (!ready && game.world) { ready = true; tb.disabled = false; hud(); }
     golfCheck();
+    if (!onb.hidden && driving && (onbT -= dt) <= 0) onbShow(oi + 1);
     for (let i = live.length - 1; i >= 0; i--) { const o = live[i]; o.t -= dt; if (o.t < 0.4 && !o.el.classList.contains('out')) o.el.classList.add('out'); if (o.t <= 0) { o.el.remove(); live.splice(i, 1); } }
   });
 

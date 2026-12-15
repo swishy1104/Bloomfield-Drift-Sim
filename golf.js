@@ -689,8 +689,8 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
     if (!R.on || !B.game || B.game.mode !== 'drive' || B.game.panel || B.game.photoMode || e.code === 'Escape') return;
     if (R.done) { if (e.code === 'KeyM') { e.preventDefault(); e.stopImmediatePropagation(); openCard(); } return; }
     const c = e.code, ph = R.phase, aiming = ph === 'address' || ph === 'power' || ph === 'acc', solo = !B.player; let take = false;
-    if (c === 'Space') { if (ph !== 'walk' || near() || watched()) { take = true; if (!e.repeat) click(); } }
-    else if (c === 'KeyL' && R.nOpp) { take = true; if (!e.repeat) toggleBoard(); }
+    if (c === 'Space') { if ((ph !== 'walk' && (!B.player || B.player.onFoot)) || near() || watched()) { take = true; if (!e.repeat) click(); } }      // in a vehicle Space stays the handbrake
+    else if (c === 'KeyL' && R.nOpp && (!B.player || B.player.onFoot || B.game.car.spec.id === 'cart')) { take = true; if (!e.repeat) toggleBoard(); }      // in your own car L stays the Crown Vic's light bar
     else if (c === 'KeyV' && R.nOpp) { take = true; if (!e.repeat) toggleWatch(); }
     else if (c === 'KeyM') { take = true; if (!e.repeat) openCard(); }
     else if (c === 'KeyP') { take = true; if (!e.repeat) togglePutt(); }

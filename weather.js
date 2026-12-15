@@ -207,7 +207,7 @@
       // random weather drifts to another every 6-10 minutes (free roam and races alike)
       if (S.random && (S.nextChange -= dt) <= 0) { setKind(pickRandom(), 40); S.nextChange = 360 + Math.random() * 240; }
       S.rain += clamp(S.rainT - S.rain, -dt / 8, dt / 8);
-      if (S.rain > 0.3) S.wet = Math.min(1, S.wet + dt / 25 * S.rain); else S.wet = Math.max(0, S.wet - dt / 150);
+      if (S.rain > 0.3 && S.rainT) S.wet = Math.min(1, S.wet + dt / 25 * S.rain); else S.wet = Math.max(0, S.wet - dt / 150);
       grip();
       const sv = B.sky ? B.sky.weather : null;
       if (W.gust) W.gust.value = 1 + S.rain * 0.9 + (sv ? sv.cover * 0.25 : 0);
@@ -290,7 +290,7 @@
     }
     const saved = store.get('weather', 'random');
     choose(saved in KINDS || saved === 'random' ? saved : 'random', 0);
-    segUI('segWeather', store.get('weather', 'random'), (v) => choose(v, 3));
+    segUI('segWeather', store.get('weather', 'random'), (v) => { choose(v, 3); S.wet = S.rainT; });      // the ground at once (the header's promise), the sky over 3 s
     const post = store.get('post', true);
     if (B.fx && B.fx.setEnabled) B.fx.setEnabled(post);
     segUI('segPost', post ? 1 : 0, (v) => { store.set('post', v === '1'); if (B.fx && B.fx.setEnabled) B.fx.setEnabled(v === '1'); });

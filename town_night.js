@@ -12,7 +12,8 @@
    Draw calls: 1 fittings (Lambert, vertex colours), 1 lit glass and lenses (Basic), pools in 512 m chunks (Basic additive,
    frustum-culled; hidden by day), 2 halo Points (hidden by day). No per-frame work: it switches by wrapping W.windowGlow
    (world.js calls it from W.setTime: 0..0.1 day, 1.25 dusk, 1.5 night) and W.setQuality.
-   Public: W.townNight = { streetLights, porchLights, shopWindows, pools, tris }. Solids: each new bracket is on a pole that is already solid. */
+   Public: W.townNight = { streetLights, porchLights, shopWindows, pools, tris }; the cobra-head positions are appended to W.lampHeads
+   (weather.js's wet-road reflections). Solids: each new bracket is on a pole that is already solid. */
 (function () {
   'use strict';
   const B = (window.BD = window.BD || {});
@@ -199,6 +200,7 @@
     const g0 = W.windowGlow; W.windowGlow = (v) => { if (g0) g0(v); level = v; apply(); };
     const q0 = W.setQuality; W.setQuality = (q) => { if (q0) q0(q); quality = q; apply(); };
     if (W.time) { level = { golden: 0.1, midday: 0, dusk: 1.25, night: 1.5 }[W.time] || 0; apply(); }
+    W.lampHeads = (W.lampHeads || []).concat(halo.street);      // weather.js reflects these heads in wet asphalt too (world.js appends its own)
     W.townNight = out;
   }
 })();

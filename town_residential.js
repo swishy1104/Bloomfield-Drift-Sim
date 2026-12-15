@@ -13,7 +13,8 @@
    in 256 m chunks shown only within 180 / 300 / 380 m of the camera (Low / Medium / High; checked twice a second from W.animated), casting
    shadows on Medium and High. Low draws a shrub in two and no pots of mums. Nothing here is solid: walks are flat,
    plants are knee-high and stand against walls the car already hits.
-   Public: W.residential = { walkM, frontWalks, shrubs, pumpkins, mums, tris, chunks }. */
+   Public: W.residential = { walkM, frontWalks, shrubs, pumpkins, mums, tris, chunks, covered(X, Z) (on a sidewalk, front walk or mulch bed:
+   grass.js keeps its tufts off them) }. */
 (function () {
   'use strict';
   const B = (window.BD = window.BD || {});
@@ -93,10 +94,11 @@
         }
       }
     }
-    const WLC = 8, wl = new Map(); for (let k = 0; k < walkLines.length; k += 4) { const key = Math.floor(walkLines[k + 1] / WLC) * 8192 + Math.floor(walkLines[k] / WLC); let a = wl.get(key); if (!a) wl.set(key, a = []); a.push(k); }
+    const WLC = 8, wl = new Map(), index = (k0) => { for (let k = k0; k < walkLines.length; k += 4) { const key = Math.floor(walkLines[k + 1] / WLC) * 8192 + Math.floor(walkLines[k] / WLC); let a = wl.get(key); if (!a) wl.set(key, a = []); a.push(k); } }; index(0);
     const onWalk = (X, Z) => { const i0 = Math.floor(X / WLC), j0 = Math.floor(Z / WLC); for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const a = wl.get(j * 8192 + i); if (a) for (const k of a) { const ax = walkLines[k], az = walkLines[k + 1], ex = walkLines[k + 2] - ax, ez = walkLines[k + 3] - az, t = Math.max(0, Math.min(1, ((X - ax) * ex + (Z - az) * ez) / (ex * ex + ez * ez || 1))); if (Math.hypot(X - ax - ex * t, Z - az - ez * t) < WW / 2) return true; } } return false; };
 
     // ---------- 2-4. front walks, foundation plantings, pumpkins ----------
+    const covers = [];   // front-walk and bed centre lines (per quad), added to walkLines after the doors so walks do not end on each other
     const MULCH = lin(0x3a2a1d), SHRUB = [0x2f4a26, 0x3a5a2a, 0x29402a, 0x4a5e2c, 0x5a3a2a].map(lin), PUMP = [0xd8641a, 0xe07a22, 0xc85a18, 0xe9e2c8].map(lin), STEM = lin(0x4a5a2a), POT = lin(0x6b3a26), MUMS = [0xd9701c, 0xe8a91e, 0x8e1f2c, 0xf0c24a].map(lin);
     for (const d of (W.lightSpots && W.lightSpots.doors) || []) {
       if (d.kind !== 'house' || heroFp.has(d.fp) || downtown(d.x, d.z)) continue;
@@ -115,6 +117,7 @@
           for (let k = 0; k < n; k++) {
             const o0 = out0 + (end - out0) * k / n, o1 = out0 + (end - out0) * (k + 1) / n, P = (o, s) => { const x = d.x + nx * o + ux * s, z = d.z + nz * o + uz * s; return [x, gy(x, z, 0.045), z]; };
             quad(c.walk, P(o0, -hw), P(o0, hw), P(o1, hw), P(o1, -hw), WALK.clone().multiplyScalar(k & 1 ? 0.96 : 1), true);
+            covers.push(d.x + nx * o0, d.z + nz * o0, d.x + nx * o1, d.z + nz * o1);
           }
           out.frontWalks++;
         }
@@ -127,7 +130,7 @@
           const P = (s, o) => { const x = d.x + ux * s + nx * o, z = d.z + uz * s + nz * o; return [x, gy(x, z, 0.03), z]; };
           if (mask(...[d.x + ux * (s0 + s1) / 2 + nx * 0.6, d.z + uz * (s0 + s1) / 2 + nz * 0.6]) === 5) continue;   // a drive or patio against the wall
           const n = Math.max(1, Math.ceil((s1 - s0) / 3));
-          for (let k = 0; k < n; k++) quad(c.walk, P(s0 + (s1 - s0) * k / n, 0.05), P(s0 + (s1 - s0) * (k + 1) / n, 0.05), P(s0 + (s1 - s0) * (k + 1) / n, depth), P(s0 + (s1 - s0) * k / n, depth), MULCH, true);
+          for (let k = 0; k < n; k++) { const sa = s0 + (s1 - s0) * k / n, sb = s0 + (s1 - s0) * (k + 1) / n; quad(c.walk, P(sa, 0.05), P(sb, 0.05), P(sb, depth), P(sa, depth), MULCH, true); covers.push(d.x + ux * sa + nx * 0.5, d.z + uz * sa + nz * 0.5, d.x + ux * sb + nx * 0.5, d.z + uz * sb + nz * 0.5); }
           const step = Q > 0 ? 1.05 : 2.1;
           for (let s = s0 + 0.5; s <= s1 - 0.45; s += step) {
             const p = P(s, 0.5), r = big * (0.85 + rnd() * 0.3); blob(cp(p[0], p[2]), col, p[0], p[1] - 0.05, p[2], r, r * 1.45, (s * 10 + d.x) | 0); out.shrubs++;
@@ -145,6 +148,8 @@
       }
     }
 
+    { const k0 = walkLines.length; for (const v of covers) walkLines.push(v); index(k0); }      // onWalk now answers for front walks and beds too (half-widths 0.5 / 0.45 < WW / 2)
+
     // ---------- meshes ----------
     const walkMat = new T.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), plantMat = new T.MeshLambertMaterial({ vertexColors: true });
     for (const c of chunks.values()) if (c.walk.idx.length) { const m = new T.Mesh(U.bufGeo(c.walk), walkMat); m.receiveShadow = true; m.name = 'residential-walks'; scene.add(m); out.tris += c.walk.idx.length / 3; out.chunks++; }
@@ -155,6 +160,7 @@
     if (plants.length) W.animated.push((t, dt, cam) => { if (t < tCheck) return; tCheck = t + 0.5; const cx = cam.position.x, cz = cam.position.z; for (const p of plants) p.m.visible = Math.hypot(Math.max(0, Math.abs(p.x - cx) - PC / 2), Math.max(0, Math.abs(p.z - cz) - PC / 2)) < far; });
     const q0 = W.setQuality; W.setQuality = (q) => { if (q0) q0(q); far = [180, 300, 380][q] || 300; };
     out.walkM = Math.round(out.walkM);
+    out.covered = onWalk;
     W.residential = out;
   }
 })();

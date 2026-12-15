@@ -12,6 +12,7 @@
      player and never in view inside 250 m (heading inwards near the map edge); despawned beyond 550 m, when stuck once out of
      view, or at a dead end / the map edge (U-turn by despawning: once unseen or after 8 s stopped there)
    - two circles per vehicle (r 0.95) in W.dynamic, kept clear of walls and obstacles with W.collide; hit() shoves the vehicle, stops it and flashes its hazards
+   - IDM also brakes for BD.ai's agents in the lane (police, roadblocks, street-race rivals); junctions do not wait for them
    Draws 3 body InstancedMeshes (sedan, pickup, SUV, 170-172 triangles each, cast shadows) + 1 lamp InstancedMesh (8 triangles
    per vehicle: head, tail, brake and flasher lamps) = 4 calls, under 2,600 triangles for 14 vehicles.
    Public: W.traffic = { cars (fixed pool: on, x, z, v, hx, hz, t ...), junctions, ms (last update, milliseconds) }.
@@ -237,6 +238,12 @@
       let acc = 1.5 * (1 - (c.v / v0) ** 4), gmin = c.PS[c.n - 1] - sF;
       for (let i = 0; i < MAXN; i++) {   // anything in our lane: other vehicles, the player
         const u = cars[i]; if (!u.on || u === c || Math.abs(u.x - c.x) > 70 || Math.abs(u.z - c.z) > 70) continue;
+        const g = inLane(c, sF, u.d0.x, u.d0.z, u.d1.x, u.d1.z, 2.1); if (g < 1e9) { acc = Math.min(acc, idm(c.v, v0, g, u.v * (u.hx * c.hx + u.hz * c.hz), 2.5)); gmin = Math.min(gmin, g); }
+      }
+      const ag = B.ai && B.ai.agents;      // ai.js's police and rivals: brake for them too
+      // ponytail: junction clear() still ignores agents (a car may pull out in front of a cruiser), add them there if that shows
+      if (ag) for (let i = 0; i < ag.length; i++) {
+        const u = ag[i]; if (!u.on || Math.abs(u.x - c.x) > 70 || Math.abs(u.z - c.z) > 70) continue;
         const g = inLane(c, sF, u.d0.x, u.d0.z, u.d1.x, u.d1.z, 2.1); if (g < 1e9) { acc = Math.min(acc, idm(c.v, v0, g, u.v * (u.hx * c.hx + u.hz * c.hz), 2.5)); gmin = Math.min(gmin, g); }
       }
       if (Math.abs(px - c.x) < 70 && Math.abs(pz - c.z) < 70) {

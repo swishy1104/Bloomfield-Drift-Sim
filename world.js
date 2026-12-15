@@ -680,8 +680,8 @@
       hemi.color.copy(lin(t.sky)); hemi.groundColor.copy(lin(t.gnd)); hemi.intensity = t.hi;
       scene.fog.color.copy(lin(t.fog)); scene.fog.density = t.fd;
       if (u.zen) { u.zen.value.fromArray(t.zen); u.hor.value.fromArray(t.hor); u.glow.value.fromArray(t.glow); u.cloud.value.fromArray(t.cloud); u.night.value = t.night || 0; }   // the fallback sky (sky.js replaces it)
-      if (t.night && !lampLight && W.streets) lampLight = lampLights();
-      if (lampLight) lampLight.visible = !!t.night;
+      if (t.win >= 1 && !lampLight && W.streets) lampLight = lampLights();      // dusk lights them too (as town_night.js does), pools and halos at half
+      if (lampLight) { lampLight.visible = t.win >= 1; for (const m of lampLight.children) m.material.opacity = t.night ? 1 : 0.5; }
       const rm = t.night ? roadNight() : W.kit.roadMat, was = rm === W.kit.roadMat ? nightRoad : W.kit.roadMat;
       if (was) scene.traverse((o) => { if (o.material === was) o.material = rm; });
       W.windowGlow(t.win); W.time = name in TIMES ? name : 'golden'; return t.exp;
@@ -703,13 +703,14 @@
         const r = O[k + 2]; if (r !== 0.16 && r !== 0.14) continue;   // streets.js's lamp posts: 0.16 the ornamental posts downtown (head 4.2 m up), 0.14 the cobra-heads (8.2 m, 2.85 m out toward the road)
         let x = O[k], z = O[k + 1], hy = 4.2, R = 8;
         if (r === 0.14) { const q = W.nearestRoad(x, z, 30); if (q) { const dx = q.x - x, dz = q.z - z, l = Math.hypot(dx, dz) || 1; x += dx / l * 2.85; z += dz / l * 2.85; } hy = 8.18; R = 13; }
-        hp.push(x, hAtNow(x, z) + hy, z); W.lampHeads = hp;      // weather.js reflects the heads in wet asphalt
+        hp.push(x, hAtNow(x, z) + hy, z);
         const v0 = b.pos.length / 3;
         for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
           const px = x + (2 * i / n - 1) * R, pz = z + (2 * j / n - 1) * R; b.pos.push(px, hAtNow(px, pz) + 0.2, pz); b.uv.push(i / n, j / n);
           if (i && j) { const a = v0 + j * (n + 1) + i; b.idx.push(a - n - 2, a - 1, a - n - 1, a - 1, a, a - n - 1); }
         }
       }
+      W.lampHeads = (W.lampHeads || []).concat(hp);      // weather.js reflects the heads in wet asphalt (town_night.js adds its cobra-heads first)
       const g = new T.Group(); g.name = 'night-lamps';
       if (!hp.length) return g;
       const soft = (inner) => canvasTex(64, 64, (c, w) => { const gr = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, '#fff'); gr.addColorStop(inner, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, w); });
@@ -721,7 +722,6 @@
     }
     W.setTime('golden'); W.sun = sun; W.hemi = hemi; W.sky = sky;
     scene.add(hemi, sun, sun.target);
-    if (B.initAtmosphere) B.initAtmosphere({ scene, W, sky, sun, hemi, TIMES });      // sky.js: physical sky, clouds, weather-matched light and fog
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.35; sun.shadow.camera.near = 10; sun.shadow.camera.far = 700;
     let nearR = 75, farK = [1, 1, 0.6, 0.38];
     W.setLeaves = (on) => { leaves.visible = on; };      // falling leaves around the camera (Options)
@@ -733,6 +733,7 @@
       sun.shadow.mapSize.set(sz, sz); sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.updateProjectionMatrix();
       nearR = [45, 75, 105][q]; farK = [[1, 0.45, 0.25, 0.12], [1, 0.8, 0.5, 0.3], [1, 1, 0.6, 0.38]][q];   // far-tree density by distance band (phones draw half the woods) lg.setDrawRange(0, [140, 320, 520][q]);
     };
+    if (B.initAtmosphere) B.initAtmosphere({ scene, W, sky, sun, hemi, TIMES });      // sky.js: physical sky, clouds, weather-matched light and fog (after W.setQuality: it wraps it)
     const LN = 520, lp = new Float32Array(LN * 3), lc = new Float32Array(LN * 3), lph = new Float32Array(LN);
     for (let k = 0; k < LN; k++) { lp[3 * k] = (rng() - 0.5) * 70; lp[3 * k + 1] = rng() * 22; lp[3 * k + 2] = (rng() - 0.5) * 70; const c = fallColor(rng); lc[3 * k] = c.r; lc[3 * k + 1] = c.g; lc[3 * k + 2] = c.b; lph[k] = rng() * 6.28; }
     const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.BufferAttribute(lp, 3)); lg.setAttribute('color', new T.BufferAttribute(lc, 3));
