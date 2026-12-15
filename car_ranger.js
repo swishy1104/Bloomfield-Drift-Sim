@@ -181,7 +181,7 @@
       const dens = (a, c, n) => { const o = []; for (let k = 0; k <= n; k++) o.push([lerp(a[0], c[0], k / n), lerp(a[1], c[1], k / n)]); return o; };
       for (const sd of [-1, 1]) line(dens([sd * 0.69, 0.78], [sd * 0.69, 1.085], 8)); line(dens([-0.69, 0.78], [0.69, 0.78], 20)); }
     // ---- rear bumper: body colour, mounted under the tailgate on two brackets; black step pad, plate in the recess ----
-    { const bx = TAIL + 0.065; paint.col = [1, 1, 1]; paint.add(rbox(0.13, 0.17, 1.60, 0.03), M4(bx, 0.53, 0)); trim.add(rbox(0.07, 0.012, 0.5, 0.004), M4(bx + 0.005, 0.617, 0));
+    { const bx = TAIL + 0.065; paint.col = [1, 1, 1]; paint.add(rbox(0.11, 0.155, 1.56, 0.028), M4(bx + 0.01, 0.535, 0)); trim.add(rbox(0.07, 0.012, 0.5, 0.004), M4(bx + 0.005, 0.617, 0));
       under.add(new T.BoxGeometry(0.012, 0.168, 0.325), M4(TAIL - 0.003, 0.52, 0));
       plate.add(new T.PlaneGeometry(0.305, 0.152).rotateY(-PI / 2), M4(TAIL - 0.011, 0.52, 0));
       lampN.col = [1, 0.95, 0.85]; lampN.add(new T.BoxGeometry(0.01, 0.008, 0.04), M4(TAIL + 0.0, 0.604, 0));

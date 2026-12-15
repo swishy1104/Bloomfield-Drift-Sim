@@ -3,8 +3,8 @@
 Two player cars now have models built to the standard of `car_e300.js`: the Ford Mustang GT coupe (spec id `mustang`)
 and the 1993-97 Ford Ranger Splash regular cab Flareside (spec id `ranger`).
 
-![Mustang next to the E300](shots/improve-cars-ford/mustang-day.jpg)
-![Ranger next to the E300](shots/improve-cars-ford/ranger-day.jpg)
+![Mustang next to the E300](shots/improve-cars-ford/mustang-front.jpg)
+![Mustang from the rear](shots/improve-cars-ford/mustang-rear.jpg)
 
 ## What changed
 
@@ -69,17 +69,12 @@ data:
 - **Cab and front clip.** These are one lofted skin. Dimensions are taken from the spec: 2.74 m wheelbase, 1.45 m track,
   R 0.33. The truck is about 4.70 m long and 1.62 m high. Features:
   - colour-keyed wrap-round front bumper with a black rub strip and valance
-  - grille with two body-colour bars over a black egg-crate
+  - grille with black slats over a black egg-crate, inside a body-colour surround
   - flush head lamps with reflector bowls, and wrap-round amber corner lamps that glow at night
   - raked windscreen, cowl panel with vent slots, one-piece door glass and the back glass
   - square cab back, high-mount stop lamp, black truck mirrors and handles, and a fender antenna
-- **Flareside bed.**
-  - Narrow box walls with rolled top rails and stake-pocket caps.
-  - Front wall, and a tailgate between corner posts. The posts carry the tail lamps (red lens, tail glow, brake core and
-    reverse lamp).
-  - Painted ribbed floor.
-  - Two step-side fenders lofted round the rear wheels. Their inner side is dark.
-  - Step pads with black treads, side reflectors, and a chrome step bumper with the plate.
+- **Flareside bed.** A full-width second skin, described in the second pass section below. It has moulded rear flares,
+  a step recess, corner tail lamps, a tailgate, an open box with a ribbed floor, and a body-colour bumper.
 - **Chassis.** A boxed ladder frame with the kick-up over the axle, and crossmembers. Underneath:
   - the solid rear axle with the differential and pinion, four-leaf springs, shackles and shocks
   - Twin I-Beam front axles with coil springs
@@ -128,8 +123,64 @@ Close-up checks found and fixed these problems:
 - inverted shading on the bed walls
 - the wheel-well return strip z-fighting with the liner
 
-![Mustang at night](shots/improve-cars-ford/mustang-night.jpg)
-![Ranger cockpit](shots/improve-cars-ford/ranger-cockpit.jpg)
+![Ranger from the rear](shots/improve-cars-ford/ranger-rear.jpg)
+![Ranger from the front](shots/improve-cars-ford/ranger-front.jpg)
+
+## Second pass: traced against reference photos
+
+After the first review, I compared each model with Wikipedia infobox photos at a matched camera angle. A small script
+puts the photo and the render side by side in one image. I iterated until the silhouettes and features lined up. The
+photos were used only as reference: they are not in the repository.
+
+The references were a 2019 Mustang GT facelift (front and rear three-quarter views) and a 1995 Ranger Splash (front
+three-quarter view, from `Ford_Ranger_Splash_3.0L_1995`). Wikimedia rate-limits this session's network, so I made
+single requests with long pauses. Two files were refused and I did not retry them. No side-profile photo of the Mustang
+could be fetched, so its side view is judged from the three-quarter photos and the published dimensions.
+
+**Mustang, changed after comparing with the photos:**
+- **Cabin position.** The greenhouse moved 0.18 m rearward for the long dash-to-axle look. The windscreen base is now
+  0.75 m behind the front axle and the roof peak 1.93 m behind it.
+- **Shoulders.** The greenhouse is narrower (glass base at 0.75 m half-width, roof rail 0.55 m), which gives the wide
+  shoulders and haunches.
+- **Hood.** Each fender now crests above a recessed hood edge, with the power dome in the middle. The two heat extractors
+  are raised (body-colour bezel, black louvres) and sit near the front, over the headlamps.
+- **Nose.** It tapers more in plan, and the face leans back from the upper grille edge (the shark nose).
+- **Grille.** The trapezoid is now wider at the bottom. Its upper corners tuck under the headlamps' pointed inner ends.
+- **Front corners.** The slim headlamps have bright projector housings. LED fog/DRL slots sit in the bumper corners, and
+  a wide black lower intake and splitter run underneath.
+- **Sides.**
+  - The lower door is concave, with a character line rising from the front wheel towards the haunch.
+  - The haunch over the rear wheel is wider.
+  - Black side skirts were added, and the quarter window is small behind a thick C-pillar.
+- **Tail.**
+  - It is concave under an overhanging deck lip.
+  - A full-width gloss-black panel runs between the lamps, and each lamp has three slanted vertical bars.
+  - The plate is now on the bumper.
+  - The quad tips sit two per side inside the black diffuser.
+
+**Ranger, changed after comparing with the photo:**
+- **Bed: I followed the photo instead of the review note.** The 1993-97 Splash Flareside bed is not a narrow box with
+  bolt-on fenders, which is what pass 1 built and what the review asked for. In the photo it is a full-width composite
+  bed. Its sides continue the cab's body line and crease, the rear-wheel flares are moulded into the bed sides, and
+  there is a step recess ahead of each rear wheel. The bed is now a second lofted skin (a second `loft()` call with its
+  own probe), which gives:
+  - the moulded flares and the step recess with a black tread
+  - flare lips and dark inner wheelhouses
+  - tail lamps cut into the rear corners (lens, tail glow, brake core and reverse lamp)
+  - a tailgate with shut lines and a handle
+  - an open box with inner walls and a ribbed floor
+- **Rear bumper.** It is body colour (Splash) and mounted directly under the tailgate on brackets, with the plate in its
+  recess.
+- **Front.** Black grille slats inside a body-colour surround (Splash monochrome), and a lower hood line towards the nose.
+
+The tests were rerun after this pass:
+
+| Check | Result |
+| --- | --- |
+| The five checks | all OK |
+| Stress test | 700 steps, **0 errors** |
+| Mustang build | 116,248 triangles, 30 meshes |
+| Ranger build | 102,260 triangles, 30 meshes |
 
 ## Decisions made without asking
 
@@ -138,10 +189,10 @@ Close-up checks found and fixed these problems:
   grille, and a chrome rear step bumper.
 - **Where the kit lives.** The kit is in `car_mustang.js`, because the task allows two new files and two script tags.
   `car_ranger.js` needs it. If `car_mustang.js` is missing, the Ranger quietly falls back to the old builder.
-- **Reference material.** Wikimedia rate-limited this session's downloads (HTTP 429), so I could not trace proportions from
-  photos. The shapes come from published dimensions and from my knowledge of the vehicles. Nothing was downloaded or
-  shipped.
-- **Tail lamp placement.** The Flareside's tail lamps sit on the rear corner posts of the box, beside a narrower tailgate.
+- **Reference material.** For the first pass, Wikimedia rate-limited every request (HTTP 429), so the shapes came from
+  published dimensions alone. In the second pass, slow single requests got three photos through (see the second pass
+  section). Photos are reference only and are not shipped.
+- **Ranger bed.** The bed follows the 1995 Splash photo: full width, with moulded flares and a step recess, and the tail lamps in the rear corners. It is not a narrow box with bolt-on fenders.
 
 ## Known limits
 
