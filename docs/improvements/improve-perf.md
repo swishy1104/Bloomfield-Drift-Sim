@@ -59,14 +59,24 @@ Before = `main` 0.43.0; after = this branch. Several harness browsers ran at onc
 | Street race + police (grid) | 1 | 538 | 1.90M | 1334 |
 | **Race under way, LOD off** | 1 | **539** | **1.76M** | 1618 |
 | **Race under way, LOD on** | 1 | **475** | **1.55M** | 1480 |
+| Courthouse square | 2 | 468 | 2.16M | 1061* |
+| Residential, night | 2 | 363 | 1.90M | 1016* |
+| US-231 | 2 | 441 | 1.99M | 1275* |
+| Golf course | 2 | 490 | 1.34M | 1467* |
+| Street race + police (grid) | 2 | 541 | 1.96M | 1302* |
+| **Race under way, LOD off** | 2 | **541** | **1.82M** | 1553* |
+| **Race under way, LOD on** | 2 | **477** | **1.61M** | 1523* |
+
+\* The High "after" run ran alone; every other run shared the CPU with three or four browsers. Its ms are lower for that reason alone, so do not compare them with the "before" ms.
 
 The A/B rows come from the same run, at the same moment and view, with only `BD.perf.enabled` flipped.
 - 🟢 **Low:** −124 draw calls (−19 %), −351k triangles (−23 %)
 - 🟢 **Medium:** −64 draw calls (−12 %), −215k triangles (−12 %), frame time −9 %
+- 🟢 **High:** −64 draw calls (−12 %), −216k triangles (−12 %)
 
 On the race grid and at the fixed free-roam spots, the cars in view are within the LOD distance or are traffic and parked cars, which already use cheap models. Those rows are unchanged within run-to-run noise from traffic and weather.
 
-High after-table: the first "after" run at High hit the harness's 600 s limit while four other browsers were running. A second solo run was started; if it finished in time its numbers are in the commit that follows this report. The High picture check below was done separately.
+The first "after" run at High hit the harness's 600 s limit while four other browsers were running. The High rows above come from a second run with nothing else running.
 
 ### High picture check
 `shots/improve-perf/high-lod-on.jpg` and `high-lod-off.jpg` show the same frame at High with four player-car models parked 48–66 m down South Washington Street, LOD on and off. At that distance the stand-ins read as the same cars in the same colours. They are a little darker and boxier on close inspection. `high-race-before.jpg` is the race grid before the change: the rivals there are within 45 m, so it looks the same after. `medium-race-after.jpg` is the race under way at Medium after the change.
