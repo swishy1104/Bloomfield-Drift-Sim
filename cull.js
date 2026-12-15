@@ -66,18 +66,53 @@
     return byCell.size;
   }
 
+  // splitMesh(src, cell): a big merged Mesh (one geometry spanning the town: far terrain, roads, buildings) is copied into one child
+  // Mesh per grid cell (each triangle goes to the cell of its first vertex), each with its own bounding sphere. Same approach as
+  // the instanced sets: the source is kept on layer 31 and a change to its positions rebuilds the cells.
+  // ponytail: the cells copy the vertex data (about the source's size again in memory); an index-only split sharing the
+  // source's vertex buffer would need a shared-attribute geometry per cell (r128 supports it), at the cost of drawing unused vertices.
+  function splitMesh(src, cell) {
+    if (!src || !src.isMesh || src.isInstancedMesh || !src.parent) return 0;
+    const geo = src.geometry, P = geo.attributes.position, idx = geo.index, nt = (idx ? idx.count : P.count) / 3;
+    if (geo.groups.length > 1 || Array.isArray(src.material) || nt < 4000) return 0;
+    const names = Object.keys(geo.attributes), byCell = new Map(), pa = P.array;
+    for (let t = 0; t < nt; t++) {
+      const v = idx ? idx.array[t * 3] : t * 3, k = Math.floor(pa[v * 3] / cell) + ',' + Math.floor(pa[v * 3 + 2] / cell);
+      let l = byCell.get(k); if (!l) byCell.set(k, (l = [])); l.push(t);
+    }
+    if (byCell.size < 2) return 0;
+    for (const list of byCell.values()) {
+      const g = new T.BufferGeometry(), n = list.length * 3;
+      for (const nm of names) {
+        const a = geo.attributes[nm], sz = a.itemSize, src2 = a.array, arr = new src2.constructor(n * sz);
+        for (let q = 0; q < list.length; q++) for (let c = 0; c < 3; c++) { const v = idx ? idx.array[list[q] * 3 + c] : list[q] * 3 + c, o = (q * 3 + c) * sz; for (let e = 0; e < sz; e++) arr[o + e] = src2[v * sz + e]; }
+        g.setAttribute(nm, new T.BufferAttribute(arr, sz, a.normalized));
+      }
+      g.computeBoundingSphere();
+      const m = new T.Mesh(g, src.material);
+      m.castShadow = src.castShadow; m.receiveShadow = src.receiveShadow; m.renderOrder = src.renderOrder;
+      m.customDepthMaterial = src.customDepthMaterial; m.customDistanceMaterial = src.customDistanceMaterial; m.onBeforeRender = src.onBeforeRender;
+      m.name = (src.name || 'merged') + ':cell'; m.frustumCulled = true; m.matrixAutoUpdate = false;
+      src.add(m);
+      const bs = g.boundingSphere; cells.push({ m, x: bs.center.x, z: bs.center.z, r: bs.radius, far: null, hid: false, own: true });
+    }
+    src.layers.set(LAYER); sets.push(src);
+    return byCell.size;
+  }
+
   // A set is chunked once its instances have not changed for two scans 5 s apart (hero files fold trees and the like while the world
   // settles; traffic and markers change every frame and are never taken). A chunked set whose matrices or count change later
   // (instanceMatrix.version) is rebuilt at the next scan, so a rare update (a folded tree, a moved marker) still shows.
   let scanT = 6;
   const seen = new Map();      // mesh -> 'count/version' at the last scan
   function rebuild(src) {
-    for (let i = cells.length - 1; i >= 0; i--) if (cells[i].m.parent === src) { const m = cells[i].m; src.remove(m); cells.splice(i, 1); }
+    for (let i = cells.length - 1; i >= 0; i--) if (cells[i].m.parent === src) { const m = cells[i].m; src.remove(m); if (cells[i].own) m.geometry.dispose(); cells.splice(i, 1); }
     const k = sets.indexOf(src); if (k >= 0) sets.splice(k, 1);
     src.userData.culled = false; src.layers.set(0);
   }
   function scan(game) {
     for (const o of game.scene.children) {
+      if (o.isMesh && !o.isInstancedMesh && o.frustumCulled && o.geometry && o.geometry.attributes.position) { bigMesh(o); continue; }
       if (!o.isInstancedMesh || SKIP.test(o.name || '')) continue;
       const mat = o.material; if (!mat || Array.isArray(mat) || mat.transparent || mat.blending !== T.NormalBlending) continue;
       const key = o.count + '/' + o.instanceMatrix.version + '/' + (o.instanceColor ? o.instanceColor.version : 0);
@@ -89,6 +124,18 @@
       try { chunkInstanced(o, small ? CELL_SMALL : CELL, small ? FAR : null); } catch (e) { console.error('cull', o.name, e); }
       o.userData.cullKey = key; o.userData.culled = true;
     }
+  }
+
+  const SPLIT_R = 600, SPLIT_CELL = 400, NOSPLIT = /^(rt:outer|rt:terrain|golf:ground|golf:patch|sky)/;     // already chunked, or rewritten in place often
+  function bigMesh(o) {
+    const mat = o.material; if (!mat || Array.isArray(mat) || mat.transparent || NOSPLIT.test(o.name || '')) return;
+    const P = o.geometry.attributes.position, key = 'm' + P.version + '/' + P.count + '/' + (o.geometry.index ? o.geometry.index.version : 0);
+    if (o.userData.culled) { if (o.userData.cullKey !== key) rebuild(o); else return; }
+    const geo = o.geometry; if (!geo.boundingSphere) geo.computeBoundingSphere();
+    if (geo.boundingSphere.radius < SPLIT_R) { o.userData.culled = true; o.userData.cullKey = key; return; }
+    const prev = seen.get(o); seen.set(o, key); if (prev !== key) return;
+    try { splitMesh(o, SPLIT_CELL); } catch (e) { console.error('cull split', o.name, e); }
+    o.userData.cullKey = key; o.userData.culled = true;
   }
 
   function tick(dt) {
@@ -107,6 +154,6 @@
     hiddenN = h;
   }
 
-  B.cull = { get enabled() { return enabled; }, set enabled(v) { enabled = !!v; }, chunkInstanced, get sets() { return sets.length; }, info() { return { sets: sets.length, cells: cells.length, hidden: hiddenN, names: sets.map((s) => s.name) }; } };
+  B.cull = { get enabled() { return enabled; }, set enabled(v) { enabled = !!v; }, chunkInstanced, splitMesh, get sets() { return sets.length; }, info() { return { sets: sets.length, cells: cells.length, hidden: hiddenN, names: sets.map((s) => s.name) }; } };
   (function hook(n) { if (B.game && B.game.on) B.game.on('frame', tick); else if (n < 600) setTimeout(() => hook(n + 1), 50); })(0);
 })();
