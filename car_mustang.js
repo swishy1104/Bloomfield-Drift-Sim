@@ -437,24 +437,24 @@
   const kx = (pts) => mono(pts);
   // key curves along x
   const yF = kx([[XF, 0.17], [0.2, 0.15], [-0.5, 0.14], [-2.4, 0.14], [-2.9, 0.17], [XB, 0.215]]);
-  const zS = kx([[XF, 0.83], [0.1, 0.86], [-0.45, 0.875], [-2.3, 0.88], [-2.72, 0.895], [XB, 0.86]]);
+  const zS = kx([[XF, 0.83], [0.1, 0.86], [-0.45, 0.87], [-2.3, 0.875], [-2.72, 0.895], [XB, 0.86]]);
   const yS = kx([[XF, 0.24], [0, 0.235], [-0.5, 0.225], [-2.3, 0.225], [-2.75, 0.245], [XB, 0.27]]);
-  const zM = kx([[XF, 0.88], [0.15, 0.915], [0, 0.925], [-0.45, 0.915], [-1.5, 0.912], [-2.2, 0.93], [-2.72, 0.955], [-3.0, 0.946], [XB, 0.918]]);
+  const zM = kx([[XF, 0.88], [0.15, 0.915], [0, 0.925], [-0.45, 0.905], [-1.2, 0.895], [-1.9, 0.9], [-2.35, 0.935], [-2.72, 0.958], [-3.0, 0.95], [XB, 0.918]]);
   const yM = kx([[XF, 0.43], [-1.5, 0.41], [XB, 0.44]]);
-  const yL = kx([[XF, 0.66], [0.1, 0.685], [-0.4, 0.69], [-1.4, 0.655], [-2.3, 0.625], [-2.72, 0.64], [XB, 0.68]]);
-  const cL = kx([[0.1, 0], [-0.4, 1], [-2.2, 1], [-2.5, 0.15], [-2.9, 0]]);
+  const yL = kx([[XF, 0.66], [0.1, 0.675], [-0.45, 0.645], [-1.2, 0.665], [-1.9, 0.71], [-2.3, 0.75], [-2.6, 0.79], [XB, 0.80]]);
+  const cL = kx([[0.1, 0], [-0.4, 1], [-2.3, 1], [-2.6, 0.4], [-3.0, 0.2], [XB, 0.2]]);
   const yJ = kx([[XF, 0.855], [0.2, 0.882], [0, 0.897], [-0.5, 0.93], [-1.0, 0.952], [-1.5, 0.962], [-2.2, 0.972], [-2.7, 0.99], [-3.0, 0.995], [XB, 0.985]]);
-  const zJ = kx([[XF, 0.865], [0.2, 0.895], [0, 0.905], [-0.35, 0.895], [-0.9, 0.878], [-1.6, 0.878], [-2.2, 0.895], [-2.75, 0.925], [-3.0, 0.925], [XB, 0.905]]);
-  const zG = kx([[XF, 0.78], [0, 0.80], [-0.5, 0.80], [-1.0, 0.80], [-1.6, 0.79], [-2.4, 0.79], [-2.8, 0.80], [XB, 0.79]]);
-  const yG = kx([[XF, 0.868], [0.2, 0.897], [0, 0.912], [-0.5, 0.945], [-1.0, 0.982], [-1.5, 0.995], [-2.4, 1.008], [-2.8, 1.018], [XB, 1.015]]);
-  const zR = kx([[XF, 0.52], [0, 0.54], [-0.35, 0.58], [-0.68, 0.71], [-0.8, 0.69], [-1.1, 0.655], [-1.45, 0.6], [-1.8, 0.585], [-2.1, 0.585], [-2.6, 0.615], [-3.0, 0.65], [XB, 0.665]]);
-  const yR = kx([[XF, 0.876], [0.2, 0.905], [0, 0.92], [-0.35, 0.955], [-0.68, 0.99], [-0.8, 1.05], [-1.1, 1.19], [-1.45, 1.33], [-1.7, 1.343], [-1.9, 1.335], [-2.1, 1.30], [-2.5, 1.19], [-2.9, 1.09], [-3.12, 1.05], [XB, 1.035]]);
-  const yT = kx([[XF, 0.89], [0.2, 0.928], [0, 0.945], [-0.35, 0.97], [-0.56, 0.985], [-0.66, 1.03], [-0.95, 1.17], [-1.25, 1.315], [-1.40, 1.355], [-1.6, 1.376], [-1.75, 1.381], [-1.9, 1.376], [-2.05, 1.355], [-2.5, 1.24], [-2.9, 1.135], [-3.15, 1.07], [XB, 1.05]]);
-  const dome = kx([[XF, 0.0], [0.36, 0.009], [0.22, 0.019], [0.05, 0.024], [-0.2, 0.022], [-0.5, 0.012], [-0.66, 0]]);      // hood power dome height
-  const zQ = kx([[XF, 0.24], [-0.4, 0.26], [-0.75, 0.3], [XB, 0.3]]);
+  const zJ = kx([[XF, 0.865], [0.2, 0.895], [0, 0.905], [-0.35, 0.895], [-0.9, 0.878], [-1.6, 0.878], [-2.2, 0.9], [-2.75, 0.935], [-3.0, 0.932], [XB, 0.905]]);
+  const zG = kx([[XF, 0.73], [0, 0.75], [-0.5, 0.755], [-0.8, 0.765], [-1.0, 0.765], [-1.6, 0.755], [-2.3, 0.75], [-2.8, 0.77], [XB, 0.78]]);
+  const yG = kx([[XF, 0.843], [0.2, 0.87], [0, 0.885], [-0.5, 0.918], [-0.72, 0.95], [-1.0, 0.982], [-1.5, 0.995], [-2.4, 1.008], [-2.8, 1.018], [XB, 1.015]]);
+  const zR = kx([[XF, 0.52], [0, 0.54], [-0.41, 0.57], [-0.86, 0.665], [-0.98, 0.65], [-1.28, 0.615], [-1.63, 0.565], [-1.98, 0.55], [-2.26, 0.55], [-2.66, 0.585], [-3, 0.63], [XB, 0.655]]);
+  const yR = kx([[XF, 0.876], [0.2, 0.905], [0, 0.92], [-0.41, 0.955], [-0.86, 0.99], [-0.98, 1.05], [-1.28, 1.19], [-1.63, 1.33], [-1.88, 1.343], [-2.08, 1.335], [-2.26, 1.30], [-2.58, 1.19], [-2.9, 1.09], [-3.12, 1.05], [XB, 1.035]]);
+  const yT = kx([[XF, 0.89], [0.2, 0.928], [0, 0.945], [-0.41, 0.97], [-0.74, 0.985], [-0.84, 1.03], [-1.13, 1.17], [-1.43, 1.315], [-1.58, 1.355], [-1.78, 1.376], [-1.93, 1.381], [-2.08, 1.376], [-2.22, 1.355], [-2.58, 1.24], [-2.9, 1.135], [-3.15, 1.07], [XB, 1.05]]);
+  const dome = kx([[XF, 0.0], [0.36, 0.009], [0.22, 0.019], [0.05, 0.024], [-0.2, 0.022], [-0.68, 0.012], [-0.84, 0]]);      // hood power dome height
+  const zQ = kx([[XF, 0.24], [-0.52, 0.26], [-0.93, 0.3], [XB, 0.3]]);
   function keys(x) {
     const F = yF(x), s = zS(x), sy = yS(x), m = zM(x), my = yM(x), ly = yL(x), j = zJ(x), jy = yJ(x), t = yT(x), r = zR(x), ry = Math.min(yR(x), t - 0.004);
-    const lz = lerp(m, j, (ly - my) / Math.max(jy - my, 0.05)) + 0.011 * cL(x) + 0.004, dm = dome(x);
+    const lz = lerp(m, j, (ly - my) / Math.max(jy - my, 0.05)) + 0.018 * cL(x) + 0.004, dm = dome(x);
     const qy = lerp(ry, t, 0.86) - dm, gz = zG(x), gy = Math.min(yG(x), ry - 0.004);
     return [[0, F, 0, 1, 0], [s - 0.07, F + 0.012], [s, sy, 0], [m, my], [lz, ly, 1], [j, jy, 1], [gz, gy, 1], [r, ry, 0], [zQ(x), qy, clamp(dm / 0.014, 0, 1)], [0, t, 0, -1, 0]];
   }
@@ -464,29 +464,30 @@
     for (let x = XF; x > XB + 0.005; x -= h(x)) S.push(x); S.push(XB); return S;
   }
   // caps: keys F0 F1 S M L J G R Q T
-  const CAPF = { n: 22, D: [0.22, 0.27, 0.345, 0.405, 0.455, 0.475, 0.44, 0.40, 0.38, 0.375], P: [2.2, 2.2, 2.4, 2.5, 2.5, 2.5, 2.5, 2.6, 2.7, 2.7],
+  const CAPF = { n: 22, D: [0.2, 0.25, 0.32, 0.385, 0.45, 0.475, 0.44, 0.40, 0.38, 0.375], P: [2.0, 2.0, 2.1, 2.15, 2.2, 2.2, 2.25, 2.3, 2.4, 2.4],
     DY: [0.02, 0.02, 0.0, 0.0, -0.012, -0.075, -0.062, -0.056, -0.054, -0.054], CY: [0, 0, 0, 0, 0, -0.004, -0.012, -0.014, -0.014, -0.014] };
-  const CAPR = { n: 22, D: [0.30, 0.36, 0.44, 0.535, 0.575, 0.56, 0.52, 0.495, 0.485, 0.48], P: [2.6, 2.6, 2.8, 3.0, 3.0, 2.9, 2.6, 2.5, 2.5, 2.5],
-    DY: [0.09, 0.07, 0.05, 0.01, 0.0, 0.004, -0.004, -0.008, -0.008, -0.008], CY: [0, 0, 0, 0, 0, 0.0, 0.008, 0.01, 0.01, 0.01] };
+  const CAPR = { n: 22, D: [0.42, 0.47, 0.53, 0.565, 0.548, 0.588, 0.55, 0.50, 0.486, 0.48], P: [2.8, 2.8, 3.0, 3.2, 3.2, 3.1, 2.8, 2.6, 2.5, 2.5],
+    DY: [0.10, 0.08, 0.05, 0.01, 0.0, 0.004, -0.004, -0.008, -0.008, -0.008], CY: [0, 0, 0, 0, 0, 0.0, 0.008, 0.01, 0.01, 0.01] };
 
   // ---- outlines ----
   const arch = (cx, r, ext) => { const p = []; for (let k = 0; k <= 24; k++) { const a = PI * (-0.08 + 1.16 * k / 24); p.push([cx + Math.cos(a) * r * (a > PI / 2 ? 1 : ext), R0 + Math.sin(a) * r]); } p.push([cx - r, -0.3], [cx + r * ext, -0.3]); return p.reverse(); };
   const OL = {
     archF: arch(0, 0.405, 1.04), archR: arch(-2.72, 0.415, 1.0),
     // side windows (door glass and the fixed quarter, one opening; a black bar splits them)
-    dlo: rounded([[-0.78, 1.004], [-1.40, 1.30], [-1.80, 1.322], [-2.10, 1.27], [-2.58, 1.06], [-2.54, 1.028]], [0.03, 0.12, 0.10, 0.06, 0.02, 0.02], 5),
+    dlo: rounded([[-0.96, 1.004], [-1.58, 1.30], [-1.98, 1.322], [-2.26, 1.27], [-2.644, 1.06], [-2.612, 1.028]], [0.03, 0.12, 0.10, 0.06, 0.02, 0.02], 5),
     // front view (z, y)
-    head: rounded([[0.46, 0.79], [0.74, 0.812], [0.86, 0.795], [0.885, 0.76], [0.80, 0.722], [0.57, 0.69], [0.47, 0.705]], [0.02, 0.05, 0.03, 0.02, 0.04, 0.03, 0.02], 3),
-    grille: rounded([[0, 0.745], [0.47, 0.745], [0.515, 0.72], [0.43, 0.43], [0.38, 0.395], [0, 0.385], [-0.38, 0.395], [-0.43, 0.43], [-0.515, 0.72], [-0.47, 0.745]], [0.01, 0.02, 0.03, 0.04, 0.03, 0.01, 0.03, 0.04, 0.03, 0.02], 4),
-    side: rounded([[0.56, 0.55], [0.70, 0.60], [0.78, 0.55], [0.76, 0.34], [0.60, 0.32], [0.52, 0.40]], [0.02, 0.03, 0.04, 0.03, 0.03, 0.02], 3),
-    lowerC: rounded([[0, 0.338], [0.44, 0.333], [0.53, 0.31], [0.52, 0.27], [0.40, 0.258], [0, 0.262], [-0.40, 0.258], [-0.52, 0.27], [-0.53, 0.31], [-0.44, 0.333]], 0.02, 3),
+    head: rounded([[0.42, 0.775], [0.74, 0.812], [0.86, 0.80], [0.89, 0.765], [0.78, 0.738], [0.56, 0.712], [0.455, 0.69]], [0.015, 0.05, 0.03, 0.02, 0.04, 0.03, 0.012], 3),
+    grille: rounded([[0, 0.748], [0.40, 0.748], [0.50, 0.665], [0.565, 0.47], [0.53, 0.41], [0, 0.395], [-0.53, 0.41], [-0.565, 0.47], [-0.50, 0.665], [-0.40, 0.748]], [0.01, 0.03, 0.04, 0.06, 0.04, 0.01, 0.04, 0.06, 0.04, 0.03], 4),
+    side: rounded([[0.615, 0.535], [0.80, 0.565], [0.835, 0.53], [0.64, 0.50]], [0.015, 0.02, 0.02, 0.015], 3),
+    lowerC: rounded([[0, 0.345], [0.52, 0.345], [0.70, 0.37], [0.76, 0.32], [0.62, 0.26], [0, 0.255], [-0.62, 0.26], [-0.76, 0.32], [-0.70, 0.37], [-0.52, 0.345]], 0.025, 3),
     // rear view (z, y)
-    tail: rounded([[0.36, 0.945], [0.80, 0.942], [0.865, 0.90], [0.855, 0.775], [0.72, 0.755], [0.38, 0.765]], [0.02, 0.05, 0.04, 0.04, 0.02, 0.02], 4),
+    tail: rounded([[0.40, 0.94], [0.80, 0.94], [0.87, 0.90], [0.86, 0.785], [0.72, 0.77], [0.42, 0.78]], [0.02, 0.05, 0.04, 0.04, 0.02, 0.02], 4),
+    tailPanel: rounded([[0, 0.935], [0.84, 0.935], [0.84, 0.79], [0, 0.785]], 0.01, 2),
     tailS: [[-3.36, 0.95], [-3.62, 0.94], [-3.70, 0.79], [-3.48, 0.80]],
     plateR: [[-0.155, 0.53], [0.155, 0.53], [0.155, 0.68], [-0.155, 0.68]],
     diff: rounded([[0, 0.325], [0.62, 0.32], [0.80, 0.30], [0.82, 0.15], [0, 0.15], [-0.82, 0.15], [-0.80, 0.30], [-0.62, 0.32]], 0.03, 3),
     // plan view (x, z): hood heat extractors
-    vent: rounded([[0.26, 0.29], [0.30, 0.42], [0.10, 0.445], [-0.06, 0.43], [-0.08, 0.32], [0.10, 0.295]], 0.03, 3),
+    vent: rounded([[0.60, 0.39], [0.58, 0.56], [0.40, 0.585], [0.28, 0.56], [0.30, 0.40], [0.45, 0.375]], 0.035, 3),
   };
 
   function regions(sf) {
@@ -494,31 +495,32 @@
     // wheel openings (the floor stays under the cabin)
     for (const a of [OL.archF, OL.archR]) { const g = sd2(a); reg(null, 9, [-3.3, 0.5, -0.1, 0.85, 0.5, 1.2], fld((x, y) => g(x, y)), fld((x, y, z) => 0.6 - z, false)); }
     // side windows: black surround, then glass; black bar between door glass and quarter glass
-    const dl = sd2(OL.dlo), dlo = fld((x, y) => dl(x, y)), dlo2 = fld((x, y) => dl(x, y) + 0.014), zs = fld((x, y, z) => 0.5 - z, false), bx = [-2.65, -0.7, 0.98, 1.34, 0.5, 0.85];
+    const dl = sd2(OL.dlo), dlo = fld((x, y) => dl(x, y)), dlo2 = fld((x, y) => dl(x, y) + 0.014), zs = fld((x, y, z) => 0.5 - z, false), bx = [-2.75, -0.85, 0.98, 1.34, 0.5, 0.85];
     reg('gloss', 5, bx, dlo, zs); reg('glass', 6, bx, dlo2, zs);
-    const bF = fld(sdLine(-2.18, 1.03, -2.12, 1.27)), bR = fld(sdLine(-2.152, 1.27, -2.212, 1.03)); reg('gloss', 7, bx, dlo2, zs, [bF, -1], [bR, -1]);
+    const bF = fld(sdLine(-2.33, 1.03, -2.27, 1.25)), bR = fld(sdLine(-2.302, 1.25, -2.362, 1.03)); reg('gloss', 7, bx, dlo2, zs, [bF, -1], [bR, -1]);
     // windscreen (frit border) and cowl
-    const xb = (z) => -0.57 - 0.11 * (z / 0.7) * (z / 0.7), xtp = (z) => -1.33 - 0.10 * (z / 0.6) * (z / 0.6), up = fld((x, y) => 0.96 - y, false);
+    const xb = (z) => -0.75 - 0.11 * (z / 0.7) * (z / 0.7), xtp = (z) => -1.51 - 0.10 * (z / 0.6) * (z / 0.6), up = fld((x, y) => 0.96 - y, false);
     const wB = fld((x, y, z) => x - xb(z)), wT = fld((x, y, z) => xtp(z) - x), wS = fld((x, y, z) => z - zR(x) + 0.02);
-    const wB2 = fld((x, y, z) => x - xb(z) + 0.03), wT2 = fld((x, y, z) => xtp(z) - x + 0.06), wS2 = fld((x, y, z) => z - zR(x) + 0.05), wbx = [-1.5, -0.5, 0.96, 1.4, 0, 0.75];
+    const wB2 = fld((x, y, z) => x - xb(z) + 0.03), wT2 = fld((x, y, z) => xtp(z) - x + 0.06), wS2 = fld((x, y, z) => z - zR(x) + 0.05), wbx = [-1.7, -0.68, 0.96, 1.4, 0, 0.75];
     reg('gloss', 4, wbx, wB, wT, wS, up); reg('glass', 5, wbx, wB2, wT2, wS2, up);
-    const cw = fld((x, y, z) => x - (xb(z) + 0.075)); reg('trim', 4, [-0.75, -0.45, 0.94, 1.06, 0, 0.74], cw, [wB, -1], fld((x, y, z) => z - zR(x) + 0.01));
+    const cw = fld((x, y, z) => x - (xb(z) + 0.075)); reg('trim', 4, [-0.93, -0.63, 0.94, 1.06, 0, 0.74], cw, [wB, -1], fld((x, y, z) => z - zR(x) + 0.01));
     // fastback rear screen
-    const xrt = (z) => -2.02 + 0.06 * (z / 0.55) * (z / 0.55), xrb = (z) => -3.14 + 0.12 * (z / 0.62) * (z / 0.62), rbx = [-3.2, -1.97, 1.03, 1.38, 0, 0.7];
+    const xrt = (z) => -2.17 + 0.06 * (z / 0.55) * (z / 0.55), xrb = (z) => -3.14 + 0.12 * (z / 0.62) * (z / 0.62), rbx = [-3.2, -2.12, 1.03, 1.38, 0, 0.7];
     const rT = fld((x, y, z) => x - xrt(z)), rB = fld((x, y, z) => xrb(z) - x), rS = fld((x, y, z) => z - zR(x) + 0.025);
     const rT2 = fld((x, y, z) => x - xrt(z) + 0.05), rB2 = fld((x, y, z) => xrb(z) - x + 0.04), rS2 = fld((x, y, z) => z - zR(x) + 0.06);
     reg('gloss', 4, rbx, rT, rB, rS, up); reg('glass', 5, rbx, rT2, rB2, rS2, up);
     // front: headlamp lenses, grille and intakes (front view), black splitter lip
     const fv = (poly, xmin) => { const g = sd2(poly); return [fld((x, y, z) => g(z, y)), fld((x) => xmin - x, false)]; };
     reg('hlens', 6, [0.45, 1.0, 0.68, 0.84, 0.42, 0.92], ...fv(OL.head, 0.5));
-    reg(null, 6, [0.5, 1.0, 0.38, 0.78, 0, 0.56], ...fv(OL.grille, 0.6));
-    reg(null, 6, [0.5, 1.0, 0.28, 0.58, 0.58, 0.86], ...fv(OL.side, 0.55));
-    reg(null, 6, [0.5, 1.0, 0.24, 0.35, 0, 0.55], ...fv(OL.lowerC, 0.6));
+    reg(null, 6, [0.5, 1.0, 0.38, 0.78, 0, 0.6], ...fv(OL.grille, 0.6));
+    reg(null, 6, [0.5, 1.0, 0.45, 0.6, 0.58, 0.86], ...fv(OL.side, 0.55));
+    reg(null, 6, [0.5, 1.0, 0.24, 0.38, 0, 0.78], ...fv(OL.lowerC, 0.55));
     reg('gloss', 5, [0.45, 1.0, 0.1, 0.262, 0, 0.9], fld((x, y) => y - 0.255), fld((x) => 0.50 - x, false));
     // hood heat extractors (plan view)
-    const vt = sd2(OL.vent); reg(null, 6, [0.1, 0.55, 0.85, 1.0, 0.27, 0.47], fld((x, y, z) => vt(x, z)), fld((x, y) => 0.86 - y, false));
+    const vt = sd2(OL.vent); reg(null, 6, [0.25, 0.65, 0.8, 1.0, 0.35, 0.6], fld((x, y, z) => vt(x, z)), fld((x, y) => 0.86 - y, false));
     // rear: tail lamp lenses (rear and side view), plate recess, diffuser
-    const tr = sd2(OL.tail);
+    const tr = sd2(OL.tail), tp = sd2(OL.tailPanel); reg('gloss', 5, [-4.0, -3.5, 0.76, 0.96, 0, 0.9], fld((x, y, z) => tp(z, y)), fld((x) => x + 3.62, false));
+    reg('trim', 5, [-2.35, -0.38, 0.1, 0.27, 0.7, 1.0], fld((x, y) => y - 0.255), fld((x, y, z) => 0.75 - z, false));
     reg('tlens', 6, [-4.0, -3.5, 0.74, 0.96, 0.35, 0.9], fld((x, y, z) => tr(z, y)), fld((x) => x + 3.62, false));
     const pr = sd2(OL.plateR); reg('trim', 5, [-4.0, -3.6, 0.5, 0.71, 0, 0.18], fld((x, y, z) => pr(z, y) - 0.012), fld((x) => x + 3.68, false));
     const df = sd2(OL.diff); reg('trim', 5, [-4.0, -3.3, 0.1, 0.34, 0, 0.86], fld((x, y, z) => df(z, y)), fld((x) => x + 3.55, false));
@@ -553,7 +555,7 @@
       mirror(mesh, om, im);
       sweep(trim, loop, [[0.006, -0.006], [0.008, 0], [0.006, 0.006], [-0.03, 0.007], [-0.03, -0.007]], () => [1, 0, 0], true);
       const [og2, ig2] = mark(gloss);
-      { const path = []; for (let k = 0; k <= 8; k++) { const z = lerp(0.62, 0.80, k / 8), y = 0.44 + 0.02 * (k / 8); path.push([faceX(z, y, 0.85) - 0.02, y, z]); } sweep(gloss, path, [[0.006, 0.01], [0.006, -0.01], [-0.03, -0.01], [-0.03, 0.01]], () => [1, 0, 0], false); }
+      { const [ol, il] = mark(lamp), pts = []; for (let k = 0; k <= 6; k++) { const z = lerp(0.64, 0.81, k / 6), y = lerp(0.515, 0.545, k / 6); pts.push(new T.Vector3(faceX(z, y, 0.85) - 0.015, y, z)); } lamp.col = [0.95, 0.97, 1]; lamp.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 12, 0.007, 6, false), new T.Matrix4()); mirror(lamp, ol, il); }
       mirror(gloss, og2, ig2); void half; void og; void ig; }
     // ---- headlamps: dark housing behind the clear lens, LED projector, three slanted LED bars, amber side marker ----
     { const [oh, ih] = mark(house), [ol, il] = mark(lamp), [on, inn] = mark(lampN), [oc, ic] = mark(chrome);
@@ -573,10 +575,10 @@
       mirror(house, oh, ih); mirror(lamp, ol, il); mirror(lampN, on, inn); mirror(chrome, oc, ic); }
     // ---- tail lamps: three vertical bars a side in the dark housing (tail glow lampN, brake core), reverse lamp strip ----
     { const [on, inn] = mark(lampN), [ob, ib] = mark(brake), [oh, ih] = mark(house);
-      const zs = [0.47, 0.60, 0.73], yTop = (z) => 0.918 - 0.01 * (z - 0.47) / 0.26, yBot = (z) => 0.79 - 0.012 * (z - 0.47) / 0.26;
+      const zs = [0.50, 0.62, 0.74], yTop = () => 0.925, yBot = () => 0.795;
       for (const z of zs) {
         for (const [dz, b, prof, col] of [[0, lampN, [[0.022, 0.004], [0.022, -0.006], [-0.022, -0.006], [-0.022, 0.004]], TB], [0.004, brake, [[0.009, 0.003], [0.009, -0.004], [-0.009, -0.004], [-0.009, 0.003]], null]]) {
-          const path = []; for (let k = 0; k <= 6; k++) { const y = lerp(yBot(z), yTop(z), k / 6); path.push([rearX(z, y, -3.8) + 0.014 - dz, y, z]); }
+          const path = []; for (let k = 0; k <= 6; k++) { const y = lerp(yBot(z), yTop(z), k / 6), zz = z + (y - 0.86) * 0.45; path.push([rearX(zz, y, -3.8) + 0.014 - dz, y, zz]); }
           if (col) b.col = col; sweep(b, path, prof, () => [0, 0, 1], false);
         }
       }
@@ -584,17 +586,17 @@
       mirror(lampN, on, inn); mirror(brake, ob, ib); mirror(house, oh, ih);
       // rear reflectors low on the bumper corners, high-mount stop lamp under the rear screen's top edge
       lampN.col = [1.6, 0.05, 0.03]; const [o2, i2] = mark(lampN); { const z = 0.80, y = 0.42; lampN.add(new T.BoxGeometry(0.004, 0.02, 0.09), M4(rearX(z, y, -3.8) - 0.001, y, z, 0, -0.5, 0)); } mirror(lampN, o2, i2);
-      brake.add(new T.BoxGeometry(0.02, 0.008, 0.34), M4(-2.08, topY(-2.08, 0, 1.33) - 0.03, 0, 0, 0, -0.35)); }
+      brake.add(new T.BoxGeometry(0.02, 0.008, 0.34), M4(-2.23, topY(-2.23, 0, 1.33) - 0.03, 0, 0, 0, -0.35)); }
     // ---- door mirrors: body-colour cap on a black sail, glass facing back, indicator strip ----
-    { const [op, ip] = mark(paint), [ot, it] = mark(trim), [oc, ic] = mark(chrome), [ol, il] = mark(lampN), cx = -0.88, cy = 1.05, cz = 0.96, m = M4(cx, cy, cz, 0, 0.12, 0.05, 0.062, 0.045, 0.085);
+    { const [op, ip] = mark(paint), [ot, it] = mark(trim), [oc, ic] = mark(chrome), [ol, il] = mark(lampN), cx = -1.06, cy = 1.05, cz = 0.96, m = M4(cx, cy, cz, 0, 0.12, 0.05, 0.062, 0.045, 0.085);
       paint.col = [1, 1, 1]; paint.add(new T.SphereGeometry(1, 26, 10, 0, 2 * PI, 0, 0.56 * PI), m); trim.add(new T.SphereGeometry(1, 26, 8, 0, 2 * PI, 0.56 * PI, 0.44 * PI), m);
       chrome.add(new T.CircleGeometry(1, 26).rotateY(-PI / 2), M4(cx - 0.048, cy + 0.002, cz + 0.004, 0, 0.12, 0.05, 1, 0.034, 0.062));
       trim.add(new T.CircleGeometry(1, 26).rotateY(-PI / 2), M4(cx - 0.046, cy + 0.002, cz + 0.004, 0, 0.12, 0.05, 1, 0.039, 0.069));
       lampN.col = [4.5, 2.1, 0.25]; lampN.add(new T.BoxGeometry(0.03, 0.006, 0.08), M4(cx + 0.02, cy - 0.04, cz + 0.02, 0, 0.12, 0));
-      trim.add(new T.BoxGeometry(0.05, 0.022, 0.09), M4(-0.87, 1.03, 0.9, 0, 0, 0.08));
+      trim.add(new T.BoxGeometry(0.05, 0.022, 0.09), M4(-1.05, 1.03, 0.9, 0, 0, 0.08));
       mirror(paint, op, ip); mirror(trim, ot, it); mirror(chrome, oc, ic); mirror(lampN, ol, il); }
     // ---- door handles: flush pull with a dark recess ----
-    { const [ou, iu] = mark(under), [op, ip] = mark(paint), x0 = -1.98, x1 = -1.79, yh = 0.905;
+    { const [ou, iu] = mark(under), [op, ip] = mark(paint), x0 = -2.13, x1 = -1.94, yh = 0.905;
       const s0 = under.p.length / 3; const cx = (x0 + x1) / 2; under.v(cx, yh, sideZ(cx, yh, 0.9) + 0.0012, 0, 0, 1);
       for (let k = 0; k <= 24; k++) { const a = k / 24 * 2 * PI, x = cx + Math.cos(a) * 0.1, y = yh + Math.sin(a) * 0.022; under.v(x, y, sideZ(x, y, 0.9) + 0.0012, 0, 0, 1); if (k) under.tri(s0, s0 + k, s0 + k + 1); }
       const g = []; for (let k = 0; k <= 12; k++) { const x = lerp(x0 + 0.01, x1 - 0.01, k / 12), w = Math.sin(PI * (0.05 + 0.9 * k / 12)); g.push([x, yh + 0.004, sideZ(x, yh, 0.9) + 0.004 + 0.007 * w]); }
@@ -605,28 +607,29 @@
       const line = (pts, P, nrmOf) => { sweep(under, pts.map(P), [[0.0016, W2], [0.0016, -W2], [0, -W2], [0, W2]], nrmOf, false); };
       const sideP = (q) => [q[0], q[1], sideZ(q[0], q[1], 0.9)], sideN = () => [0, 0, 1], topP = (q) => [q[0], topY(q[0], q[1], 0.9), q[1]], upN = () => [0, 1, 0];
       const dens = (pts, n) => { const o = []; for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < n; k++) { const t = k / n; o.push([lerp(pts[i][0], pts[i + 1][0], t), lerp(pts[i][1], pts[i + 1][1], t)]); } o.push(pts[pts.length - 1]); return o; };
-      line(dens([[-0.76, 0.995], [-0.71, 0.90], [-0.67, 0.75], [-0.66, 0.55], [-0.67, 0.38], [-0.69, 0.27]], 4), sideP, sideN);               // door front
-      line(dens([[-2.10, 1.01], [-2.14, 0.90], [-2.12, 0.70], [-2.08, 0.50], [-2.06, 0.27]], 4), sideP, sideN);                               // door rear
-      line(dens([[-0.69, 0.27], [-1.4, 0.268], [-2.06, 0.27]], 8), sideP, sideN);                                                           // door bottom
+      line(dens([[-0.94, 0.995], [-0.88, 0.90], [-0.84, 0.75], [-0.83, 0.55], [-0.84, 0.38], [-0.86, 0.27]], 4), sideP, sideN);               // door front
+      line(dens([[-2.25, 1.01], [-2.29, 0.90], [-2.27, 0.70], [-2.23, 0.50], [-2.21, 0.27]], 4), sideP, sideN);                               // door rear
+      line(dens([[-0.86, 0.27], [-1.5, 0.268], [-2.21, 0.27]], 8), sideP, sideN);                                                           // door bottom
       line(dens([[0.40, 0.66], [0.43, 0.56], [0.42, 0.45]], 4), sideP, sideN);                                                              // bumper / wing
       // hood: side edges and rear edge, deck lid
-      line(dens([[-0.49, 0.70], [-0.3, 0.69], [-0.1, 0.665], [0.3, 0.62], [0.55, 0.58]], 8), topP, upN);
+      line(dens([[-0.67, 0.70], [-0.3, 0.69], [-0.1, 0.665], [0.3, 0.62], [0.55, 0.58]], 8), topP, upN);
       line(dens([[-3.18, 0.66], [-3.4, 0.72], [-3.64, 0.75]], 6), topP, upN);
       mirror(under, ou, iu);
-      line(dens([[-0.49, 0], [-0.488, 0.35], [-0.485, 0.69]], 8), topP, upN);
-      line(dens([[-0.49, 0], [-0.488, 0.35], [-0.485, 0.69]], 8), (q) => [q[0], topY(q[0], q[1], 0.9), -q[1]], upN);
+      line(dens([[-0.67, 0], [-0.668, 0.35], [-0.665, 0.69]], 8), topP, upN);
+      line(dens([[-0.67, 0], [-0.668, 0.35], [-0.665, 0.69]], 8), (q) => [q[0], topY(q[0], q[1], 0.9), -q[1]], upN);
       // fuel door: left rear quarter only (round)
-      const fd = []; for (let k = 0; k <= 24; k++) { const a = k / 24 * 2 * PI; fd.push([-2.42 + Math.cos(a) * 0.07, 0.885 + Math.sin(a) * 0.07]); }
+      const fd = []; for (let k = 0; k <= 24; k++) { const a = k / 24 * 2 * PI; fd.push([-2.52 + Math.cos(a) * 0.07, 0.885 + Math.sin(a) * 0.07]); }
       sweep(under, fd.map((q) => [q[0], q[1], -sideZ(q[0], q[1], 0.9)]), [[0.0016, W2], [0.0016, -W2], [0, -W2], [0, W2]], () => [0, 0, -1], false);
     }
     // ---- hood heat extractors: dark tub with louvres ----
     { const [ou, iu] = mark(under), [og, ig] = mark(gloss);
       vPatch(under, OL.vent, 0, 2, (x, z) => topY(x, z, 0.9) - 0.05, [0, 1, 0], 0.02, 0.02, 1);
-      for (let k = 0; k < 5; k++) { const x = lerp(-0.04, 0.25, k / 4), z0 = 0.31, z1 = 0.42, path = []; for (let q = 0; q <= 6; q++) { const z = lerp(z0, z1, q / 6); path.push([x, topY(x, z, 0.9) - 0.012, z]); } sweep(gloss, path, [[0.012, 0.002], [0.012, -0.002], [-0.02, -0.002], [-0.02, 0.002]], () => [0.3, 1, 0], false); }
+      for (let k = 0; k < 5; k++) { const x = lerp(0.33, 0.56, k / 4), z0 = 0.40, z1 = 0.555, path = []; for (let q = 0; q <= 6; q++) { const z = lerp(z0, z1, q / 6); path.push([x, topY(x, z, 0.9) - 0.012, z]); } sweep(gloss, path, [[0.012, 0.002], [0.012, -0.002], [-0.02, -0.002], [-0.02, 0.002]], () => [0.3, 1, 0], false); }
+      { const [op, ip] = mark(paint), loop = OL.vent.map((q) => [q[0], topY(q[0], q[1], 0.9) + 0.004, q[1]]); paint.col = [1, 1, 1]; sweep(paint, loop, [[0.014, 0.0], [0.006, 0.012], [-0.006, 0.012], [-0.01, 0]], () => [0, 1, 0], true); mirror(paint, op, ip); }
       mirror(under, ou, iu); mirror(gloss, og, ig); }
     // ---- rear: quad tips, plate, plate lamps, diffuser fins ----
     { const [oc, ic] = mark(chrome), [ou, iu] = mark(under), [ot, it] = mark(trim);
-      for (const z of [0.42, 0.55]) { const y = 0.245, x = rearX(z, 0.42, -3.8) + 0.06; chrome.add(new T.CylinderGeometry(0.05, 0.05, 0.08, 26, 1, true).rotateZ(PI / 2), M4(x - 0.03, y, z)); chrome.add(new T.TorusGeometry(0.05, 0.004, 6, 26).rotateY(PI / 2), M4(x - 0.07, y, z)); under.add(new T.CircleGeometry(0.047, 22).rotateY(-PI / 2), M4(x - 0.04, y, z)); }
+      for (const z of [0.44, 0.57]) { const y = 0.25, x = rearX(z, 0.29, -3.8) + 0.04; chrome.add(new T.CylinderGeometry(0.05, 0.05, 0.08, 26, 1, true).rotateZ(PI / 2), M4(x - 0.03, y, z)); chrome.add(new T.TorusGeometry(0.05, 0.004, 6, 26).rotateY(PI / 2), M4(x - 0.07, y, z)); under.add(new T.CircleGeometry(0.047, 22).rotateY(-PI / 2), M4(x - 0.04, y, z)); }
       mirror(chrome, oc, ic); mirror(under, ou, iu); mirror(trim, ot, it);
       const s1 = plate.p.length / 3, P = (z, y) => [rearX(z, y, -3.8) - 0.006, y, z];
       for (let j = 0; j <= 3; j++) for (let i = 0; i <= 6; i++) { const z = lerp(-0.1525, 0.1525, i / 6), y = lerp(0.53, 0.682, j / 3), q = P(z, y); plate.v(q[0], q[1], q[2], -1, 0, 0); }
@@ -636,31 +639,31 @@
     { const [op, ip] = mark(paint), path = []; for (let k = 0; k <= 16; k++) { const z = 0.78 * k / 16, x = rearX(z, 1.0, -3.7); path.push([x + 0.012, topY(x + 0.02, z, 1.0) + 0.006, z]); }
       paint.col = [1, 1, 1]; sweep(paint, path, [[0.012, 0.008], [0.004, -0.03], [-0.004, -0.03], [-0.004, 0.0]], () => [0, 1, 0], false); mirror(paint, op, ip); }
     // ---- wipers and antenna-free roof ----
-    for (const [z0, z1] of [[-0.6, 0.0], [0.02, 0.52]]) { const path = []; for (let k = 0; k <= 14; k++) { const z = lerp(z0, z1, k / 14), x = -0.55 - 0.11 * (z / 0.7) * (z / 0.7); path.push([x, topY(x, Math.abs(z), 1.0) + 0.012, z]); } sweep(trim, path, [[0.006, 0.003], [0.006, -0.003], [-0.003, -0.005], [-0.003, 0.005]], () => [0, 1, 0], false); }
+    for (const [z0, z1] of [[-0.6, 0.0], [0.02, 0.52]]) { const path = []; for (let k = 0; k <= 14; k++) { const z = lerp(z0, z1, k / 14), x = -0.73 - 0.11 * (z / 0.7) * (z / 0.7); path.push([x, topY(x, Math.abs(z), 1.0) + 0.012, z]); } sweep(trim, path, [[0.006, 0.003], [0.006, -0.003], [-0.003, -0.005], [-0.003, 0.005]], () => [0, 1, 0], false); }
     // ---- cabin: twin-cowl dash with the gauge hood, centre stack (screen, two round vents, toggle row), console, sport buckets, 2+2 rear seat ----
     { const C = (k) => { inter.col = [k * 0.6, k * 0.6, k * 0.63]; }, rb = (x, y, z, sx, sy, sz, r, rz, ry, rx) => inter.add(rbox(sx, sy, sz, r), M4(x, y, z, rx || 0, ry || 0, rz || 0));
-      C(0.03); inter.add(new T.BoxGeometry(2.3, 0.03, 1.5), M4(-1.85, 0.23, 0)); inter.add(new T.BoxGeometry(0.03, 0.45, 1.5), M4(-0.72, 0.45, 0, 0, 0, 0.5));   // footwell / firewall                                                 // carpet
+      C(0.03); inter.add(new T.BoxGeometry(2.3, 0.03, 1.5), M4(-2.03, 0.23, 0)); inter.add(new T.BoxGeometry(0.03, 0.45, 1.5), M4(-0.9, 0.45, 0, 0, 0, 0.5));   // footwell / firewall                                                 // carpet
       // dash: side profile from the windscreen base over the top, down the face to the knee bolster, extruded across the cabin
-      C(0.045); inter.add(slab([[-0.60, 0.985], [-0.78, 0.975], [-0.88, 0.965], [-0.925, 0.935], [-0.94, 0.86], [-0.92, 0.74], [-0.88, 0.58], [-0.78, 0.52], [-0.62, 0.55]], -0.84, 0.84, 0.02), new T.Matrix4());
-      C(0.06); for (const z of [-0.37, 0.37]) inter.add(slab([[-0.80, 0.975], [-0.88, 1.05], [-0.99, 1.062], [-1.05, 1.05], [-1.055, 1.03], [-0.93, 1.02], [-0.86, 0.975]], z - 0.2, z + 0.2, 0.018), new T.Matrix4());    // twin cowls
-      C(0.02); for (const z of [-0.37]) inter.add(new T.PlaneGeometry(0.36, 0.13).rotateY(-PI / 2), M4(-0.95, 0.96, z, 0, 0, -0.1));   // cluster backplate
-      C(0.04); rb(-0.96, 0.70, 0, 0.16, 0.36, 0.27, 0.025, -0.35);                                                                      // centre stack
-      screen.add(new T.BoxGeometry(0.01, 0.13, 0.21), M4(-0.955, 0.89, 0, 0, 0, -0.3));
-      for (const z of [-0.075, 0.075]) { chrome.add(new T.TorusGeometry(0.034, 0.005, 6, 22).rotateY(PI / 2), M4(-0.905, 0.975, z)); C(0.012); inter.add(new T.CircleGeometry(0.034, 18).rotateY(-PI / 2), M4(-0.9, 0.975, z)); }
-      for (const z of [-0.68, 0.68]) { chrome.add(new T.TorusGeometry(0.038, 0.005, 6, 22).rotateY(PI / 2), M4(-0.945, 0.9, z)); C(0.012); inter.add(new T.CircleGeometry(0.038, 18).rotateY(-PI / 2), M4(-0.94, 0.9, z)); }
-      for (let k = 0; k < 5; k++) chrome.add(new T.BoxGeometry(0.03, 0.007, 0.007), M4(-1.02, 0.6, -0.08 + k * 0.04, 0, 0, -0.5));       // toggle switches
-      C(0.04); rb(-1.55, 0.40, 0, 0.95, 0.2, 0.24, 0.04); C(0.06); rb(-1.37, 0.53, 0, 0.12, 0.07, 0.07, 0.02);                    // console, shifter boot
-      chrome.add(new T.SphereGeometry(0.026, 14, 10), M4(-1.37, 0.6, 0));
+      C(0.045); inter.add(slab([[-0.78, 0.985], [-0.96, 0.975], [-1.06, 0.965], [-1.105, 0.935], [-1.12, 0.86], [-1.1, 0.74], [-1.06, 0.58], [-0.96, 0.52], [-0.8, 0.55]], -0.84, 0.84, 0.02), new T.Matrix4());
+      C(0.06); for (const z of [-0.37, 0.37]) inter.add(slab([[-0.98, 0.975], [-1.06, 1.05], [-1.17, 1.062], [-1.23, 1.05], [-1.235, 1.03], [-1.11, 1.02], [-1.04, 0.975]], z - 0.2, z + 0.2, 0.018), new T.Matrix4());    // twin cowls
+      C(0.02); for (const z of [-0.37]) inter.add(new T.PlaneGeometry(0.36, 0.13).rotateY(-PI / 2), M4(-1.13, 0.96, z, 0, 0, -0.1));   // cluster backplate
+      C(0.04); rb(-1.14, 0.70, 0, 0.16, 0.36, 0.27, 0.025, -0.35);                                                                      // centre stack
+      screen.add(new T.BoxGeometry(0.01, 0.13, 0.21), M4(-1.135, 0.89, 0, 0, 0, -0.3));
+      for (const z of [-0.075, 0.075]) { chrome.add(new T.TorusGeometry(0.034, 0.005, 6, 22).rotateY(PI / 2), M4(-1.085, 0.975, z)); C(0.012); inter.add(new T.CircleGeometry(0.034, 18).rotateY(-PI / 2), M4(-1.08, 0.975, z)); }
+      for (const z of [-0.68, 0.68]) { chrome.add(new T.TorusGeometry(0.038, 0.005, 6, 22).rotateY(PI / 2), M4(-1.125, 0.9, z)); C(0.012); inter.add(new T.CircleGeometry(0.038, 18).rotateY(-PI / 2), M4(-1.12, 0.9, z)); }
+      for (let k = 0; k < 5; k++) chrome.add(new T.BoxGeometry(0.03, 0.007, 0.007), M4(-1.2, 0.6, -0.08 + k * 0.04, 0, 0, -0.5));       // toggle switches
+      C(0.04); rb(-1.73, 0.40, 0, 0.95, 0.2, 0.24, 0.04); C(0.06); rb(-1.55, 0.53, 0, 0.12, 0.07, 0.07, 0.02);                    // console, shifter boot
+      chrome.add(new T.SphereGeometry(0.026, 14, 10), M4(-1.55, 0.6, 0));
       for (const z of [-0.37, 0.37]) {                                                                                               // sport buckets
-        C(0.04); rb(-1.72, 0.36, z, 0.52, 0.1, 0.40, 0.04, 0.06); C(0.05); for (const dz of [-0.22, 0.22]) rb(-1.72, 0.40, z + dz, 0.52, 0.1, 0.08, 0.035, 0.06);
-        C(0.04); rb(-2.03, 0.72, z, 0.11, 0.62, 0.40, 0.04, 0.28); C(0.05); for (const dz of [-0.22, 0.22]) rb(-2.0, 0.68, z + dz, 0.16, 0.52, 0.08, 0.035, 0.28); rb(-2.14, 1.1, z, 0.08, 0.17, 0.26, 0.035, 0.22);
+        C(0.04); rb(-1.9, 0.36, z, 0.52, 0.1, 0.40, 0.04, 0.06); C(0.05); for (const dz of [-0.22, 0.22]) rb(-1.9, 0.40, z + dz, 0.52, 0.1, 0.08, 0.035, 0.06);
+        C(0.04); rb(-2.21, 0.72, z, 0.11, 0.62, 0.40, 0.04, 0.28); C(0.05); for (const dz of [-0.22, 0.22]) rb(-2.18, 0.68, z + dz, 0.16, 0.52, 0.08, 0.035, 0.28); rb(-2.32, 1.1, z, 0.08, 0.17, 0.26, 0.035, 0.22);
       }
-      C(0.04); rb(-2.37, 0.36, 0, 0.42, 0.1, 1.1, 0.04, 0.05); rb(-2.6, 0.66, 0, 0.12, 0.5, 1.1, 0.04, 0.5);                       // rear seat
-      C(0.035); for (const sd of [-1, 1]) { rb(-1.65, 0.69, sd * 0.785, 1.5, 0.62, 0.05, 0.02); C(0.05); rb(-1.75, 0.73, sd * 0.76, 0.5, 0.05, 0.1, 0.02); C(0.035); }   // door cards, armrests
-      C(0.035); rb(-1.43, 1.285, 0, 0.025, 0.065, 0.25, 0.012); inter.add(new T.BoxGeometry(0.02, 0.06, 0.02), M4(-1.40, 1.32, 0));     // rear-view mirror
-      chrome.add(new T.PlaneGeometry(0.23, 0.05).rotateY(-PI / 2), M4(-1.445, 1.285, 0));
+      C(0.04); rb(-2.55, 0.36, 0, 0.42, 0.1, 1.1, 0.04, 0.05); rb(-2.78, 0.66, 0, 0.12, 0.5, 1.1, 0.04, 0.5);                       // rear seat
+      C(0.035); for (const sd of [-1, 1]) { rb(-1.83, 0.69, sd * 0.785, 1.5, 0.62, 0.05, 0.02); C(0.05); rb(-1.93, 0.73, sd * 0.76, 0.5, 0.05, 0.1, 0.02); C(0.035); }   // door cards, armrests
+      C(0.035); rb(-1.61, 1.285, 0, 0.025, 0.065, 0.25, 0.012); inter.add(new T.BoxGeometry(0.02, 0.06, 0.02), M4(-1.58, 1.32, 0));     // rear-view mirror
+      chrome.add(new T.PlaneGeometry(0.23, 0.05).rotateY(-PI / 2), M4(-1.625, 1.285, 0));
       // steering wheel for the parked / ghost car (the driven car gets the articulated one from cockpit.js)
-      const wm = M4(-1.21, 0.89, -0.37, 0, 0, -1.18), wq = new T.Matrix4();
+      const wm = M4(-1.39, 0.89, -0.37, 0, 0, -1.18), wq = new T.Matrix4();
       interWheel.col = [0.02, 0.02, 0.021]; interWheel.add(new T.TorusGeometry(0.18, 0.018, 8, 36).rotateY(PI / 2), wm);
       for (const a of [0, PI, -PI / 2]) { wq.copy(wm).multiply(M4(0, Math.sin(a) * 0.1, Math.cos(a) * 0.1, a, 0, 0)); interWheel.col = [0.1, 0.1, 0.105]; interWheel.add(new T.BoxGeometry(0.016, 0.034, 0.15), wq); }
       wq.copy(wm); interWheel.col = [0.03, 0.03, 0.03]; interWheel.add(new T.CylinderGeometry(0.06, 0.066, 0.04, 22).rotateZ(PI / 2), wq);
@@ -677,8 +680,8 @@
     const t0 = (typeof performance !== 'undefined' ? performance : Date).now(), info = {};
     const bl = {}; for (const k of BODY_KEYS) bl[k] = new Bld(k === 'paint' || k === 'inter' || k === 'interWheel' || k === 'lamp' || k === 'lampN' || k === 'house', k === 'mesh');
     const skin = loft({ keys, rows: ROWS, skin: skinStations(), capF: CAPF, capR: CAPR, regions: regions(), under: 4, ao: [0.14, 0.6, 0.45],
-      cabin: (x, y, z) => x < -0.55 && x > -3.1 && y > 0.16,
-      house: { hlens: ['house', 0.03, () => [0.12, 0.125, 0.135]], tlens: ['house', 0.02, () => [0.035, 0.03, 0.032]] } }, bl, info);
+      cabin: (x, y, z) => x < -0.73 && x > -3.1 && y > 0.16,
+      house: { hlens: ['house', 0.03, (x, y) => (y < 0.735 ? [0.05, 0.05, 0.055] : [0.42, 0.43, 0.46])], tlens: ['house', 0.02, () => [0.035, 0.03, 0.032]] } }, bl, info);
     parts(bl, probe(skin));
     const body = {}; for (const k of BODY_KEYS) if (bl[k].i.length) body[k] = bl[k].geo();
     // 255/40 R19 front, 275/40 R19 rear on 9J / 9.5J ten-spoke (five split spokes) rims; six-piston front calipers
@@ -723,7 +726,7 @@
   }
   function build(s, driver) {
     const G = geometry(s), M = materials(s);
-    return withDriver(driver, () => assemble(s, G, M, { R0, nose: NOSE, tail: TAIL, mount: [-1.21, 0.89, -0.37], eyeY: 1.115, gauges: true, tilt: 0.42,
+    return withDriver(driver, () => assemble(s, G, M, { R0, nose: NOSE, tail: TAIL, mount: [-1.39, 0.89, -0.37], eyeY: 1.115, gauges: true, tilt: 0.42,
       hide: ['glass'], skipDriver: ['interWheel'], shadow: ['paint', 'trim', 'gloss'], env: ['paint', 'glass', 'chrome', 'gloss', 'trim', 'rim', 'hlens', 'tlens', 'house'] }));
   }
   const prevBuild = B.buildCar;
