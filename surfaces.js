@@ -59,11 +59,14 @@
   }
   const DU = { uDet: { value: detailTex() }, uWear: { value: wearTex() }, uDetSun: { value: new T.Vector3(0, 1, 0) } };
   let lite = false, off = false; const patched = new Set();
+  // three r128 uploads cameraPosition only to Phong, Standard and Shader materials: the Lambert patches read this instead (world.js keeps it current)
+  const CAM = B.camPos || (B.camPos = { value: new T.Vector3() });
 
-  const PARS = 'uniform sampler2D uDet, uWear; uniform vec3 uDetSun; varying vec3 vDetPos; varying vec2 vSide;\n';
+
+  const PARS = 'uniform sampler2D uDet, uWear; uniform vec3 uDetSun, uCamP; varying vec3 vDetPos; varying vec2 vSide;\n';
   // albedo, after the material's own colour (and world.js's pavement code, which defines `paved` on the terrain)
   const ALBEDO = `#include <alphamap_fragment>
-  vec2 dP = vDetPos.xz; float dFine = 1.0 - smoothstep(25.0, 90.0, length(cameraPosition - vDetPos)), dBump = 0.0, dCav = 1.0, dTrack = 0.0;
+  vec2 dP = vDetPos.xz; float dFine = 1.0 - smoothstep(25.0, 90.0, length(uCamP - vDetPos)), dBump = 0.0, dCav = 1.0, dTrack = 0.0;
   vec4 dMac = texture2D(uDet, dP * 0.011), dMid = texture2D(uDet, dP * 0.071 + 0.31);
   #if defined(DET_ROAD) || defined(DET_TERRAIN)
   {
@@ -114,7 +117,7 @@
     m.defines = Object.assign({}, m.defines, { ['DET_' + kind.toUpperCase()]: 1 }, lite ? { DET_LITE: 1 } : {}, off ? { DET_OFF: 1 } : {});
     m.onBeforeCompile = function (sh, r) {
       if (prev) prev.call(this, sh, r);
-      Object.assign(sh.uniforms, DU);
+      Object.assign(sh.uniforms, DU); sh.uniforms.uCamP = CAM;
       sh.vertexShader = 'varying vec3 vDetPos; varying vec2 vSide; attribute vec2 aSide;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vDetPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vSide = aSide;');
       if (!(m.defines && m.defines.DET_OFF)) sh.fragmentShader = PARS + sh.fragmentShader.replace('#include <alphamap_fragment>', ALBEDO).replace('#include <aomap_fragment>', LIGHT);
     };

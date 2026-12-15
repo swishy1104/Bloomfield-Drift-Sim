@@ -741,6 +741,7 @@
 
     let lodT = 0; const shF = new T.Vector3(), shC = new T.Vector3(), shR = new T.Vector3(), shU = new T.Vector3();
     W.update = function (dt, t, cam, focus) {
+      if (B.camPos) B.camPos.value.copy(cam.position);      // sky.js / weather.js / surfaces.js / grass.js shader patches
       sky.position.copy(cam.position); sky.material.uniforms.time.value = t; W.wind.value = t;
       // shadow frustum fitted to what the camera sees (pushed 40 % of its half-width ahead of the focus along the view) and snapped
       // to whole shadow texels in the light's own frame, so the shadows stay put instead of crawling as the car moves

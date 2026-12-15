@@ -53,11 +53,13 @@
     uLampP: { value: Array.from({ length: NL }, () => new T.Vector4(0, -1e4, 0, 0)) },
   };
   let lampsOn = true;
+  // three r128 uploads cameraPosition only to Phong, Standard and Shader materials: the Lambert patches read this instead (world.js keeps it current)
+  const CAM = B.camPos || (B.camPos = { value: new T.Vector3() });
   const patched = new Set();
 
   const VERT = `#include <begin_vertex>
   vWetPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`;
-  const PARS = `uniform float uWet, uPud; uniform vec3 uWetSky, uWetSunD, uWetSunC, uLampC; uniform vec4 uLampP[${NL}]; uniform sampler2D uWetNoise; varying vec3 vWetPos;\n`;
+  const PARS = `uniform float uWet, uPud; uniform vec3 uWetCam, uWetSky, uWetSunD, uWetSunC, uLampC; uniform vec4 uLampP[${NL}]; uniform sampler2D uWetNoise; varying vec3 vWetPos;\n`;
   // albedo: wet asphalt is about 40 % darker; puddles darker still (they are mirrors, their colour is the reflection)
   const ALBEDO = `
   #ifdef WET_TERRAIN
@@ -78,7 +80,7 @@
   #include <emissivemap_fragment>`;
   const REFLECT = `
   if (uWet > 0.001 && wetMask > 0.001) {
-    vec3 wV = normalize(cameraPosition - vWetPos);
+    vec3 wV = normalize(uWetCam - vWetPos);
     vec2 wg = (vec2(wetNb, texture2D(uWetNoise, vWetPos.xz * 0.41).b) - 0.5) * 0.24 * (1.0 - wetPud);      // aggregate texture: the glints break up
     vec3 wN = normalize(vec3(wg.x, 1.0, wg.y)), wR = reflect(-wV, wN);
     float wF = 0.02 + 0.6 * pow(1.0 - max(dot(wN, wV), 0.0), 5.0), gloss = wetM * 0.4 + wetPud * 0.9;
@@ -108,7 +110,7 @@
     m.defines = Object.assign({}, m.defines, kind === 'terrain' ? { WET_TERRAIN: 1 } : {}, kind === 'phong' ? {} : { WET_SHADOWMASK: 1 }, lampsOn ? { WET_LAMPS: 1 } : {});
     m.onBeforeCompile = function (sh, r) {
       if (prev) prev.call(this, sh, r);
-      Object.assign(sh.uniforms, WU);
+      Object.assign(sh.uniforms, WU); sh.uniforms.uWetCam = CAM;
       sh.vertexShader = 'varying vec3 vWetPos;\n' + sh.vertexShader.replace('#include <begin_vertex>', VERT);
       let f = PARS + sh.fragmentShader.replace('#include <emissivemap_fragment>', ALBEDO).replace('#include <tonemapping_fragment>', REFLECT);
       if (kind === 'phong') f = f.replace('#include <lights_phong_fragment>', `#include <lights_phong_fragment>
