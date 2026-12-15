@@ -238,15 +238,18 @@
   }
   // nearest thing ahead in the agent's lane: the player and other agents. Returns gap (m) and fills BLK = [closing speed, lateral side]
   const BLK = [0, 0];
+  let gap = 1e9;
+  function look(a, range, X, Z, r, vx, vz) {
+    const dx = X - a.x, dz = Z - a.z, f = dx * a.hx + dz * a.hz; if (f < 0 || f > range) return;
+    const l = dz * a.hx - dx * a.hz; if (Math.abs(l) > r + 1.0) return;      // lateral (right of the agent +)
+    const g = f - a.len / 2 - r; if (g < gap) { gap = g; BLK[0] = a.v - (vx * a.hx + vz * a.hz); BLK[1] = l; }
+  }
   function ahead(a, range) {
-    let gap = 1e9;
-    const look = (X, Z, r, vx, vz) => {
-      const dx = X - a.x, dz = Z - a.z, f = dx * a.hx + dz * a.hz; if (f < 0 || f > range) return;
-      const l = dz * a.hx - dx * a.hz; if (Math.abs(l) > r + 1.0) return;      // lateral (right of the agent +)
-      const g = f - a.len / 2 - r; if (g < gap) { gap = g; BLK[0] = a.v - (vx * a.hx + vz * a.hz); BLK[1] = l; }
-    };
-    if (a.avoidPlayer !== false && !B.player?.onFoot) { look(PC[0], PC[1], pR, pvx, pvz); look(PC[4], PC[5], pR, pvx, pvz); }
-    for (const b of ai.agents) if (b !== a && Math.abs(b.x - a.x) < range + 5 && Math.abs(b.z - a.z) < range + 5) look(b.x, b.z, 1.0, b.v * b.hx, b.v * b.hz);
+    gap = 1e9;
+    if (a.avoidPlayer !== false && !B.player?.onFoot) { look(a, range, PC[0], PC[1], pR, pvx, pvz); look(a, range, PC[4], PC[5], pR, pvx, pvz); }
+    for (let i = 0; i < ai.agents.length; i++) { const b = ai.agents[i]; if (b !== a && Math.abs(b.x - a.x) < range + 5 && Math.abs(b.z - a.z) < range + 5) look(a, range, b.x, b.z, 1.0, b.v * b.hx, b.v * b.hz); }
+    const tc = W.traffic && W.traffic.cars;      // traffic.js's ambient cars
+    if (tc) for (let i = 0; i < tc.length; i++) { const u = tc[i]; if (u.on && Math.abs(u.x - a.x) < range + 5 && Math.abs(u.z - a.z) < range + 5) look(a, range, u.x, u.z, 1.0, u.v * u.hx, u.v * u.hz); }
     return Math.max(0, gap);
   }
   function step(a, dt) {

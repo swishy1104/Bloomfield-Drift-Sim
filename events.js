@@ -211,6 +211,7 @@
       else { cancelJob(j.kind === 'taxi' ? (j.phase === 'pickup' ? 'The fare took another ride' : 'The fare got out and walked') : 'Too late: ' + j.to.name + ' sent it back'); return; }
     }
     if (d < 13 && c.speed < 3) { j.hold += dt; if (j.hold > 0.7) arrive(j); } else j.hold = 0;
+    if ((j.hudT = (j.hudT || 0) - dt) > 0) return; j.hudT = 0.1;      // the box text ten times a second
     const tl = j.t, low = tl < 15 && !(j.kind === 'taxi' && j.mood === 'calm' && j.phase === 'drop');
     setK(jK, TYPES[j.kind].label, j.phase === 'pickup' ? 'Pick up at ' + j.pick.name : 'To ' + j.to.name);
     setTxt(jT, j.kind === 'taxi' && j.mood === 'calm' && j.phase === 'drop' ? 'Comfort ' + Math.round(j.comfort) + '%' : fmt(Math.max(0, tl))); jT.classList.toggle('low', low);
@@ -262,18 +263,19 @@
   function spawnRivals(e) {
     const ai = B.ai; if (!ai || !ai.ready) return;
     const c = e.course, p0 = c.pts[0], seq = c.laps ? c.pts.slice(1).concat([c.pts[0]]) : c.pts.slice(1), laps = c.laps || 1, psi = car().psi;
-    const bx = p0[0] - Math.cos(psi) * 26, by = p0[1] - Math.sin(psi) * 26;
-    const marks = []; RPATH.n = 0;
-    if (!ai.path(bx, -by, p0[0], -p0[1], RPATH, true)) return; marks.push(RPATH.n - 1);
+    const back = ai.roadAhead(p0[0], -p0[1], -Math.cos(psi), Math.sin(psi), 28), marks = []; RPATH.n = 0;      // the start's own road, behind the line
+    if (back) { if (!ai.path(back[0], back[1], p0[0], -p0[1], RPATH, true)) return; }
+    else { RPATH.PX[0] = p0[0]; RPATH.PZ[0] = -p0[1]; RPATH.n = 1; }
+    marks.push(RPATH.n - 1);
     let px = p0[0], py = p0[1];
     for (let l = 0; l < laps; l++) for (const g of seq) { if (!ai.path(px, -py, g[0], -g[1], RPATH, true)) return; marks.push(RPATH.n - 1); px = g[0]; py = g[1]; }
     const last = RPATH.n - 1, hx = RPATH.PX[last] - RPATH.PX[Math.max(0, last - 4)], hz = RPATH.PZ[last] - RPATH.PZ[Math.max(0, last - 4)], a = ai.roadAhead(RPATH.PX[last], RPATH.PZ[last], hx, hz, 70);
     if (a) ai.path(RPATH.PX[last], RPATH.PZ[last], a[0], a[1], RPATH, true);      // run on past the line
     const S = new Float32Array(RPATH.n); for (let i = 1; i < RPATH.n; i++) S[i] = S[i - 1] + Math.hypot(RPATH.PX[i] - RPATH.PX[i - 1], RPATH.PZ[i] - RPATH.PZ[i - 1]);
     startS = S[marks[0]]; gateS = marks.slice(1).map((i) => S[i]); totalS = gateS[gateS.length - 1];
-    const skill = 0.9 + 0.035 * e.lvl, grid = [[-9, -1.7], [-9, 1.7], [-17, 0]];
+    const skill = 0.9 + 0.035 * e.lvl, grid = startS > 18 ? [[-9, -1.7], [-9, 1.7], [-17, 0]] : [[1, -2.6], [1, 2.6], [10, 0]];      // two rows behind the player, or alongside at a road end
     e.rivals.forEach((id, k) => {
-      const spec = window.DriftPhysics.CARS.find((q) => q.id === id) || window.DriftPhysics.CARS[0];
+      const DP = window.DriftPhysics, spec = DP.makeCar(DP.CARS.find((q) => q.id === id) || DP.CARS[0], false).spec;      // derived sizes (a, b, ...) for the model
       const vtop = Math.min(62, 0.9 * (spec.vgov || 70)), pwr = Math.max(...spec.tq.map((q) => q[1] * q[0] / 7127)) / spec.m;
       let a = E.rivals[k];
       if (!a || a.spec.id !== spec.id) { if (a) a.remove(); a = E.rivals[k] = ai.agent({ spec, color: [0x1f4fa8, 0x2f6b3a, 0x5a2d82][k], vtop, alat: 8.2 * skill, accel: clamp(pwr * 28, 3.2, 6) * skill, decel: 8.5, lat: grid[k][1] }); }
@@ -290,19 +292,19 @@
   }
   function position(final) {
     const me = final ? 0 : playerLeft(); let ahead = 0;
-    E.rivals.forEach((a, k) => { if (rivalDone[k] && (!final || rivalDone[k] < game.race.t + 1e-3)) ahead++; else if (!final && totalS - a.s < me) ahead++; });
+    for (let k = 0; k < E.rivals.length; k++) { if (rivalDone[k] && (!final || rivalDone[k] < game.race.t + 1e-3)) ahead++; else if (!final && totalS - E.rivals[k].s < me) ahead++; }
     return ahead + 1;
   }
   function rivalsFrame(dt) {
     const r = game.race; if (!E.rivals.length || !r) return;
     const me = r.state === 'done' ? 0 : playerLeft();
-    E.rivals.forEach((a, k) => {
-      if (!a.on) return;
+    for (let k = 0; k < E.rivals.length; k++) {
+      const a = E.rivals[k]; if (!a.on) continue;
       if (r.state === 'count') { a.k = 0; a.v = 0; }
       else { const lead = me - (totalS - a.s); a.k = a.s >= totalS ? 0.6 : clamp(1 + (lead > 80 ? -0.08 : lead < -80 ? 0.08 : -lead / 1000), 0.92, 1.08); }
       a.step(dt);
       if (!rivalDone[k] && a.s >= totalS && r.state !== 'count') rivalDone[k] = r.t || 1e-3;
-    });
+    }
     if (r.state !== 'done') { const p = position(false); setPos(p, E.rivals.length + 1); }
   }
   let posShown = '';

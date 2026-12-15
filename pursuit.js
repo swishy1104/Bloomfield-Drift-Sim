@@ -111,7 +111,7 @@
   // ------------------------------------------------------------------ pursuit state
   function start(heat, reason, spotter) {
     if (pu.active || !pu.enabled || !ai || !ai.ready) return;
-    pu.active = true; pu.state = 'chase'; pu.heat = heat || 1; why = reason || 'Wanted'; chaseT = evadeT = bustT = 0; ramN = 0; blockT = 12; seenT = 0;
+    pu.active = true; pu.state = 'chase'; pu.heat = heat || 1; pu.t = 0; spawnT = 0; why = reason || 'Wanted'; chaseT = evadeT = bustT = 0; ramN = 0; blockT = 12; seenT = 0;
     const p = pxz(); lastX = p[0]; lastZ = p[1];
     if (spotter) { const i = pu.patrols.indexOf(spotter); if (i >= 0) pu.patrols.splice(i, 1); spotter.role = 'unit'; spotter.avoidPlayer = false; tuneAgent(spotter, chaseV(), chaseG(), 5.5); spotter.lat0 = spotter.lat = spotter.latT = 0; pu.units.push(spotter); }
     for (const a of pu.patrols.slice()) { a.role = 'unit'; a.avoidPlayer = false; tuneAgent(a, chaseV(), chaseG(), 5.5); a.lat0 = a.lat = a.latT = 0; pu.units.push(a); } pu.patrols.length = 0;
@@ -225,15 +225,15 @@
     }
     for (const a of pu.blocks) { const d = Math.hypot(a.x - X, a.z - Z); if (d < near) { near = d; nearA = a; } }
     if (anySee) { lastX = X; lastZ = Z; seenT = 0; evadeT = Math.max(0, evadeT - dt * 3); pu.state = 'chase'; }
-    else { seenT += dt; evadeT += dt; pu.state = 'evade'; if (evadeT >= 6 + 2 * pu.heat) { escaped(); return near; } }
-    chaseT += dt; if (chaseT > 35 * pu.heat) heatUp('Still running');
+    else if (pu.t > 5) { seenT += dt; evadeT += dt; pu.state = 'evade'; if (evadeT >= 6 + 2 * pu.heat) { escaped(); return near; } }
+    chaseT += dt; pu.t += dt; if (chaseT > 35 * pu.heat) heatUp('Still running');
     // bust: slow (or on foot) with a unit next to you
     const slow = (B.player && B.player.onFoot) || c.speed < 2.5;
     if (slow && near < 8) { bustT += dt; if (bustT >= 3) { busted(); return near; } } else bustT = Math.max(0, bustT - dt * 0.7);
     // drive the units
     const vx = c.vx, vz = -c.vy;
-    for (const a of pu.units) {
-      const d = Math.hypot(a.x - X, a.z - Z);
+    for (let i = pu.units.length - 1; i >= 0; i--) {
+      const a = pu.units[i], d = Math.hypot(a.x - X, a.z - Z);
       if (a.sees && d < 45) { a.repath = 0; a.direct(X + vx * 0.45, Z + vz * 0.45, Math.max(0, c.speed + clamp((d - 6) * 0.8, -c.speed, 12))); }
       else if ((a.repath -= dt) <= 0) {
         a.repath = 0.9 + Math.random() * 0.3;
@@ -243,25 +243,25 @@
       a.step(dt);
       if (d > 700 && !a.sees) { release(a); }
     }
-    for (const a of pu.blocks) { a.step(dt); if ((a.blockT += dt) > 70 || Math.hypot(a.blockX - X, a.blockZ - Z) > 320) release(a); }
+    for (let i = pu.blocks.length - 1; i >= 0; i--) { const a = pu.blocks[i]; a.step(dt); if ((a.blockT += dt) > 70 || Math.hypot(a.blockX - X, a.blockZ - Z) > 320) release(a); }
     // reinforcements and roadblocks
     const want = Math.min(UNITS[pu.heat], CAPU[game.settings.quality] || 3);
-    if (pu.units.length < want && (spawnT -= dt) <= 0) { spawnT = 3; spawnUnit('unit'); }
+    if (pu.units.length < want && (anySee || pu.t < 5) && (spawnT -= dt) <= 0) { spawnT = 3; spawnUnit('unit'); }      // reinforcements only while you are in sight
     if (pu.heat >= 3 && anySee && (blockT -= dt) <= 0) { blockT = 28; roadblock(); }
     return near;
   }
   function patrolFrame(dt) {
     const p = pxz(), X = p[0], Z = p[1], c = game.car;
-    const want = pu.enabled && allowed() ? (game.settings.quality ? 2 : 1) : 0;
+    const want = pu.enabled && allowed() && !pu.active ? (game.settings.quality ? 2 : 1) : 0;
     if (pu.patrols.length < want && (patrolT -= dt) <= 0) { patrolT = 4; spawnUnit('patrol'); }
-    for (const a of pu.patrols.slice()) {
-      a.step(dt);
+    for (let i = pu.patrols.length - 1; i >= 0; i--) {
+      const a = pu.patrols[i]; a.step(dt);
       if (a.mode !== 'path' || a.s >= a.PS[a.n - 1] - 1) wander(a);
       const d = Math.hypot(a.x - X, a.z - Z);
       if (d > 650 || pu.patrols.length > want) { if (!seen(a.x, a.z) || d > 650) release(a); continue; }
     }
     // leaving units drive off and vanish once out of view
-    for (const a of pu.units.slice()) { if (a.role !== 'leaving') continue; a.step(dt); a.leaveT += dt; const d = Math.hypot(a.x - X, a.z - Z); if ((!seen(a.x, a.z) && d > 60) || d > 500 || a.leaveT > 40) release(a); }
+    for (let i = pu.units.length - 1; i >= 0; i--) { const a = pu.units[i]; if (a.role !== 'leaving') continue; a.step(dt); a.leaveT += dt; const d = Math.hypot(a.x - X, a.z - Z); if ((!seen(a.x, a.z) && d > 60) || d > 500 || a.leaveT > 40) release(a); }
     // offences, checked five times a second
     if (!pu.enabled || !allowed() || (scanT -= dt) > 0) return; scanT = 0.2;
     if (B.player && B.player.onFoot) return;
@@ -277,7 +277,7 @@
   });
   game.on('raceStart', () => { end(true); for (const a of pu.patrols.slice()) release(a); });
 
-  let spec0 = null;
+  let spec0 = null, jumpX = 0, jumpY = 0;
   game.on('frame', (dt, driving, time) => {
     if (!ready) {
       ai = B.ai; if (!ai || !ai.ready || !game.scene) return; W = game.world;
@@ -286,7 +286,9 @@
     if (game.mode !== 'drive') return;
     const cam = game.camera, e = cam.matrixWorld.elements, fl = Math.hypot(e[8], e[10]) || 1;
     camX = e[12]; camZ = e[14]; cfx = -e[8] / fl; cfz = -e[10] / fl; cosV = Math.cos(Math.min(3, Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + 0.35));
-    const step = driving ? Math.min(dt, 0.1) : 0;
+    const step = driving ? Math.min(dt, 0.1) : 0, c = game.car;
+    if (pu.active && Math.hypot(c.x - jumpX, c.y - jumpY) > 120) { end(true); game.toast('The police lost track of you'); }      // the map or a reset moved the car
+    jumpX = c.x; jumpY = c.y;
     let near = 1e9;
     if (pu.active) {
       if (!allowed()) end(true);

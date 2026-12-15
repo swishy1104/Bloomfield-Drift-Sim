@@ -64,7 +64,7 @@
   // ------------------------------------------------------------------ toasts (top right, under the menu)
   const add = (parent, tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent.appendChild(e); return e; };
   add(document.head, 'style').textContent = `
-    #crToasts{position:absolute;right:0;top:52px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none;width:min(320px,70%)}
+    #crToasts{position:absolute;right:0;top:100px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none;width:min(320px,70%)}
     .crToast{background:var(--panel);border-radius:5px;padding:8px 12px 9px;box-shadow:inset 0 0 0 1.5px var(--line),0 6px 18px rgba(0,0,0,.4);border-left:4px solid var(--gold);width:100%;animation:crIn .3s ease-out;transition:opacity .4s,transform .4s}
     .crToast.out{opacity:0;transform:translateX(30px)}
     .crToast.bad{border-left-color:var(--apple)} .crToast.lvl{border-left-color:var(--leaf)}
