@@ -498,7 +498,7 @@
   const XN = 0.935, XT = -3.525, XL = 0.905, XLR = -3.462, YN = 0.68, YT = 0.6;
   // centreline faces: the nose leans forward (its tip is the grille top under the bonnet lip); the tail's tip is the bumper top
   const xf = mono([[0.16, 0.70], [0.20, 0.78], [0.25, 0.835], [0.30, 0.862], [0.36, 0.882], [0.42, 0.896], [0.48, 0.907], [0.55, 0.918], [0.62, 0.928], [YN, XN],
-    [0.715, 0.931], [0.745, 0.921], [0.765, XL], [0.78, 0.86], [0.80, 0.70], [0.9, 0.2]]);
+    [0.715, 0.931], [0.745, 0.921], [0.765, XL], [0.78, 0.90], [0.82, 0.88], [0.86, 0.84], [0.9, 0.7], [1.0, 0.2]]);
   const xr = mono([[0.20, -3.33], [0.25, -3.40], [0.30, -3.445], [0.38, -3.49], [0.46, -3.513], [0.54, -3.523], [YT, XT], [0.66, -3.522], [0.72, -3.512], [0.80, -3.495],
     [0.87, -3.481], [0.93, -3.472], [0.965, -3.466], [0.99, XLR], [1.03, -3.47], [1.1, -3.50]]);
   const fT = mono([[XN, YN], [0.931, 0.715], [0.921, 0.745], [XL, 0.765], [0.87, 0.781], [0.80, 0.795], [0.70, 0.812], [0.60, 0.828], [0.40, 0.857], [0.20, 0.882], [0.0, 0.903],
@@ -807,7 +807,7 @@
   function needles(body) {
     const g = new T.Group(); g.position.set(-1.112, 0.962, -0.37); g.rotation.z = -0.12; body.add(g);
     const n = new T.Mesh(new T.BoxGeometry(0.002, 0.042, 0.0025).translate(0, 0.018, 0), new T.MeshBasicMaterial({ color: 0xff5a2a })); g.add(n);
-    return [{ mesh: n, a0: 2.27, span: -4.54, of: (car) => car.speed * 2.237 / 160 }];
+    return [{ mesh: n, a0: -2.27, span: 4.54, of: (car) => car.speed * 2.237 / 160 }];
   }
   // grille: rows of small raised pins, dark gloss, catching the light on their tops
   let PINS = null;
