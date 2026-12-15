@@ -142,7 +142,7 @@
         const wp = (p, o, w) => { const oo = o === 1 ? p.e + w : p.e + Math.min(o, w); const x = p.X + p.nx * oo, z = p.Z + p.nz * oo; return [x, Math.max(hAt(x, z) + 0.04, ry(p) - 0.02 - (oo - p.e - 0.55) * 0.01), z]; };
         const tint = ((i >> 1) & 1 ? 0.96 : 1) * (0.97 + 0.03 * Math.sin(i * 1.7 + run.s.hw));
         for (let q = 0; q < 2; q++) { const c0 = WALK.clone().multiplyScalar(tint); wquad(wp(a, off[q], wa), wp(c, off[q], wc), wp(c, off[q + 1], wc), wp(a, off[q + 1], wa), c0); }
-        if (i % 2 === 0) { const j0 = wp(a, 0.55, wa), j1 = wp(a, 1, wa); const jx = (c.X - a.X) * 0.03, jz = (c.Z - a.Z) * 0.03; wquad([j0[0], j0[1] + 0.004, j0[2]], [j0[0] + jx, j0[1] + 0.004, j0[2] + jz], [j1[0] + jx, j1[1] + 0.004, j1[2] + jz], [j1[0], j1[1] + 0.004, j1[2]], JOINT); }
+        if (Q > 0 && i % 2 === 0) { const j0 = wp(a, 0.55, wa), j1 = wp(a, 1, wa); const jx = (c.X - a.X) * 0.03, jz = (c.Z - a.Z) * 0.03; wquad([j0[0], j0[1] + 0.004, j0[2]], [j0[0] + jx, j0[1] + 0.004, j0[2] + jz], [j1[0] + jx, j1[1] + 0.004, j1[2] + jz], [j1[0], j1[1] + 0.004, j1[2]], JOINT); }
         out.walkM2 += (wa + wc) / 2 - 0.55;
       }
     }

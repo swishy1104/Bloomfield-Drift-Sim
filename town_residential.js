@@ -83,7 +83,7 @@
               const c = chunk(X, Z), P = (p) => [p[0], gy(p[0], p[1], 0.04), p[1]], tint = (n & 1 ? 0.97 : 1);
               quad(c.walk, P(prev.a), P(cur.a), P(cur.b), P(prev.b), WALK.clone().multiplyScalar(tint), true);
               const j0 = P(cur.a), j1 = P(cur.b); j0[1] += 0.004; j1[1] += 0.004;
-              quad(c.walk, j0, [j0[0] + tx * 0.05, j0[1], j0[2] + tz * 0.05], [j1[0] + tx * 0.05, j1[1], j1[2] + tz * 0.05], j1, JOINT, true);
+              if (Q > 0) quad(c.walk, j0, [j0[0] + tx * 0.05, j0[1], j0[2] + tz * 0.05], [j1[0] + tx * 0.05, j1[1], j1[2] + tz * 0.05], j1, JOINT, true);   // Low: no joints
               out.walkM += 1.5; n++;
               walkLines.push((prev.a[0] + prev.b[0]) / 2, (prev.a[1] + prev.b[1]) / 2, (cur.a[0] + cur.b[0]) / 2, (cur.a[1] + cur.b[1]) / 2);
             }
