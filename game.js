@@ -985,6 +985,7 @@
   seg('segLeaves', S.leaves ? 1 : 0, (v) => { S.leaves = v === '1'; store.set('leaves', S.leaves); W.setLeaves(S.leaves); });
   seg('segTraffic', S.traffic, (v) => { S.traffic = v; store.set('traffic', v); });
   $('segTraffic').parentElement.hidden = !B.buildTraffic;
+  S.peds = store.get('peds', true); seg('segPeds', S.peds ? 1 : 0, (v) => { S.peds = v === '1'; store.set('peds', S.peds); });      // people.js reads game.settings.peds
   seg('segRaceGhost', S.raceGhost ? 1 : 0, (v) => {
     S.raceGhost = v === '1';
     store.set('raceGhost', S.raceGhost);

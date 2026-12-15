@@ -221,5 +221,6 @@
     }
     out.tris = Math.round(out.tris); out.walkM2 = Math.round(out.walkM2); out.runs = runs.length;
     W.streetscape = out;
+    W.sidewalkRuns = runs;   // people.js walks these: [{ s (road), side, pts: [{ X, Z, nx, nz, e (kerb offset), w (walk width), y }] }]
   }
 })();
