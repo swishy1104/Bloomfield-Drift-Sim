@@ -111,7 +111,7 @@
     const dl = sd2(OL.dlo), dlo = fld((x, y) => dl(x, y)), dlo2 = fld((x, y) => dl(x, y) + 0.014), zs = fld((x, y, z) => 0.6 - z, false), bx = [-2.75, -0.54, 0.95, 1.44, 0.55, 1.0];
     reg('gloss', 4, bx, dlo, zs); reg('glass', 6, bx, dlo2, zs);
     const bF = fld(sdLine(-1.685, 1.0, -1.675, 1.41)), bR = fld(sdLine(-1.785, 1.41, -1.795, 1.0)), dF = fld(sdLine(-2.256, 1.0, -2.251, 1.40)), dR = fld(sdLine(-2.233, 1.40, -2.238, 1.0));
-    reg('gloss', 7, bx, dlo, zs, [bF, -1], [bR, -1]); reg('gloss', 7, bx, dlo, zs, [dF, -1], [dR, -1]);
+    reg('gloss', 7, bx, dlo, zs, bF, bR); reg('gloss', 7, bx, dlo, zs, dF, dR);
     // windscreen (black frit border), cowl panel; rear screen
     const xb = (z) => GW(-0.790 + 0.085 * (z / 0.75) * (z / 0.75)), xtp = (z) => GW(-1.64 - 0.035 * (z / 0.62) * (z / 0.62)), xbr = (z) => GW(-0.715 + 0.06 * (z / 0.78) * (z / 0.78));
     const wB = fld((x, y, z) => x - xb(z)), wT = fld((x, y, z) => xtp(z) - x), wS = fld((x, y, z) => z - fzR(x) + 0.03), up = fld((x, y) => 0.94 - y, false);

@@ -96,7 +96,7 @@
     const dl = sd2(OL.dlo), dlo = fld((x, y) => dl(x, y)), dlo2 = fld((x, y) => dl(x, y) + 0.014), zs = fld((x, y, z) => 0.55 - z, false), bx = [-3.05, -0.43, 0.95, 1.42, 0.5, 0.95];
     reg('gloss', 4, bx, dlo, zs); reg('glass', 6, bx, dlo2, zs);
     const bF = fld(sdLine(-1.435, 1.0, -1.445, 1.40)), bR = fld(sdLine(-1.545, 1.40, -1.535, 1.0)), qF = fld(sdLine(-2.595, 1.0, -2.57, 1.40)), qR = fld(sdLine(-2.54, 1.40, -2.565, 1.0));
-    reg('gloss', 7, bx, dlo, zs, [bF, -1], [bR, -1]); reg('gloss', 7, bx, dlo, zs, [qF, -1], [qR, -1]);
+    reg('gloss', 7, bx, dlo, zs, bF, bR); reg('gloss', 7, bx, dlo, zs, qF, qR);
     const xb = (z) => GW(-0.54 + 0.09 * (z / 0.66) * (z / 0.66)), xtp = (z) => GW(-1.50 - 0.04 * (z / 0.58) * (z / 0.58)), xbr = (z) => GW(-0.48 + 0.05 * (z / 0.72) * (z / 0.72));
     const wB = fld((x, y, z) => x - xb(z)), wT = fld((x, y, z) => xtp(z) - x), wS = fld((x, y, z) => z - D.fzR(x) + 0.028), up = fld((x, y) => 0.93 - y, false);
     const wB2 = fld((x, y, z) => x - xb(z) + 0.03), wT2 = fld((x, y, z) => xtp(z) - x + 0.065), wS2 = fld((x, y, z) => z - D.fzR(x) + 0.052), wbx = [-1.5, -0.3, 0.9, 1.44, 0, 0.8];
