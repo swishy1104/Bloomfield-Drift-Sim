@@ -1,5 +1,28 @@
 # Bloomfield Drift changelog
 
+## 0.48.0
+
+### Map
+
+- The Map (T, or the Map button) now covers the whole game world. Zoom all the way out to see Bloomfield, IN-157, US-231 and SR-54 through Switz City to Linton, then drag anywhere and tap any road to drop your car there.
+- Phil Harris Golf Course is drawn on the map with its fairways, greens, bunkers, ponds, cart paths, clubhouse and hole numbers. Place names are labelled.
+- New quick drop: Phil Harris Golf puts you in the course car park facing the clubhouse.
+- The minimap shows the course when you drive there.
+
+### Golf
+
+- Four holes are longer, with new back tees, tee boxes and fairway leading out from them. Trees in the way of the new tee shots were cleared.
+
+  | Hole | Card | Before | Now |
+  |---|---|---|---|
+  | 2 | 366 yd | 271 yd | 337 yd |
+  | 12 | 454 yd | 302 yd | 434 yd |
+  | 13 | 389 yd | 301 yd | 389 yd |
+  | 16 | 338 yd | 172 yd | 284 yd |
+
+- Holes 2 and 16 can't go further back: other holes' greens, tees and lines sit behind them. The tee shot on 12 carries over the corner of hole 3, as it has to on the space available.
+- The old tees stay as forward tee boxes.
+
 ## 0.47.1
 
 - The driving hint (W gas · S brake · …) no longer stays on screen while you walk or play golf, where it covered the club picker. It shows only while you're in a car.
