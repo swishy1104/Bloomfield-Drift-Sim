@@ -259,14 +259,14 @@
     for (let i = pu.blocks.length - 1; i >= 0; i--) { const a = pu.blocks[i]; a.step(dt); if ((a.blockT += dt) > 70 || Math.hypot(a.blockX - X, a.blockZ - Z) > 320) release(a); }
     // reinforcements and roadblocks
     const want = Math.min(UNITS[pu.heat], CAPU[game.settings.quality] || 3);
-    if (pu.units.length < want && (anySee || pu.t < 5) && (spawnT -= dt) <= 0) { spawnT = 3; spawnUnit('unit'); }      // reinforcements only while you are in sight
+    if (pu.units.length < want && (anySee || pu.t < 5) && (spawnT -= dt) <= 0) spawnT = spawnUnit('unit') ? 3 : 0.7;      // reinforcements only while you are in sight
     if (pu.heat >= 3 && anySee && (blockT -= dt) <= 0) { blockT = 28; roadblock(); }
     return near;
   }
   function patrolFrame(dt) {
     const p = pxz(), X = p[0], Z = p[1], c = game.car;
     const want = pu.enabled && allowed() && !pu.active ? (game.settings.quality ? 2 : 1) : 0;
-    if (pu.patrols.length < want && (patrolT -= dt) <= 0) { patrolT = 4; spawnUnit('patrol'); }
+    if (pu.patrols.length < want && (patrolT -= dt) <= 0) patrolT = spawnUnit('patrol') ? 4 : 1;
     for (let i = pu.patrols.length - 1; i >= 0; i--) {
       const a = pu.patrols[i]; a.step(dt);
       if (a.mode !== 'path' || a.s >= a.PS[a.n - 1] - 1) wander(a);
