@@ -20,7 +20,8 @@
        lens cells, pushed in by offset (a number: along the normal; or a function (cx, cy, cz) -> [dx, dy, dz], right side) and facing out
        (colour false: none for that cell).
      sweep(b, path, prof, aOf, closed, col), vPatch(b, poly, xOf, nx, step, pad, uvScale, col), mirror(b, o, io), mark(b), lathe(b, prof, seg, col)
-     tyreGeo(R, w, rb), brakeGeo(rd, w, front, colours), pbr(opts, envIntensity, fix), iblFix, paintFix, honeycomb(), V2
+     tyreGeo(R, w, rb), brakeGeo(rd, w, front, colours), rimSpokes(rimWidth, scale, opt) (alloy wheel), archWells(paint, under, sideZ, arc, cy, zIn),
+     dens(points, n), pbr(opts, envIntensity, fix), iblFix, paintFix, honeycomb(), grain(), V2
      assemble(s, cfg) -> the BD.buildCar result { group, wheels[FL,FR,RL,RR], steer[L,R], brake, setLights(on, beams), noseX, tailX, cockpit }
        cfg: { G: { body: {key: geometry}, wheel: [front, rear] each { tyre, rim, brake, w } }, M: materials, prefix, wheelZ (outer face
        of the tyre, half-width), noseX, tailX (shape frame), dimKeys (materials whose reflections dim at night), lampN, mount (Vector3 in
@@ -365,6 +366,53 @@
     if (o.sipes) { const n = o.sipes; b.col = [0.022, 0.022, 0.023]; for (let k = 0; k < n; k++) { const a = k / n * 2 * PI; for (const s of [-1, 1]) b.add(new T.BoxGeometry(0.006, 0.0035, h * 0.26), M4(Math.cos(a) * (R + 0.0005), Math.sin(a) * (R + 0.0005), s * h * 0.68, 0, 0, a + PI / 2)); } }
     return b.geo();
   }
+  // alloy wheel (car_e300.js's twin-spoke rim generalised): barrel and machined lip, n spoke groups (one or two spokes each) with a concave
+  // dish, machined faces and painted flanks, raised hub with bolts and a plain centre disc (no emblem). sc scales the 19-inch radii
+  // (0.94 for 18-inch, 0.89 for 17-inch). opt: { n, pair, lat0, lat1 (spoke offset from the group centre at hub and rim), hw0, hw1
+  // (spoke half widths), dish, dep, face, flank, dark, cap, bolts }
+  function rimSpokes(rw, sc, opt) {
+    const o = Object.assign({ n: 5, pair: 2, lat0: 0.0105, lat1: 0.031, hw0: 0.0165, hw1: 0.0125, dish: 0.012, dep: 0.034, face: [0.82, 0.83, 0.85], flank: [0.2, 0.205, 0.215], dark: [0.06, 0.06, 0.065], cap: [0.55, 0.56, 0.58], bolts: 5 }, opt || {});
+    const b = new Bld(true), h = rw / 2, fo = h + 0.004, BR = o.flank, MC = o.face, DK = o.dark, S = (r) => r * sc;
+    lathe(b, [[S(0.239), fo - 0.012], [S(0.251), fo - 0.004], [S(0.2565), fo], [S(0.2575), fo - 0.008], [S(0.2505), fo - 0.016]], 64, MC);
+    lathe(b, [[S(0.2505), fo - 0.016], [S(0.236), fo - 0.03], [S(0.232), h * 0.4], [S(0.214), h * 0.1], [S(0.214), -h * 0.55], [S(0.236), -h * 0.8], [S(0.2525), -h * 0.98]], 48, BR);
+    lathe(b, [[S(0.214), -h * 0.4], [S(0.06), -h * 0.4]], 28, DK);
+    const N = 7, dep = o.dep, sides = o.pair === 2 ? [-1, 1] : [0];
+    for (let k = 0; k < o.n; k++) for (const sd of sides) {
+      const pts = [];
+      for (let i = 0; i <= N; i++) {
+        const t = i / N, r = lerp(S(0.07), S(0.238), t), lat = sd * lerp(o.lat0, o.lat1, t) * sc, hw = lerp(o.hw0, o.hw1, t) * sc, a0 = k * 2 * PI / o.n + PI / 2;
+        const wf = fo - 0.006 - o.dish * Math.sin(PI * Math.min(t * 1.1, 1)) - 0.004 * t;
+        pts.push([r, a0 + Math.atan2(lat - hw, r), a0 + Math.atan2(lat + hw, r), wf]);
+      }
+      const v = (r, a, w, c, nx, ny, nz) => { b.col = c; return b.v(Math.cos(a) * r, Math.sin(a) * r, w, nx, ny, nz); };
+      for (let i = 0; i < N; i++) {
+        const [r0, l0, h0, w0] = pts[i], [r1, l1, h1, w1] = pts[i + 1];
+        let a = v(r0, l0, w0, MC, 0, 0, 1), c = v(r0, h0, w0, MC, 0, 0, 1), d = v(r1, h1, w1, MC, 0, 0, 1), e = v(r1, l1, w1, MC, 0, 0, 1); b.tri(a, d, c); b.tri(a, e, d);
+        for (const [s0, s1] of [[l0, l1], [h0, h1]]) {
+          const am = (s0 + s1) / 2 + (s0 === l0 ? -PI / 2 : PI / 2), nx = Math.cos(am), ny = Math.sin(am);
+          a = v(r0, s0, w0, BR, nx, ny, 0); c = v(r0, s0, w0 - dep, BR, nx, ny, 0); d = v(r1, s1, w1 - dep, BR, nx, ny, 0); e = v(r1, s1, w1, BR, nx, ny, 0);
+          s0 === l0 ? (b.tri(a, c, d), b.tri(a, d, e)) : (b.tri(a, d, c), b.tri(a, e, d));
+        }
+      }
+    }
+    lathe(b, [[0.0, fo + 0.002], [S(0.03), fo + 0.002], [S(0.031), fo - 0.001], [S(0.04), fo - 0.004], [S(0.068), fo - 0.007], [S(0.085), fo - 0.02], [S(0.088), fo - 0.04]], 36, BR);
+    lathe(b, [[0, fo + 0.0035], [S(0.026), fo + 0.0035], [S(0.0285), fo + 0.001]], 30, o.cap);
+    for (let k = 0; k < o.bolts; k++) { const a = k * 2 * PI / o.bolts + PI / o.bolts; b.col = [0.7, 0.71, 0.73]; b.add(new T.CylinderGeometry(0.0095, 0.0095, 0.01, 6).rotateX(PI / 2), M4(Math.cos(a) * S(0.056), Math.sin(a) * S(0.056), fo - 0.002)); b.col = DK; b.add(new T.CylinderGeometry(0.0105, 0.0105, 0.003, 12).rotateX(PI / 2), M4(Math.cos(a) * S(0.056), Math.sin(a) * S(0.056), fo - 0.0055)); }
+    return b.geo();
+  }
+  // wheel wells: a dark liner from just inside the arch lip to the inner wall, a painted return at the lip (arc: side-view points [x, y])
+  function archWells(paint, under, sideZ, arc, cy, zIn) {
+    const cx = (arc[0][0] + arc[arc.length - 1][0]) / 2, [o, io] = mark(under), [o2, io2] = mark(paint), path = arc.map((q) => [q[0], q[1], sideZ(q[0], q[1])]);
+    for (const [b, z0, z1] of [[paint, 0, 0.022], [under, 0.02, 0.34]]) {
+      const s0 = b.p.length / 3;
+      for (const q of path) { const nx = cx - q[0], ny = cy - q[1], l = Math.hypot(nx, ny); if (b.c) b.col = [0.7, 0.7, 0.7]; b.v(q[0], q[1], q[2] - z0, nx / l, ny / l, 0); b.v(q[0], q[1], Math.min(q[2] - z1, zIn), nx / l, ny / l, 0); }
+      for (let i = 0; i < path.length - 1; i++) { const A = s0 + i * 2; b.tri(A, A + 2, A + 3); b.tri(A, A + 3, A + 1); }
+    }
+    const s0 = under.p.length / 3; under.v(cx, cy, zIn, 0, 0, 1); for (const q of arc) under.v(q[0], q[1], zIn, 0, 0, 1); for (let i = 1; i < arc.length; i++) under.tri(s0, s0 + i, s0 + i + 1);
+    mirror(under, o, io); mirror(paint, o2, io2);
+  }
+  // polyline densified: n points per segment
+  const dens = (pts, n) => { const o = []; for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < n; k++) { const t = k / n; o.push([lerp(pts[i][0], pts[i + 1][0], t), lerp(pts[i][1], pts[i + 1][1], t)]); } o.push(pts[pts.length - 1]); return o; };
   // brake disc (vented ring, dark hat) and caliper on the knuckle (it steers, does not spin); col: { disc, hat, caliper }
   function brakeGeo(rd, w, front, col, inset) {
     const b = new Bld(true), wc = w / 2 - (inset || 0.095), th = front ? 0.028 : 0.022, C = col || {}, DI = C.disc || [0.36, 0.36, 0.37], HT = C.hat || [0.12, 0.12, 0.12], CA = C.caliper || [0.2, 0.2, 0.21];
@@ -448,7 +496,7 @@
 
   B.carKit = {
     mono, smin, sstep, clamp, lerp, lin, qinv, sd2, sdLine, sdRBox, superPoly, M4, nrm3, V2, PO,
-    Bld, body, fld, region, sweep, ring, vPatch, mirror, mark, lathe, slab, tyreGeo, brakeGeo,
+    Bld, body, fld, region, sweep, ring, vPatch, mirror, mark, lathe, slab, tyreGeo, brakeGeo, rimSpokes, archWells, dens,
     pbr, iblFix, paintFix, honeycomb, grain, finishMaterials, assemble, NR, RB,
   };
 })();
