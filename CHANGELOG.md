@@ -1,5 +1,27 @@
 # Bloomfield Drift changelog
 
+## 0.44.0
+
+### Damage
+
+- Cars now take visible damage: dents where you hit, scraped paint, cracked lamps and glass, and steam or smoke from a badly hit bonnet. Impacts make crunch and scrape sounds.
+- A small car outline above the minimap shows which panels are damaged.
+- Options > Damage: Off, Visual (default) or Full. Full adds a steering pull after front-corner hits, a lower top speed after heavy front hits, and punctures. Every effect is capped so the car stays drivable.
+- Repair by changing cars, pressing Reset or R, or paying in the career garage.
+
+### Fixes after the 0.43 merge
+
+- Police: the bust screen no longer sticks and the next chase no longer busts instantly. You can't escape a chase by starting a race, using the map drop, or buying golf. Police come back after golf. The flashers sit on the Crown Vic's light bar, and the L key only lights your own car.
+- Career: locked events no longer pay out from the Races panel. Map drops can't finish deliveries or taxi fares. Events can't start in the middle of a golf round. The Getting Started card closes with Enter, Escape or the gamepad, and closes itself after 12 seconds.
+- Rain slows rivals and police in corners as well as you. Picking Clear dries the roads at once.
+- Traffic now brakes for police and rival cars.
+- Grass no longer grows through sidewalks and front walks. The sky follows the Graphics setting. Wet roads reflect the new street lights, and downtown lamps light up at dusk.
+- Golf no longer takes the L and Space keys while you are driving.
+
+### Performance
+
+- Rival, police, ghost and parked cars switch to a simple stand-in model at a distance, which cuts up to about 20% of draw calls during races.
+
 ## 0.43.0
 
 ### Cars
