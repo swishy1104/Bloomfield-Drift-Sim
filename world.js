@@ -666,7 +666,8 @@
     const TIMES = {
       golden: { dir: [-0.62, 0.5, 0.6], sun: 0xffe2b8, si: 1.85, sky: 0xcfe0ff, gnd: 0x9a7a48, hi: 0.95, fog: 0xf0d8b0, fd: 0.00019, zen: [0.17, 0.40, 0.80], hor: [0.95, 0.80, 0.60], glow: [1.0, 0.62, 0.28], cloud: [1.0, 0.97, 0.93], exp: 1.05, win: 0.1 },
       midday: { dir: [-0.22, 0.86, 0.46], sun: 0xfff6e6, si: 2.0, sky: 0xd4e4ff, gnd: 0x8c8660, hi: 1.0, fog: 0xdbe6ee, fd: 0.00015, zen: [0.13, 0.36, 0.84], hor: [0.74, 0.85, 0.95], glow: [1.0, 0.92, 0.75], cloud: [1.0, 1.0, 1.0], exp: 1.0, win: 0 },
-      dusk: { dir: [-0.9, 0.13, 0.42], sun: 0xff9050, si: 1.35, sky: 0x8f9ccc, gnd: 0x6a503c, hi: 0.72, fog: 0xd9a184, fd: 0.00024, zen: [0.10, 0.17, 0.42], hor: [0.99, 0.58, 0.32], glow: [1.0, 0.45, 0.16], cloud: [0.86, 0.66, 0.62], exp: 1.12, win: 1.25 },
+      dusk: { dir: [-0.9, 0.085, 0.42], sun: 0xff9050, si: 1.35, sky: 0x8f9ccc, gnd: 0x6a503c, hi: 0.72, fog: 0xd9a184, fd: 0.00024, zen: [0.10, 0.17, 0.42], hor: [0.99, 0.58, 0.32], glow: [1.0, 0.45, 0.16], cloud: [0.86, 0.66, 0.62], exp: 1.12, win: 1.25 },
+      dawn: { dir: [0.92, 0.1, 0.36], sun: 0xffb07a, si: 1.3, sky: 0xa8b4d8, gnd: 0x6e5a48, hi: 0.78, fog: 0xc8b4b8, fd: 0.00028, zen: [0.12, 0.22, 0.48], hor: [0.96, 0.70, 0.55], glow: [1.0, 0.6, 0.35], cloud: [0.95, 0.78, 0.74], exp: 1.12, win: 0.6 },   // sunrise in the east-south-east, a cool morning haze
       // night: the directional light is the moon (low in the east-south-east, so it still casts the shadows), the sky draws stars and the moon
       night: { dir: [0.84, 0.3, 0.34], sun: 0x9db4ff, si: 0.3, sky: 0x40507e, gnd: 0x141519, hi: 0.22, fog: 0x0e1424, fd: 0.00042, zen: [0.004, 0.007, 0.02], hor: [0.04, 0.05, 0.09], glow: [0.02, 0.025, 0.035], cloud: [0.035, 0.04, 0.055], exp: 1.45, win: 1.5, night: 1 },
     };
@@ -676,7 +677,7 @@
       sunDir.set(t.dir[0], t.dir[1], t.dir[2]).normalize(); sun.color.copy(lin(t.sun)); sun.intensity = t.si;
       hemi.color.copy(lin(t.sky)); hemi.groundColor.copy(lin(t.gnd)); hemi.intensity = t.hi;
       scene.fog.color.copy(lin(t.fog)); scene.fog.density = t.fd;
-      u.zen.value.fromArray(t.zen); u.hor.value.fromArray(t.hor); u.glow.value.fromArray(t.glow); u.cloud.value.fromArray(t.cloud); u.night.value = t.night || 0;
+      if (u.zen) { u.zen.value.fromArray(t.zen); u.hor.value.fromArray(t.hor); u.glow.value.fromArray(t.glow); u.cloud.value.fromArray(t.cloud); u.night.value = t.night || 0; }   // the fallback sky (sky.js replaces it)
       if (t.night && !lampLight && W.streets) lampLight = lampLights();
       if (lampLight) lampLight.visible = !!t.night;
       const rm = t.night ? roadNight() : W.kit.roadMat, was = rm === W.kit.roadMat ? nightRoad : W.kit.roadMat;
@@ -717,12 +718,14 @@
     }
     W.setTime('golden'); W.sun = sun; W.hemi = hemi; W.sky = sky;
     scene.add(hemi, sun, sun.target);
+    if (B.initAtmosphere) B.initAtmosphere({ scene, W, sky, sun, hemi, TIMES });      // sky.js: physical sky, clouds, weather-matched light and fog
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.35; sun.shadow.camera.near = 10; sun.shadow.camera.far = 700;
     let nearR = 75, farK = [1, 1, 0.6, 0.38];
     W.setLeaves = (on) => { leaves.visible = on; };      // falling leaves around the camera (Options)
     /** 0 low (no shadows), 1 medium, 2 high. Safe to call at any time. */
+    let shE = 85, shSz = 2048;
     W.setQuality = function (q) {
-      sun.castShadow = q > 0; const sz = q > 1 ? 2048 : 1024, e = q > 1 ? 85 : 60, sc = sun.shadow.camera;
+      sun.castShadow = q > 0; const sz = q > 1 ? 2048 : 1024, e = q > 1 ? 85 : 60, sc = sun.shadow.camera; shE = e; shSz = sz;
       if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
       sun.shadow.mapSize.set(sz, sz); sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.updateProjectionMatrix();
       nearR = [45, 75, 105][q]; farK = [[1, 0.45, 0.25, 0.12], [1, 0.8, 0.5, 0.3], [1, 1, 0.6, 0.38]][q];   // far-tree density by distance band (phones draw half the woods) lg.setDrawRange(0, [140, 320, 520][q]);
@@ -733,10 +736,17 @@
     const leafTex = canvasTex(32, 32, (g) => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(16, 16, 13, 7, 0.6, 0, 7); g.fill(); });
     const leaves = new T.Points(lg, new T.PointsMaterial({ size: 0.34, map: leafTex, vertexColors: true, transparent: true, alphaTest: 0.4, sizeAttenuation: true })); leaves.frustumCulled = false; scene.add(leaves);
 
-    let lodT = 0;
+    let lodT = 0; const shF = new T.Vector3(), shC = new T.Vector3(), shR = new T.Vector3(), shU = new T.Vector3();
     W.update = function (dt, t, cam, focus) {
       sky.position.copy(cam.position); sky.material.uniforms.time.value = t; W.wind.value = t;
-      sun.position.copy(focus).addScaledVector(sunDir, 300); sun.target.position.copy(focus);
+      // shadow frustum fitted to what the camera sees (pushed 40 % of its half-width ahead of the focus along the view) and snapped
+      // to whole shadow texels in the light's own frame, so the shadows stay put instead of crawling as the car moves
+      shF.set(focus.x - cam.position.x, 0, focus.z - cam.position.z); const fl = shF.length();
+      shC.copy(focus); if (fl > 0.5) shC.addScaledVector(shF, 0.4 * shE / fl);
+      shR.set(0, 1, 0).cross(sunDir).normalize(); shU.copy(sunDir).cross(shR);
+      const tx = 2 * shE / shSz, a = shC.dot(shR), b = shC.dot(shU);
+      shC.addScaledVector(shR, Math.round(a / tx) * tx - a).addScaledVector(shU, Math.round(b / tx) * tx - b);
+      sun.position.copy(shC).addScaledVector(sunDir, 300); sun.target.position.copy(shC);
       for (const f of W.animated) f(t, dt, cam);
       if (leaves.visible) for (let k = 0; k < LN; k++) {   // leaves drift down around the camera and wrap
         let x = lp[3 * k] + (Math.sin(t * 0.9 + lph[k]) * 1.4 + 1.1) * dt, y = lp[3 * k + 1] - (0.9 + (k % 5) * 0.16) * dt, z = lp[3 * k + 2] + Math.cos(t * 0.7 + lph[k]) * 1.2 * dt;
