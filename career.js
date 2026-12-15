@@ -18,7 +18,9 @@
      The Drift build already runs coilovers, an angle kit and extra power: tyres and suspension give it half the gain, so it keeps its feel.
    - GOLF: a finished round (BD.golf.inRound true -> false, newest entry of the golf.rounds store) pays by net score against par.
    - TOASTS: reward cards top right (title, + cash, + rep, a note), level-up cards; the HUD tracker under the cash shows the level.
-   - CAREER PAGE (main-menu Career, the HUD Career button, K): level and rep bar, cash, stats, every career event by type with its
+   - ONBOARDING: four short cards on the first drive (career, event markers, a first goal with Show me, the police and their
+     Options switch), once (bd.career.onboard). A new player starts with $500.
+   - CAREER PAGE (main-menu Career, the HUD Career button, K): Next up (the first open event with no medal), Featured, level and rep bar, cash, stats, every career event by type with its
      medal / stars / best and Start or Show on map, the town map with the event markers, Free garage, and Reset career (two clicks).
    Store (bd.career): { v, rep, owned[], ups { car: { tyres, brakes, power, suspension } }, stats, paid { key: stars }, medals { event: 1..3 },
      golfSeen, free }. Reset clears it and sets the cash back to $500 (golf scores, best times and challenge progress stay).
@@ -349,7 +351,7 @@
   oNext.onclick = () => { oNext.blur(); onbShow(oi + 1); };
   oSkip.onclick = () => { oSkip.blur(); onbShow(STEPS.length); };
   oGo.onclick = () => { oGo.blur(); const e = B.events && (B.events.byId['tx-square'] || B.events.byId['sr-hollar']); if (e) B.events.showOnMap(e); onbShow(oi + 1); };
-  game.on('drive', () => { if (!store.get('career.onboard', 0) && oi < 0) setTimeout(() => { if (game.mode === 'drive') onbShow(0); }, 1200); });
+  game.on('drive', () => { if (!store.get('career.onboard', 0) && oi < 0) setTimeout(() => { if (game.mode === 'drive' && !store.get('career.onboard', 0) && oi < 0) onbShow(0); }, 1200); });
   /** The career's suggestion: the first open event (ladder order, then by level) with no medal yet. */
   function nextUp() {
     const ev = B.events; if (!ev) return null; const l = level();

@@ -7,15 +7,24 @@
    - HEAT 1-5: rises every 35 s x heat of chase and with each ram. Units: 1 / 2 / 3 / 3 / 4 (capped 2 / 3 / 4 by graphics level),
      faster and grippier with heat (28 -> 44 m/s, 7.4 -> 9 m/s2). Units drive the road graph to the player's last known position
      (re-planned every 0.9 s) and switch to direct pursuit inside 45 m with a clear view. Reinforcements arrive from out of view.
-   - ROADBLOCKS from heat 3, every 28 s: two cruisers across the road 170-230 m ahead of the player (BD.ai.roadAhead), solid to the car.
+   - TACTICS with the player in sight inside 45 m: from heat 3 the second-nearest unit gets in front and brakes and the next two take
+     the sides (box-in); from heat 4 the nearest lines up on a rear quarter, matches speed and turns in: a PIT (a yaw kick on the car,
+     at most once every 9 s).
+   - ROADBLOCKS from heat 3, every 28 s: two cruisers in a staggered chevron 170-230 m ahead on the player's likely route (along the
+     road to the job or map objective when there is one, else along the road they are on), solid to the car. From heat 4 a SPIKE
+     STRIP 45 m before it: each tyre that crosses it goes down over about 14 s through physics.js's puncture hook (car.flat[i]);
+     every tyre is changed when the chase ends.
+   - SEARCH: out of sight, the units drive to points inside a circle round the last sighting (70 m, growing 14 m a second to 280 m),
+     drawn on the minimap in blue.
+   - BUST SEQUENCE: the car is held, the camera circles it for 2.8 s under a BUSTED title, then the fine.
    - ESCAPE: no unit sees the player (160 m + 20 m per heat, building-free line) for 6 s + 2 s per heat: the police give up; the
-     career pays $150 x heat and 8 x heat rep. BUSTED: under 2.5 m/s with a unit within 8 m for 3 s: a fine of $200 x heat + $100 per
-     ram (taken from the wallet, as much as there is), -5 x heat rep.
+     career pays $150 x heat and 8 x heat rep. BUSTED: under 2.5 m/s with a unit within 8 m for 3 s: a fine of ($150 x heat + $100 per
+     ram) x (0.45 + 0.08 x career level, at most 1) (from the wallet, as much as there is), -5 x heat rep.
    - HUD: a heat panel under the race box (stars, what is happening, the escape or bust meter); units flash red and blue on the minimap;
      light bars flash (one additive Points draw for every unit); a synthesised siren (Web Audio: wail at range, yelp up close, panned to
      the nearest unit's side, scaled by the master volume) while a chase is on.
    Options: a Police On / Off row (bd.police). Public: BD.pursuit = { active, heat, state 'idle' | 'chase' | 'evade', units, patrols,
-   blocks, start(heat, why), end(), setEnabled(bool), enabled, debug }. Emits on BD.game: 'pursuit' (heat, why), 'escaped' (heat),
+   blocks, searchR, start(heat, why), end(), setEnabled(bool), enabled, debug (counters; roadblock(), strip(X, Z, tx, tz) for tools) }. Emits on BD.game: 'pursuit' (heat, why), 'escaped' (heat),
    'busted' (fine). No per-frame allocations: fixed agent pools, scratch arrays, cached HUD text. */
 (function () {
   'use strict';

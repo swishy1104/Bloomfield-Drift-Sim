@@ -9,6 +9,8 @@
      centreline) with acceleration, braking and grip limits, slow for or swerve round the player and each other, or drive DIRECT to a
      moving target (a police car closing in, off-road if it must); pushed out of walls by W.collide; two circles each in W.dynamic, so
      the player's car bumps them (game.js) and hit() reports the knock.
+   Per driver: look (m ahead it watches for you) and swerve (m it moves over): short and small = a driver who leans on you;
+   laneAuto keeps right like traffic.js (min(hw / 2, 2.1)); every lane stays 1.1 m inside the kerb (paths carry the road half-width PW).
    Public: BD.ai = { ready, net (once built), path(x0, z0, x1, z1, out, append) -> metres or 0, locate(X, Z, maxD) -> { ri, k, d } | null,
      agent(opts) -> Agent, agents (live list), roadAhead(X, Z, hx, hz, metres) -> [X, Z, tx, tz] | null }.
    Agent: { on, x, z (world), hx, hz (heading), v, s, n, mode 'path' | 'direct' | 'hold', lat, latT, spec, view, hits, lastHit,

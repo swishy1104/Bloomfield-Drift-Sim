@@ -3,8 +3,10 @@
    Types (TYPES): race     the preset races (game.js PRESETS), medals on average speed over the course's gate-to-gate length;
                   trial    time trials on real streets (Downtown Grid, East Spring Street, Furnace Road, Railroad Street,
                            North Washington Street), bronze / silver / gold times;
-                  street   street races against 2-3 AI cars (BD.ai agents on the road graph, the race's own gates; rubber band of
-                           +-8 % at 80 m); pays by finishing place;
+                  street   the RIVAL LADDER: five street races against named rivals (RIVALS: Cody Briggs, Dust Harker, Kayla Moore,
+                           Ray Tolliver, Vance Kettering), each with a car and a way of driving (grip, pace, how close they run to
+                           you), BD.ai agents on the race's gates; a rubber band of at most 4 % (at 120 m); each rung opens when the
+                           one before it is won; the last is the Courthouse Crown, two night laps of downtown; pays by place;
                   delivery job boards at real businesses (Ruler Foods, Genevas Pizza, NAPA Auto Parts, the feed store, the hardware
                            store): drive the load to another real place against the clock; crashes damage the load and the pay;
                   taxi     taxi stands (courthouse square, Huck's, Dollar General): pick a fare up nearby and drive them to a real
@@ -12,6 +14,8 @@
                   drift    challenges.js's eight drift zones (score tiers = its stars; the career pays each new star).
    Race, trial and street events run on game.js's race system (BD.game.startRace with a course object: gates, countdown, ghost,
    splits, finish screen); the events add the medal, the rivals and the payout. Business names appear only as plain text.
+   Featured (e.featured): the Taco Bell Run (night) and the Courthouse Crown head the career page.
+   Course starts that snap onto a cross street slide along the first leg (startAlong). Job pay grows 7 % a career level.
    Starting: park inside a marker (under 5 m/s) and press F, pad D-pad up, or click the card; the career page's Start goes there.
    HUD: the prompt card (bottom centre), the job box (top centre: where to, time left, damage or comfort), the race position under
    the race timer, a compass ring on the minimap (N E S W and a gold pointer to the current objective: a job's stop or a map target).
