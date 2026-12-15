@@ -183,7 +183,8 @@
   // ------------------------------------------------------------------ state
   let W, scene, C, GW, G, el = null, built = false, errOnce = false, lateReg = false, hudT = 0, pvDirty = true, gridHole = -1, acc = 0, holdT = 0, camOwned = false, aimWas = false, camMode = 0, lastTarget = null;
   let finalTotals = null;
-  const R = { on: false, mode: 'stroke', holesN: 18, holeIdx: 0, hole: null, stroke: 0, card: [], opp: [], par: 0, phase: 'off', club: 0, aim: 0, traj: 0, power: 1, err: 0, putt: false, wind: { spd: 0, dir: 0 }, ball: [0, 0], set: 'rental', clubs: CLUBS.map((c) => c.id), t: 0, prev: [0, 0, 0], lieF: 1, msg: '', shotDir: 0, pen: 0, last: { carry: 0, total: 0 }, done: false };
+  const SW = { kind: 'full', club: '7i', back: 0, t: -1, down: 0.26, x: 0, y: 0, aim: 0, power: 0, err: 0 };      // the swing the golfer model plays (golf_golfer.js): kind, meter back, t from the accuracy click, impact at down
+  const R = { swing: SW, on: false, mode: 'stroke', holesN: 18, holeIdx: 0, hole: null, stroke: 0, card: [], opp: [], par: 0, phase: 'off', club: 0, aim: 0, traj: 0, power: 1, err: 0, putt: false, wind: { spd: 0, dir: 0 }, ball: [0, 0], set: 'rental', clubs: CLUBS.map((c) => c.id), t: 0, prev: [0, 0, 0], lieF: 1, msg: '', shotDir: 0, pen: 0, last: { carry: 0, total: 0 }, done: false };
   const M = { v: 0 }, cam = [0, 0, 0, 0, 0, 0, 55], fl = { yaw: 0, pitch: 0.22, dist: 6 }, cp = { x: 0, y: 0, h: 0, ok: false }, held = new Set(), padPrev = new Uint8Array(16), tmp = { x: 0, y: 0 };
   const padMap = { KeyA: 'ArrowLeft', KeyD: 'ArrowRight', KeyW: 'ArrowUp', KeyS: 'ArrowDown' };
 
@@ -208,14 +209,14 @@
     camMode = 0; cp.ok = false; save(); return true;
   }
   function startHole(i) {
-    R.holeIdx = i; R.hole = C.holes[i]; R.stroke = 0; R.putt = false; R.traj = 0; R.pen = 0; if (el) el.drop.hidden = true;
+    SW.t = -1; R.holeIdx = i; R.hole = C.holes[i]; R.stroke = 0; R.putt = false; R.traj = 0; R.pen = 0; if (el) el.drop.hidden = true;
     placeBall(R.hole.tee[0], R.hole.tee[1]); R.phase = 'walk'; autoClub(); aimDefault(); R.aim = aimAt(lastTarget);
     if (GW.flag) GW.flag(R.hole.n, true);
     toast('Hole ' + R.hole.n + ' · Par ' + R.hole.par + ' · ' + R.hole.yards + ' yd'); M.v = 0; cp.ok = false; pvDirty = true;
   }
   function placeBall(x, y) { b.x = x; b.y = y; b.h = GW.heightAt(x, y) + PHYS.R; b.vx = b.vy = b.vh = 0; b.mode = 2; b.surf = GW.surfaceAt(x, y); R.ball[0] = x; R.ball[1] = y; G.ball.visible = R.on; }
   function endRound(quiet) {
-    R.on = false; R.phase = 'off'; R.done = false; finalTotals = null; store.set('round', null); B.golf.saved = null; held.clear();
+    SW.t = -1; R.on = false; R.phase = 'off'; R.done = false; finalTotals = null; store.set('round', null); B.golf.saved = null; held.clear();
     aimWas = false;
     if (el) { el.root.hidden = true; el.meter.classList.remove('on'); el.drop.hidden = true; document.getElementById('hud').classList.remove('golf', 'golfAim'); }
     if (G) { G.ball.visible = G.pv.visible = G.trail.visible = G.mark.visible = G.grid.visible = false; }
@@ -279,6 +280,7 @@
   function selClub(i) {
     i = clamp(i | 0, 0, PT); if (!R.clubs.includes(CLUBS[i].id)) { let j = i; while (j <= PT && !R.clubs.includes(CLUBS[j].id)) j++; if (j > PT) { j = i; while (j >= 0 && !R.clubs.includes(CLUBS[j].id)) j--; } i = Math.max(0, j); }
     R.club = i; if (i === PT) R.putt = true; else if (R.putt) R.putt = false;
+    if (SW.t < 0) setSwing();
     pvDirty = true; if (el) for (const c of el.clubs.children) c.classList.toggle('on', c.dataset.i == i);
   }
   function cycleClub(d) { let i = R.club; for (let k = 0; k <= PT; k++) { i = (i + d + PT + 1) % (PT + 1); if (R.clubs.includes(CLUBS[i].id)) break; } selClub(i); }
@@ -304,7 +306,7 @@
       launch(b, R.aim + gauss() * noise * DEG, v, lan * DEG, spin * RPM, side * RPM); R.lieF = lieF;
       snd(c.wood ? 180 : 240, 0.03, 0.5); snd(2200, 0.01, 0.15);
     }
-    R.phase = 'flight'; acc = 0; cp.ok = false; G.trail.geometry.setDrawRange(0, 0); G.trailN = 0; G.trail.visible = true; G.mark.visible = false; G.pv.visible = false; el.meter.classList.remove('on');
+    if (SW.t < SW.down) SW.t = SW.down; R.phase = 'flight'; acc = 0; cp.ok = false; G.trail.geometry.setDrawRange(0, 0); G.trailN = 0; G.trail.visible = true; G.mark.visible = false; G.pv.visible = false; el.meter.classList.remove('on');
     if (B.game) B.game.emit('golfShot', c.id, power);
   }
   // the ball came to rest (or splashed, or dropped): rules
@@ -346,15 +348,27 @@
   // ------------------------------------------------------------------ the swing meter
   function click() {
     const ph = R.phase;
-    if (ph === 'walk') { if (!near()) { toast('Walk to your ball'); return; } R.phase = 'address'; M.v = 0; el.meter.classList.add('on'); pvDirty = true; cp.ok = false; }
+    if (ph === 'walk') { if (!near()) { toast('Walk to your ball'); return; } R.phase = 'address'; M.v = 0; el.meter.classList.add('on'); pvDirty = true; cp.ok = false; setSwing(); }
     else if (ph === 'address') { R.phase = 'power'; M.v = 0; R.power = 0; }
-    else if (ph === 'power') { R.power = clamp(M.v, 0.02, METER.up); if (R.putt || R.club === PT) shoot(R.power, 0); else { R.phase = 'acc'; } }
-    else if (ph === 'acc') shoot(R.power, M.v);
+    else if (ph === 'power') { R.power = clamp(M.v, 0.02, METER.up); if (R.putt || R.club === PT) strike(R.power, 0); else { R.phase = 'acc'; } }
+    else if (ph === 'acc') strike(R.power, M.v);
     else if (ph === 'drop') drop(0);
   }
+  // the swing the golfer plays: the stance from the club and the distance (full, chip, putt), the spot and the aim at address;
+  // strike() starts the downswing at the accuracy click and the ball leaves at impact (SW.down later), so the meter and the model agree
+  function setSwing() {
+    const c = CLUBS[R.club].id, G2 = B.golfer; SW.club = c; SW.kind = G2 ? G2.kindFor(c, distPin(), R.putt || R.club === PT) : R.putt ? 'putt' : 'full'; SW.down = G2 ? G2.downTime(SW.kind) : 0; SW.x = b.x; SW.y = b.y; SW.aim = R.aim;
+  }
+  function strike(power, err) {
+    SW.power = power; SW.err = err; SW.aim = R.aim; SW.x = b.x; SW.y = b.y; el.meter.classList.remove('on');
+    if (!SW.down || !(B.player && B.player.onFoot)) { SW.t = -1; shoot(power, err); return; }
+    R.phase = 'strike'; SW.t = 0;
+  }
   function meterStep(dt) {
-    if (R.phase === 'power') { M.v += METER.speed * dt; if (M.v >= METER.up) { M.v = METER.up; R.power = METER.up; if (R.putt || R.club === PT) shoot(METER.up, 0); else R.phase = 'acc'; } if (R.putt) pvDirty = true; }
-    else if (R.phase === 'acc') { M.v -= METER.speed * dt; if (M.v <= METER.low) shoot(R.power, METER.low); }
+    if (R.phase === 'power') { M.v += METER.speed * dt; if (M.v >= METER.up) { M.v = METER.up; R.power = METER.up; if (R.putt || R.club === PT) strike(METER.up, 0); else R.phase = 'acc'; } if (R.putt) pvDirty = true; }
+    else if (R.phase === 'acc') { M.v -= METER.speed * dt; if (M.v <= METER.low) strike(R.power, METER.low); }
+    if (R.phase === 'power') SW.back = M.v; else if (R.phase === 'acc') SW.back = R.power; else if (R.phase === 'address' || R.phase === 'walk') SW.back = 0;
+    if (SW.t >= 0) { SW.t += dt; if (R.phase === 'strike' && SW.t >= SW.down) shoot(SW.power, SW.err); else if (SW.t > 3) SW.t = -1; }
   }
 
   // ------------------------------------------------------------------ preview (shot shape / read the break) and the green grid
@@ -392,10 +406,12 @@
   // ------------------------------------------------------------------ cameras
   function releaseCam() { if (camOwned && B.game && B.game.cam === cam) B.game.cam = null; camOwned = false; }
   function updateCam(dt) {
-    const ph = R.phase, own = ph === 'address' || ph === 'power' || ph === 'acc' || ph === 'flight' || ph === 'drop' || ((ph === 'walk' || ph === 'holed') && !(B.player && B.player.onFoot !== undefined));
+    const ph = R.phase, own = ph === 'address' || ph === 'power' || ph === 'acc' || ph === 'strike' || ph === 'flight' || ph === 'drop' || ((ph === 'walk' || ph === 'holed') && !(B.player && B.player.onFoot !== undefined));
     if (!own) { releaseCam(); return; }
     const ax = Math.cos(R.aim), ay = Math.sin(R.aim), putt = R.putt || R.club === PT; let px, py, ph2, lx, ly, lh, fov = 55;
-    if (ph === 'flight') {
+    if (ph === 'flight' && SW.t >= 0 && SW.t - SW.down < 0.55 && camOwned && B.player && B.player.onFoot) {      // hold the address view through the follow-through, turning to the ball
+      cam[3] += (b.x - cam[3]) * Math.min(1, dt * 6); cam[4] += (b.h - cam[4]) * Math.min(1, dt * 6); cam[5] += (-b.y - cam[5]) * Math.min(1, dt * 6); cp.x = cam[0]; cp.y = -cam[2]; cp.h = cam[1]; cp.ok = true; B.game.cam = cam; return;
+    } else if (ph === 'flight') {
       const dx = Math.cos(R.shotDir), dy = Math.sin(R.shotDir), back = putt ? 3.5 : 11, up = putt ? 1.5 : 3.6;
       const tx = b.x - dx * back, ty = b.y - dy * back, th = Math.max(b.h + up, groundAt(tx, ty) + 1.3), k = cp.ok ? 1 - Math.exp(-dt * 3.2) : 1;
       cp.x += (tx - cp.x) * k; cp.y += (ty - cp.y) * k; cp.h += (th - cp.h) * k; cp.ok = true;
@@ -424,7 +440,7 @@
     R.t += dt; readPad(dt);
     const aiming = R.phase === 'address' || R.phase === 'power' || R.phase === 'acc';
     if (aiming || (R.phase === 'walk' && !B.player)) { const turn = (held.has('ArrowLeft') ? 1 : 0) - (held.has('ArrowRight') ? 1 : 0); if (turn) { R.aim += turn * dt * (R.putt ? 0.18 : 0.45); pvDirty = true; } }
-    meterStep(dt);
+    meterStep(dt); if (aiming) SW.aim = R.aim;
     if (R.phase === 'flight') {
       const w = windNow(); acc = Math.min(acc + dt, 0.25);
       while (acc >= PHYS.dt && b.mode < 2) { step(b, PHYS.dt, false, w.x, w.y); acc -= PHYS.dt; }
@@ -541,6 +557,7 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
     else if (ph === 'address') m = (R.putt ? 'Aim ← → · ' : 'Aim ← → · ↑ ↓ trajectory · ') + (B.game.isTouch ? 'SWING starts the meter' : 'Space starts the meter') + (R.pvCarry && !R.putt ? ' · preview carry ' + Math.round(R.pvCarry * YD) + ' yd' : R.putt ? ' · read the break: the dotted line' : '');
     else if (ph === 'power') m = R.putt ? 'Click for the distance: ' + (M.v * puttMax()).toFixed(1) + ' m' : 'Click for power';
     else if (ph === 'acc') m = 'Click on the red line · early = slice, late = hook';
+    else if (ph === 'strike') m = '';
     else if (ph === 'flight') m = b.mode === 1 ? 'Rolling · ' + Math.round(b.carry * YD) + ' yd carry' : Number.isNaN(b.landX) ? Math.round(hyp(b.x - b.x0, b.y - b.y0) * YD) + ' yd · ' + Math.round(b.h - GW.heightAt(b.x0, b.y0)) + ' m high' : '';
     else if (ph === 'drop') m = '';
     else if (ph === 'holed' && !range) m = 'Carry ' + Math.round(R.last.carry * YD) + ' · total ' + Math.round(R.last.total * YD) + ' yd';

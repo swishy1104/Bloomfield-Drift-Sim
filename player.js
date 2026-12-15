@@ -110,6 +110,7 @@
 
   // ------------------------------------------------------------------ the person
   function buildPerson() {
+    if (B.golfer) { const gf = B.golfer.make(B.golfer.LOOKS[0]); gf.group.visible = false; scene.add(gf.group); return { group: gf.group, golfer: gf, act: { speed: 0, golf: null } }; }      // golf_golfer.js: the articulated golfer
     const g = new T.Group(), M = { shirt: std(0xf6ead3, 0.85), pants: std(0x2a2c33, 0.9), skin: std(0xc98f68, 0.7), cap: std(0xc8202b, 0.7), shoe: std(0x1b1a1c, 0.6), bag: std(0x3a2a1c, 0.8), chrome: std(0xd8dadd, 0.3, 0.8) };
     const legs = [], arms = [];
     for (const sd of [-1, 1]) {
@@ -317,7 +318,9 @@
     const golfing = !!(B.golf && B.golf.camActive);       // golf owns the keys and the camera while the player addresses the ball
     let ix = 0, iy = 0, run = 0;
     const gs = golfing && B.golf.state, gph = gs && gs.phase;
-    if (gph === 'address' || gph === 'power' || gph === 'acc') { const a = gs.aim; pl.x = gs.ball[0] + Math.sin(a) * 0.8; pl.y = gs.ball[1] - Math.cos(a) * 0.8; pl.psi = a + PI / 2; pl.v = 0; }      // the stance: a right-hander beside the ball, facing it, the target on the left
+    const sw = gs && gs.swing, stance = !!gs && (gph === 'address' || gph === 'power' || gph === 'acc' || gph === 'strike' || (sw && sw.t >= 0 && sw.t < 2.6 && (gph === 'flight' || gph === 'holed')));
+    if (stance && person.golfer) { const f = sw.aim - PI / 2, off = B.golfer.stanceOffset(sw.club, sw.kind, person.golfer.look.h); pl.x = sw.x - Math.cos(f) * off; pl.y = sw.y - Math.sin(f) * off; pl.psi = f; pl.v = 0; }      // the stance: a right-hander facing the ball, the target on the left (-Z)
+    else if (gph === 'address' || gph === 'power' || gph === 'acc') { const a = gs.aim; pl.x = gs.ball[0] + Math.sin(a) * 0.8; pl.y = gs.ball[1] - Math.cos(a) * 0.8; pl.psi = a + PI / 2; pl.v = 0; }
     if (!golfing) {
       ix = (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) - (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) + pad.ix;
       iy = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) + pad.iy + touch.f - touch.b;
@@ -332,10 +335,13 @@
     // the camera settles behind the walker's heading unless the player is looking around
     if (pl.hold > 0) pl.hold -= dt; else if (pl.v > 0.3 && iy > 0.1) { let da = pl.psi - pl.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); pl.yaw += da * Math.min(1, dt * 2.2); }      // backing up (S) keeps the camera where it is, so S stays 'towards the camera'
     // arms and legs
-    const k = clamp(pl.v / 3.0, 0, 1.3); pl.phase += pl.v * dt * (pl.v > 4.5 ? 2.2 : 3.0); const sw = Math.sin(pl.phase) * 0.62 * Math.min(1, k);
-    person.legs[0].rotation.z = sw; person.legs[1].rotation.z = -sw; person.arms[0].rotation.z = -sw * 0.8; person.arms[1].rotation.z = sw * 0.8;
+    if (person.golfer) { const a = person.act; a.speed = pl.v; a.golf = stance ? sw : null; person.golfer.bag = !!(B.golf && B.golf.inRound); person.golfer.update(dt, a); placePerson(); }
+    else {
+    const k = clamp(pl.v / 3.0, 0, 1.3); pl.phase += pl.v * dt * (pl.v > 4.5 ? 2.2 : 3.0); const swg = Math.sin(pl.phase) * 0.62 * Math.min(1, k);
+    person.legs[0].rotation.z = swg; person.legs[1].rotation.z = -swg; person.arms[0].rotation.z = -swg * 0.8; person.arms[1].rotation.z = swg * 0.8;
     person.bag.visible = !!(B.golf && B.golf.inRound);
     placePerson(); person.group.position.y += Math.abs(Math.sin(pl.phase)) * 0.035 * Math.min(1, k);
+    }
     // chase camera (yielded to golf while it owns the view)
     if (golfing) { if (B.game.cam === cam) B.game.cam = null; return; }
     const d = pl.mode ? 8.5 : 5.2, cp = Math.cos(pl.pitch), tall = B.game.camera && B.game.camera.aspect < 1;
