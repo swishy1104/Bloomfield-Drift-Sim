@@ -29,6 +29,7 @@
     const g = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false, steps: 1, curveSegments: 1 }); g.translate(0, 0, -depth / 2); return g;
   }
   // stand-in from the model's own bounding box (local frame: +X forward, +Y up, +Z right)
+  // ponytail: one generic extruded shape per model and size (no two-tone or livery), a decimated copy of the body skin built once per model in car_kit is the upgrade
   function buildProxy(e) {
     const b = e.box, L = b.max.x - b.min.x, H = b.max.y, Wd = b.max.z - b.min.z, sp = e.spec, R = sp.R || 0.32;
     const key = (sp.id || '') + '|' + L.toFixed(2) + '|' + H.toFixed(2) + '|' + Wd.toFixed(2);
