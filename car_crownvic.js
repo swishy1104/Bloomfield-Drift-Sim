@@ -64,7 +64,7 @@
     wF: (x) => sstep(0.66, 0.86, x), wR: (x) => 1 - sstep(-4.08, -3.90, x),
     rj: (x) => x > 0.6 ? lerp(0.012, 0.022, sstep(0.6, 0.85, x)) : x < -3.9 ? lerp(0.012, 0.02, 1 - sstep(-4.12, -3.9, x)) : 0.012,
     rb: (x) => lerp(0.05, 0.04, sstep(0.3, 0.7, x)),
-    h: (x) => x > XN - 0.05 ? 0.003 : x > XL + 0.03 ? 0.006 : x > XL - 0.025 ? 0.0016 : x > 0.55 ? 0.008 : x > -3.95 ? 0.026 : x > XLR + 0.03 ? 0.009 : x > XLR - 0.02 ? 0.002 : 0.004,
+    h: (x) => x > XN - 0.05 ? 0.003 : x > XL + 0.03 ? 0.006 : x > XL - 0.025 ? 0.0016 : x > 0.55 ? 0.009 : x > -3.95 ? (x > -0.9 || x < -3.3 ? 0.026 : 0.034) : x > XLR + 0.03 ? 0.009 : x > XLR - 0.02 ? 0.002 : 0.004,
     botBow: 0.018, botW: 0.9, KF: 0.06, KR: 0.06, yM: 0.5, creaseOut: 0.003, glassBow: 0.01,
     sideKnots: (c) => [[0.13, c.zS - 0.07], [0.25, c.zS], [0.36, c.zS + 0.014], [0.50, c.zM]],
   };
@@ -127,14 +127,14 @@
     const tr = sd2(OL.tailR), ts = sd2(OL.tailS), rv = sd2(OL.rev);
     reg('tlens', 6, [-4.35, -4.0, 0.72, 1.01, 0.5, 1.0], fld((x, y, z) => tr(z, y)), fld((x) => x + 4.16, false));
     reg('tlens', 6, [-4.35, -4.0, 0.72, 1.01, 0.8, 1.0], fld((x, y) => ts(x, y)), fld((x, y, z) => 0.8 - z, false), fld((x) => -4.16 - x, false));
-    reg('rlens', 7, [-4.35, -4.15, 0.74, 0.86, 0.5, 0.66], fld((x, y, z) => rv(z, y)), fld((x) => x + 4.16, false));
+    reg('hlens', 7, [-4.35, -4.15, 0.74, 0.86, 0.5, 0.66], fld((x, y, z) => rv(z, y)), fld((x) => x + 4.16, false));
     return R;
   }
 
   // ================================================================ parts ================================================================
   const TB = [5, 0.16, 0.1], AMB = [4.5, 2.1, 0.25];
   function parts(bl) {
-    const { paint, paint2, trim, gloss, chrome, house, lamp, lampN, brake, under, inter, plate, mesh, rubber } = bl;
+    const { paint, trim, gloss, chrome, house, lampN, brake, under, inter, mesh, hlens } = bl, rubber = trim, plate = inter;
     const dens = (pts, n) => { const o = []; for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < n; k++) { const t = k / n; o.push([lerp(pts[i][0], pts[i + 1][0], t), lerp(pts[i][1], pts[i + 1][1], t)]); } o.push(pts[pts.length - 1]); return o; };
     // ---- wheel wells: dark liner from just inside the arch lip to the inner wall, a painted return at the lip ----
     for (const poly of [OL.archF, OL.archR]) {
@@ -247,7 +247,7 @@
       chrome.add(new T.TorusGeometry(0.059, 0.006, 6, 24).rotateY(PI / 2), M4(x + 0.081, y + 0.06, z - 0.07));
       chrome.add(new T.CylinderGeometry(0.012, 0.012, 0.09, 10), M4(x + 0.01, y + 0.01, z - 0.07)); chrome.add(new T.CylinderGeometry(0.012, 0.012, 0.11, 10).rotateX(PI / 2), M4(x, y - 0.03, z - 0.02)); }
     // ---- rear: blank plate in a pocket, plate lamps, dual tailpipes (right), reflectors; third brake lamp; antennas ----
-    { const P = (z, y) => [rearX(z, y) - 0.004, y, z], s1 = plate.p.length / 3, y0 = 0.80, y1 = 0.952;
+    { const P = (z, y) => [rearX(z, y) - 0.004, y, z], s1 = plate.p.length / 3, y0 = 0.80, y1 = 0.952; plate.col = [0.8, 0.82, 0.85];
       for (let j = 0; j <= 4; j++) for (let i = 0; i <= 6; i++) { const z = lerp(-0.1525, 0.1525, i / 6), y = lerp(y0, y1, j / 4), q = P(z, y), n = nrm3(gradR(y, z, [0, 0, 0])); plate.v(q[0], q[1], q[2], n[0], n[1], n[2]); }
       for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { const a = s1 + j * 7 + i; plate.tri(a, a + 1, a + 8); plate.tri(a, a + 8, a + 7); }
       const fr = [[-0.172, y0 - 0.018], [0.172, y0 - 0.018], [0.172, y1 + 0.02], [-0.172, y1 + 0.02]], fp = []; for (let k = 0; k < 4; k++) for (let t = 0; t < 8; t++) { const A = fr[k], C = fr[(k + 1) % 4]; fp.push([lerp(A[0], C[0], t / 8), lerp(A[1], C[1], t / 8)]); }
@@ -260,6 +260,7 @@
       // wipers parked on the cowl
       for (const [z0, z1, dy] of [[-0.68, 0.02, 0.012], [-0.05, 0.60, 0.02]]) { const path = []; for (let k = 0; k <= 16; k++) { const z = lerp(z0, z1, k / 16), x = -0.79 + 0.085 * (z / 0.75) * (z / 0.75) - 0.03 - dy * 0.6; path.push([x, topY(x, Math.abs(z)) + 0.012 + dy * 0.3, z]); } sweep(trim, path, [[0.009, 0.004], [0.009, -0.004], [-0.004, -0.007], [-0.004, 0.007]], () => [0, 1, 0], false); }
     }
+    barBody(trim, hlens);
     interior(bl);
   }
 
@@ -267,7 +268,7 @@
   // driver (left) at z = -0.42; steering-wheel centre (shape frame) and the eye are also given to BD.makeCockpit
   const WHEEL = [-1.47, 0.97, -0.42], EYE_Y = 1.19;
   function interior(bl) {
-    const { inter, interWheel, chrome, lamp, gloss, glass2 } = bl;
+    const { inter, interWheel, chrome, glass } = bl, lamp = { add: (g, m) => inter.add(g, m), set col(c) { inter.col = c; } };
     const C = (r, g, b) => { inter.col = [r, g, b === undefined ? r : b]; }, box = (x, y, z, sx, sy, sz, rz, ry) => inter.add(new T.BoxGeometry(sx, sy, sz), M4(x, y, z, 0, ry || 0, rz || 0));
     const G1 = 0.045, G2 = 0.03;
     // floor, carpet and transmission tunnel
@@ -304,7 +305,7 @@
     // prisoner partition: steel lower panel, a frame, the clear upper screen with a sliding window, behind the front seats
     { const xp = -2.74; C(0.04); box(xp, 0.66, 0, 0.02, 0.36, 1.40); C(0.07); for (const z of [-0.66, 0, 0.66]) box(xp, 1.10, z, 0.03, 0.52, 0.03); box(xp, 1.37, 0, 0.03, 0.03, 1.30); box(xp, 0.85, 0, 0.03, 0.03, 1.40);
       C(0.05); for (let k = -6; k <= 6; k++) box(xp - 0.006, 0.66, k * 0.11, 0.004, 0.32, 0.006);
-      glass2.add(new T.PlaneGeometry(1.30, 0.50).rotateY(PI / 2), M4(xp, 1.11, 0)); C(0.08); box(xp - 0.02, 1.135, 0.2, 0.006, 0.36, 0.006); box(xp - 0.02, 1.135, -0.2, 0.006, 0.36, 0.006); }
+      glass.add(new T.PlaneGeometry(1.30, 0.50).rotateY(PI / 2), M4(xp, 1.11, 0)); C(0.08); box(xp - 0.02, 1.135, 0.2, 0.006, 0.36, 0.006); box(xp - 0.02, 1.135, -0.2, 0.006, 0.36, 0.006); }
     // moulded rear bench (hard plastic) and the parcel shelf
     C(0.06, 0.06, 0.065); slab(inter, [[-2.90, 0.58], [-3.30, 0.56], [-3.32, 0.46], [-2.92, 0.46]], 1.36, 0.04, M4(0, 0, 0)); slab(inter, [[-3.24, 0.56], [-3.34, 0.56], [-3.40, 1.0], [-3.32, 1.02]], 1.30, 0.04, M4(0, 0, 0));
     C(0.03); box(-3.48, 1.045, 0, 0.22, 0.02, 1.2, 0.05);
@@ -318,25 +319,24 @@
     interWheel.col = [0.03, 0.03, 0.032]; interWheel.add(new T.TorusGeometry(0.19, 0.016, 8, 40).rotateY(PI / 2), wm);
     for (const a of [0.45, PI - 0.45, PI + 0.45, -0.45]) { wq.copy(wm).multiply(M4(0, Math.sin(a) * 0.1, Math.cos(a) * 0.1, a, 0, 0)); interWheel.add(new T.BoxGeometry(0.016, 0.03, 0.16), wq); }
     wq.copy(wm); interWheel.add(new T.CylinderGeometry(0.075, 0.08, 0.05, 24).rotateZ(PI / 2), wq);
-    void gloss;
   }
 
   // ================================================================ wheels ================================================================
   // 17 x 7.5 police steel wheel: black barrel and dished disc, ten round vent holes, chrome "dog-dish" centre cap
   function rimGeo(rw) {
     const b = new Bld(true), h = rw / 2, fo = h + 0.004, BK = [0.03, 0.03, 0.032], DK = [0.008, 0.008, 0.009], CH = [0.85, 0.86, 0.88];
-    K.lathe(b, [[0.214, fo - 0.012], [0.224, fo - 0.004], [0.2285, fo], [0.2295, fo - 0.008], [0.222, fo - 0.016]], 72, BK);
-    K.lathe(b, [[0.222, fo - 0.016], [0.211, fo - 0.03], [0.207, h * 0.4], [0.192, h * 0.1], [0.192, -h * 0.55], [0.210, -h * 0.8], [0.224, -h * 0.98]], 56, BK);
+    K.lathe(b, [[0.214, fo - 0.012], [0.224, fo - 0.004], [0.2285, fo], [0.2295, fo - 0.008], [0.222, fo - 0.016]], 56, BK);
+    K.lathe(b, [[0.222, fo - 0.016], [0.211, fo - 0.03], [0.207, h * 0.4], [0.192, h * 0.1], [0.192, -h * 0.55], [0.210, -h * 0.8], [0.224, -h * 0.98]], 40, BK);
     K.lathe(b, [[0.207, fo - 0.032], [0.196, fo - 0.034], [0.18, fo - 0.036], [0.166, fo - 0.03], [0.155, fo - 0.026], [0.142, fo - 0.03], [0.128, fo - 0.034], [0.115, fo - 0.03],
-      [0.104, fo - 0.022], [0.094, fo - 0.016], [0.06, fo - 0.016], [0.0, fo - 0.016]], 64, BK);
-    for (let k = 0; k < 10; k++) { const a = k * 2 * PI / 10 + PI / 10, r = 0.168; b.col = DK; b.add(new T.CircleGeometry(0.019, 16), M4(Math.cos(a) * r, Math.sin(a) * r, fo - 0.03)); b.col = BK; b.add(new T.TorusGeometry(0.0195, 0.003, 4, 16), M4(Math.cos(a) * r, Math.sin(a) * r, fo - 0.031)); }
+      [0.104, fo - 0.022], [0.094, fo - 0.016], [0.06, fo - 0.016], [0.0, fo - 0.016]], 48, BK);
+    for (let k = 0; k < 10; k++) { const a = k * 2 * PI / 10 + PI / 10, r = 0.168; b.col = DK; b.add(new T.CircleGeometry(0.019, 16), M4(Math.cos(a) * r, Math.sin(a) * r, fo - 0.03)); b.col = [0.05, 0.05, 0.052]; b.add(new T.RingGeometry(0.019, 0.023, 16), M4(Math.cos(a) * r, Math.sin(a) * r, fo - 0.0295)); }
     K.lathe(b, [[0.0, fo + 0.014], [0.035, fo + 0.013], [0.062, fo + 0.008], [0.082, fo - 0.001], [0.094, fo - 0.01], [0.098, fo - 0.016], [0.092, fo - 0.018]], 48, CH);
     return b.geo();
   }
 
   // ================================================================ geometry (built once) ================================================================
-  const BODY_KEYS = ['paint', 'paint2', 'under', 'trim', 'gloss', 'chrome', 'glass', 'glass2', 'hlens', 'tlens', 'rlens', 'liner', 'inter', 'interWheel', 'house', 'lamp', 'lampN', 'brake', 'plate', 'mesh', 'rubber'];
-  const VC = ['paint', 'paint2', 'inter', 'interWheel', 'lamp', 'lampN', 'house'];
+  const BODY_KEYS = ['paint', 'paint2', 'under', 'trim', 'gloss', 'chrome', 'glass', 'hlens', 'tlens', 'liner', 'inter', 'interWheel', 'house', 'lampN', 'brake', 'mesh'];
+  const VC = ['paint', 'paint2', 'inter', 'interWheel', 'lampN', 'house'];
   let CACHE = null;
   function geometry(s) {
     const key = [s.a, s.track].join();
@@ -344,14 +344,14 @@
     const t0 = (typeof performance !== 'undefined' ? performance : Date).now(), info = {};
     const bl = {}; for (const k of BODY_KEYS) bl[k] = new Bld(VC.includes(k), k === 'mesh');
     BODY.buildSkin(bl, B.cvNoCut ? [] : regions(), info, {
-      cabin: (x, y) => x > -3.36 && x < -0.78 && y > 0.3, noLiner: ['glass', 'hlens', 'tlens', 'rlens'],
-      lens: { hlens: ['house', (cx, cy, cz) => (cx < 0.86 ? [0, 0, -0.045] : [-0.045, 0, 0]), (cy, cz) => (cz > 0.83 ? [0.95, 0.48, 0.08] : [0.5, 0.51, 0.55])], tlens: ['brake', (cx, cy, cz) => (cx > -4.17 ? [0, 0, -0.03] : [0.03, 0, 0]), null], rlens: ['house', [0.026, 0, 0], () => [0.45, 0.45, 0.47]] },
+      cabin: (x, y) => x > -3.36 && x < -0.78 && y > 0.3, noLiner: ['glass', 'hlens', 'tlens'],
+      lens: { hlens: ['house', (cx, cy, cz) => (cx < -3 ? [0.026, 0, 0] : cx < 0.86 ? [0, 0, -0.045] : [-0.045, 0, 0]), (cy, cz, cx) => (cx < -3 ? [0.45, 0.45, 0.47] : cz > 0.83 ? [0.95, 0.48, 0.08] : [0.5, 0.51, 0.55])], tlens: ['brake', (cx, cy, cz) => (cx > -4.17 ? [0, 0, -0.03] : [0.03, 0, 0]), null] },
     });
     parts(bl);
     const body = {}; for (const k of BODY_KEYS) if (bl[k].i.length) body[k] = bl[k].geo();
     // 235/55 R17 on 17 x 7.5 steel wheels; vented discs front (320 mm), rear (300 mm)
-    const R = RD, wheel = [{ tyre: K.tyreGeo(R, 0.226, 0.222, { sipes: 64 }), rim: rimGeo(0.19), brake: K.brakeGeo(0.16, 0.226, true, { caliper: [0.06, 0.06, 0.065] }), w: 0.226 },
-      { tyre: K.tyreGeo(R, 0.226, 0.222, { sipes: 64 }), rim: rimGeo(0.19), brake: K.brakeGeo(0.15, 0.226, false, { caliper: [0.06, 0.06, 0.065] }), w: 0.226 }];
+    const R = RD, wheel = [{ tyre: K.tyreGeo(R, 0.226, 0.222, { seg: 64 }), rim: rimGeo(0.19), brake: K.brakeGeo(0.16, 0.226, true, { caliper: [0.06, 0.06, 0.065] }), w: 0.226 },
+      { tyre: K.tyreGeo(R, 0.226, 0.222, { seg: 64 }), rim: rimGeo(0.19), brake: K.brakeGeo(0.15, 0.226, false, { caliper: [0.06, 0.06, 0.065] }), w: 0.226 }];
     info.ms = (typeof performance !== 'undefined' ? performance : Date).now() - t0;
     CACHE = { key, body, wheel, info };
     return CACHE;
@@ -364,28 +364,22 @@
       paint: pbr({ color: lin(s.color), metalness: 0.25, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04, side: D2, vertexColors: true }, 1.15, K.paintFix),
       paint2: pbr({ color: lin(0xf0f0ec), metalness: 0, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.05, side: D2, vertexColors: true }, 0.9, K.paintFix),
       under: new T.MeshLambertMaterial({ color: lin(0x0b0b0c), side: D2 }),
-      trim: pbr({ color: lin(0x111113), roughness: 0.62, metalness: 0.05, side: D2 }, 0.5),
-      rubber: pbr({ color: lin(0x0d0d0e), roughness: 0.75, metalness: 0, side: D2 }, 0.4),
+      trim: pbr({ color: lin(0x111113), roughness: 0.64, metalness: 0.05, side: D2 }, 0.5),
       gloss: pbr({ color: lin(0x060607), roughness: 0.12, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05, side: D2 }, 1.1),
       chrome: pbr({ color: lin(0xe9ebee), roughness: 0.07, metalness: 1, side: D2 }, 1.25),
       glass: pbr({ color: lin(0x0e1317), roughness: 0.02, metalness: 0, transmission: 0.45, transparent: true }, 1.05),
-      glass2: pbr({ color: lin(0x8a949c), roughness: 0.05, metalness: 0, transparent: true, opacity: 0.18, depthWrite: false, side: D2 }, 0.8),
       hlens: pbr({ color: lin(0xffffff), roughness: 0.02, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false }, 1.4),
       tlens: pbr({ color: lin(0x6a0408), roughness: 0.05, metalness: 0, transparent: true, opacity: 0.6, clearcoat: 1, clearcoatRoughness: 0.03 }, 1.2),
-      rlens: pbr({ color: lin(0xffffff), roughness: 0.03, metalness: 0, transparent: true, opacity: 0.2, depthWrite: false }, 1.3),
       liner: new T.MeshLambertMaterial({ color: lin(0x1a1a1b) }),
       inter: new T.MeshLambertMaterial({ vertexColors: true, side: D2 }),
       house: pbr({ vertexColors: true, roughness: 0.18, metalness: 0.9, side: D2 }, 1.1),
-      lamp: new T.MeshBasicMaterial({ vertexColors: true }),
       lampN: new T.MeshBasicMaterial(Object.assign({ vertexColors: true }, PO)),
       brake: new T.MeshBasicMaterial({ color: 0x6a0a0a }),
-      plate: pbr({ color: lin(0xd9dde2), roughness: 0.55, metalness: 0.05 }, 0.6),
       mesh: pbr({ color: lin(0xffffff), map: K.honeycomb(), roughness: 0.45, metalness: 0.2, side: D2 }, 0.4),
       tyre: pbr({ vertexColors: true, roughness: 0.88, metalness: 0 }, 0.5),
       rim: pbr({ vertexColors: true, roughness: 0.32, metalness: 0.55, side: D2 }, 1.1),
       disc: pbr({ vertexColors: true, roughness: 0.45, metalness: 0.75 }, 0.8),
       barR: new T.MeshBasicMaterial({ vertexColors: true }), barB: new T.MeshBasicMaterial({ vertexColors: true }),
-      barLens: pbr({ color: lin(0xffffff), roughness: 0.04, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false, clearcoat: 1 }, 1.3),
     };
     return K.finishMaterials(M, s, 'cv', ['paint']);
   }
@@ -394,29 +388,31 @@
   // ponytail: one red and one blue MeshBasic material and two point lights carry the whole flash pattern; per-module patterns
   // (sweeps, takedown and alley lights) would need a module index attribute and a small shader
   const PL = B.policeLights = { on: false, toggle() { PL.on = !PL.on; if (B.game && B.game.toast) B.game.toast(PL.on ? 'Light bar on' : 'Light bar off'); } };
+  const BX = -2.06, BHL = 0.60, BDEP = 0.27;
+  // the bar's base, roof feet and clear dome go into the body's trim and lens meshes; the red and blue modules are their own meshes
+  function barBody(trim, hlens) {
+    const x0 = BX, y0 = topY(x0, 0) + 0.01, HL = BHL, dep = BDEP, [ot] = mark(trim);
+    slab(trim, K.superPoly(0, 0, dep / 2, HL, 0.25, 48), 0.035, 0.01, M4(x0, y0 + 0.03, 0, PI / 2, 0, 0));
+    trim.add(new T.BoxGeometry(0.03, 0.04, 0.1), M4(x0 + dep / 2 - 0.04, y0 + 0.08, 0));
+    for (const s of [-1, 1]) { const z = s * 0.56, yr = topY(x0, Math.abs(z)); trim.add(new T.BoxGeometry(0.2, Math.max(y0 + 0.02 - yr, 0.02), 0.04), M4(x0, (y0 + 0.02 + yr) / 2, z)); trim.add(new T.BoxGeometry(0.03, 0.01, 0.10), M4(x0, yr + 0.004, z + s * 0.02)); }
+    void ot; hlens.add(new T.SphereGeometry(1, 48, 12, 0, 2 * PI, 0, PI / 2), M4(x0, y0 + 0.045, 0, 0, 0, 0, dep / 2 + 0.008, 0.07, HL + 0.01));
+  }
   let BAR = null;
   function barGeometry() {
     if (BAR) return BAR;
-    const base = new Bld(true), red = new Bld(true), blue = new Bld(true), lens = new Bld(false), x0 = -2.06, y0 = topY(x0, 0) + 0.01, HL = 0.60, dep = 0.27;
-    base.col = [0.05, 0.05, 0.055]; slab(base, K.superPoly(0, 0, dep / 2, HL, 0.25, 48), 0.035, 0.01, M4(x0, y0 + 0.03, 0, PI / 2, 0, 0));
-    base.col = [0.12, 0.12, 0.13]; base.add(new T.BoxGeometry(0.06, 0.05, 0.02), M4(x0, y0 + 0.07, 0));
-    for (const s of [-1, 1]) { const z = s * 0.56, yr = topY(x0, Math.abs(z)); base.col = [0.04, 0.04, 0.045]; base.add(new T.BoxGeometry(0.2, Math.max(y0 + 0.02 - yr, 0.02), 0.04), M4(x0, (y0 + 0.02 + yr) / 2, z)); base.add(new T.BoxGeometry(0.03, 0.01, 0.10), M4(x0, yr + 0.004, z + s * 0.02)); }
-    // modules: four reflector cells a side facing forward and four rearward, with corner cells; the centre carries white takedowns (unlit)
+    const red = new Bld(true), blue = new Bld(true), x0 = BX, y0 = topY(x0, 0) + 0.01, HL = BHL, dep = BDEP;
+    // modules: four reflector cells a side facing forward and four rearward, with corner cells
     const cell = (b, x, z, ry) => { b.col = [0.35, 0.35, 0.38]; b.add(new T.BoxGeometry(0.03, 0.05, 0.11), M4(x, y0 + 0.08, z, 0, ry, 0)); b.col = [1, 1, 1]; for (const dy of [-0.012, 0.012]) b.add(new T.BoxGeometry(0.006, 0.012, 0.09), M4(x + Math.cos(ry) * 0.016, y0 + 0.08 + dy, z - Math.sin(ry) * 0.016, 0, ry, 0)); };
     for (const s of [-1, 1]) {
       const b = s < 0 ? red : blue;
       for (let k = 0; k < 4; k++) { const z = s * (0.12 + k * 0.115); cell(b, x0 + dep / 2 - 0.04, z, 0); cell(b, x0 - dep / 2 + 0.04, z, PI); }
       cell(b, x0 + 0.05, s * (HL - 0.03), s * PI / 2); cell(b, x0 - 0.05, s * (HL - 0.03), s * PI / 2);
     }
-    base.col = [0.4, 0.4, 0.42]; base.add(new T.BoxGeometry(0.03, 0.04, 0.1), M4(x0 + dep / 2 - 0.04, y0 + 0.08, 0));
-    lens.add(new T.SphereGeometry(1, 48, 12, 0, 2 * PI, 0, PI / 2), M4(x0, y0 + 0.045, 0, 0, 0, 0, dep / 2 + 0.008, 0.07, HL + 0.01));
-    BAR = { base: base.geo(), red: red.geo(), blue: blue.geo(), lens: lens.geo() };
+    BAR = { red: red.geo(), blue: blue.geo() };
     return BAR;
   }
   function lightBar(g, M, body, driver) {
-    const G = barGeometry(), grp = new T.Group(); body.add(grp);
-    const mB = new T.Mesh(G.base, M.trim), mR = new T.Mesh(G.red, M.barR), mBl = new T.Mesh(G.blue, M.barB), mL = new T.Mesh(G.lens, M.barLens);
-    mB.castShadow = true; mL.renderOrder = 3; grp.add(mB, mR, mBl, mL);
+    const G = barGeometry(), mR = new T.Mesh(G.red, M.barR), mBl = new T.Mesh(G.blue, M.barB); body.add(mR, mBl);
     let lights = null, lit = false; const wantLights = () => driver && B.game && B.game.settings && B.game.settings.quality > 0;
     const OFF_R = 0.16, OFF_B = 0.13;
     M.barR.color.setRGB(OFF_R * 2.2, OFF_R * 0.1, OFF_R * 0.1); M.barB.color.setRGB(OFF_B * 0.15, OFF_B * 0.35, OFF_B * 2.6);

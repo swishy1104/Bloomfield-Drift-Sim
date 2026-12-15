@@ -368,8 +368,8 @@
   // brake disc (vented ring, dark hat) and caliper on the knuckle (it steers, does not spin); col: { disc, hat, caliper }
   function brakeGeo(rd, w, front, col, inset) {
     const b = new Bld(true), wc = w / 2 - (inset || 0.095), th = front ? 0.028 : 0.022, C = col || {}, DI = C.disc || [0.36, 0.36, 0.37], HT = C.hat || [0.12, 0.12, 0.12], CA = C.caliper || [0.2, 0.2, 0.21];
-    lathe(b, [[0.098, wc + th / 2], [rd, wc + th / 2], [rd, wc - th / 2], [0.098, wc - th / 2]], 64, DI);
-    lathe(b, [[rd - 0.004, wc + th / 2 - 0.004], [rd - 0.004, wc - th / 2 + 0.004]], 64, [0.08, 0.08, 0.08]);
+    lathe(b, [[0.098, wc + th / 2], [rd, wc + th / 2], [rd, wc - th / 2], [0.098, wc - th / 2]], 48, DI);
+    lathe(b, [[rd - 0.004, wc + th / 2 - 0.004], [rd - 0.004, wc - th / 2 + 0.004]], 48, [0.08, 0.08, 0.08]);
     lathe(b, [[0, wc + th / 2 + 0.03], [0.07, wc + th / 2 + 0.03], [0.085, wc + th / 2 + 0.01], [0.098, wc + th / 2]], 32, HT);
     const ac = PI * 0.86, span = front ? 0.55 : 0.45, r0 = rd - (front ? 0.055 : 0.045), r1 = rd + 0.016, wz0 = wc - th / 2 - 0.026, wz1 = wc + th / 2 + 0.03;
     const sh = new T.Shape(); sh.absarc(0, 0, r1, ac - span / 2, ac + span / 2, false); sh.absarc(0, 0, r0, ac + span / 2, ac - span / 2, true);
