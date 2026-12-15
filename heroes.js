@@ -6,6 +6,8 @@
    treesCleared }]; BD.heroSkip (Set of M.buildings indices: buildings.js draws no shell there, landmarks.js no props; records, collision
    walls, minimap and inBuilding stay); BD.heroPlugins (below). HEROES is this file's own table (124 W Indiana Ave, a lot with no footprint).
 
+   Then runs the town modules on BD.townBuilders (town_*.js: see runTown at the end of this file).
+
    PLUG-IN (one file per building, loaded BEFORE heroes.js; a file loaded later must add its footprints to BD.heroSkip itself):
      (window.BD = window.BD || {}).heroPlugins = (BD.heroPlugins || []).concat({ id, name, footprints: [M.buildings indices it replaces], build(K) });
    optional: at: [x, y] map coords of the frame origin, dir: [x, y] map direction of the frame's a axis. Default frame for a footprint: a along
@@ -436,7 +438,8 @@
     }, true);
   }
 
-  B.buildHeroes = function ({ scene, W, M = window.BLOOMFIELD }) {
+  B.buildHeroes = (o) => { try { buildHeroes(o); } finally { runTown(o); } };
+  function buildHeroes({ scene, W, M = window.BLOOMFIELD }) {
     const U = B.util, t0 = performance.now(), tex = textures(U), texMs = performance.now() - t0, bufs = { h: U.Buf(), r: U.Buf(), brick: U.Buf(), stone: U.Buf() }, stats = [];
     const mat = new T.MeshLambertMaterial({ vertexColors: true, map: tex.atlas, alphaTest: 0.5, emissiveMap: tex.glow, emissive: new T.Color(0, 0, 0) });
     const roofMat = new T.MeshLambertMaterial({ vertexColors: true, map: tex.roof });
@@ -503,5 +506,11 @@
       return s0(X, Z); }; }
     const g0 = W.windowGlow; W.windowGlow = (v) => { if (g0) g0(v); mat.emissive.setScalar(v); };
     W.heroes = stats; stats.ms = +(performance.now() - t0).toFixed(1); stats.texMs = +texMs.toFixed(1);
-  };
+  }
+  // town modules (town_*.js, loaded before this file) register { id, build({ scene, W, M, game }) } on BD.townBuilders; they run here, after the
+  // streets, landmarks and heroes and before the game builds collision. One that throws is logged and the rest still run. W.town = { id: ms }
+  function runTown(o) {
+    const W = o.W; W.town = W.town || {};
+    for (const t of B.townBuilders || []) { const t0 = performance.now(); try { t.build(o); W.town[t.id] = +(performance.now() - t0).toFixed(1); } catch (e) { console.error('town module failed: ' + t.id, e); } }
+  }
 })();

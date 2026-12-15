@@ -9,7 +9,8 @@
    single 2048 px atlas (all lettering, clock faces, chain-link), ground pads, wires and flags (the only per-frame work).
    Footprints in BD.heroSkip (drawn by hand by heroes.js plug-ins) get none of the props above (signs, doors, shop fronts, awnings,
    cornices, chimneys, porches, steeples, the courthouse portico). Solids go on W.obstacles / W.walls before the game builds collision. Reads no settings, makes no DOM, emits no events.
-   Leaves W.landmarks = { counts by name, tris: { per section }, triangles, skipped: [why], unsigned: [why],
+   Leaves W.lightSpots = { doors: [{ x, z, y (floor), h, w, nx, nz, ux, uz, kind }], shops: [{ x0, z0, x1, z1, y0, y1, nx, nz }] } (every door and shop
+   window it drew outside the hero footprints; town_night.js lights them) and W.landmarks = { counts by name, tris: { per section }, triangles, skipped: [why], unsigned: [why],
    obstacles: [from, to), walls: [from, to) } (ranges of this module's entries in W.obstacles / W.walls, in items).
    Three repairs to what the world already drew are marked "ponytail" below: the roof world.js puts on the round water tank is
    collapsed, the trees the lidar "found" inside the lattice towers, the mast and the substation are zeroed, and world.js's low
@@ -29,6 +30,7 @@
     // a footprint a hero building draws by hand (BD.heroSkip, filled by heroes.js plug-ins): its props are laid out as usual (same random sequence and
     // claimed ground, so every other building keeps its props) into a buffer that is never drawn, and add no solids
     const junk = U.Buf(), hero = (b) => !!(B.heroSkip && B.heroSkip.has(b.fp));
+    const spots = W.lightSpots = { doors: [], shops: [] };   // where the doors and shop windows went (world coords, outward normal), for town_night.js
     // flat polygon (fan). Either winding works: the material is double-sided and the normal follows the winding. c may be a [bottom, top] pair for a quad
     function face(c, ...p) {
       const v = cur.pos.length / 3, a = p[0], b = p[1], d = p[p.length - 1], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
@@ -182,7 +184,9 @@
     function door(b, f, t, w, h, c, glazed, trim, cw) {
       const n = Math.max(1, Math.round(f.L / 3.3)), tw = f.L / n; let i = U.clamp(Math.floor(t / tw), 0, n - 1); if ((b.kind === 'block' || b.kind === 'shed') && n > 1 && i === n >> 1 && f.L >= fronts(b).maxL) i += i ? -1 : 1;
       const tc = (i + 0.5) * tw, hw = Math.max(w / 2 + 0.15, tw * (cw || 0.23)), ht = Math.min(b.wallH, Math.max(h + 0.2, storey(b) * (b.kind === 'house' ? 0.8 : 0.88)));
-      wq(f, b.floorY, tc - hw, tc + hw, 0.04, 0, ht, trim || WHITE); leaf(b, f, tc, w, h, c, glazed); if (ht - h > 0.45) wq(f, b.floorY, tc - w / 2, tc + w / 2, 0.07, h + 0.12, ht - 0.12, GLASS2); return tc;
+      wq(f, b.floorY, tc - hw, tc + hw, 0.04, 0, ht, trim || WHITE); leaf(b, f, tc, w, h, c, glazed); if (ht - h > 0.45) wq(f, b.floorY, tc - w / 2, tc + w / 2, 0.07, h + 0.12, ht - 0.12, GLASS2);
+      if (cur !== junk) { const q = wp(f, tc, 0); spots.doors.push({ x: q[0], z: q[1], y: b.floorY, h: ht, w: hw, nx: f.nx, nz: f.nz, ux: f.ux, uz: f.uz, kind: b.kind }); }   // town_night.js hangs a lamp beside it
+      return tc;
     }
 
     // ---------- 1. real names on the real buildings ----------
@@ -230,6 +234,7 @@
         const q = (t0, t1, o, y0, y1, c) => wq(f, y, t0, t1, o, y0, y1, c), sg = (info.get(b) || { signs: [] }).signs.filter((s) => s.f === f).map((s) => s.y - s.h / 2 - y - 0.25);
         const sh = Math.max(2.4, Math.min(U.clamp(storey(b) * 0.82, 2.6, 3.6), b.wallH - 0.3, ...sg));   // covers the shop-window row world.js paints, and stays under the name board
         q(0.2, f.L - 0.2, 0.05, 0, sh, trim); q(0.55, f.L - 0.55, 0.08, 0.6, sh - 0.4, GLASS2);                // painted surround, glazing
+        if (cur !== junk) spots.shops.push({ x0: f.p[0] + f.ux * 0.55 + f.nx * 0.09, z0: f.p[1] + f.uz * 0.55 + f.nz * 0.09, x1: f.p[0] + f.ux * (f.L - 0.55) + f.nx * 0.09, z1: f.p[1] + f.uz * (f.L - 0.55) + f.nz * 0.09, y0: y + 0.6, y1: y + sh - 0.4, nx: f.nx, nz: f.nz });   // town_night.js lights it
         const nb = Math.max(1, Math.round((f.L - 1.1) / 2.6)), bw = (f.L - 1.1) / nb, dt = 0.55 + ((nb >> 1) + 0.5) * bw;
         for (let k = 1; k < nb; k++) q(0.49 + k * bw, 0.61 + k * bw, 0.11, 0.6, sh - 0.4, trim);
         q(dt - 0.62, dt + 0.62, 0.1, 0, sh - 0.4, trim); leaf(b, f, dt, 1, Math.min(2.3, sh - 0.7), C(0x3a2a1e), true); stoop(b, f, dt, 1.8, 1); count('shop fronts');
