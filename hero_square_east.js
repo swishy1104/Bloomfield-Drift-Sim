@@ -78,6 +78,8 @@
       lining(w, s0, s1, gl - 0.1, y2, D, fc);
       const glass = glassCol(gl, y2, o.dim || 1);
       K.poly(hb, [w.pt(s0, -D + 0.04, gl), w.pt(s1, -D + 0.04, gl), w.pt(s1, -D + 0.04, y2), w.pt(s0, -D + 0.04, y2)], w.n, glass, reg('PANE'));
+      { const ls = B.game && B.game.world && B.game.world.lightSpots, p0 = w.pt(s0, -D + 0.045, gl), p1 = w.pt(s1, -D + 0.045, gl);   // town_night.js lights the shop at dusk
+        if (ls) ls.shops.push({ x0: p0[0], z0: p0[2], x1: p1[0], z1: p1[2], y0: y1, y1: y2, nx: w.n[0], nz: w.n[2] }); }
       const xs = [s0, ...doors.flatMap((s) => [s, s + 0.95]), s1];
       for (let i = 0; i < xs.length; i += 2) if (xs[i + 1] - xs[i] > 0.05) {
         w.box(xs[i], xs[i + 1], -D, -D + 0.1, gl - 0.1, y1, o.bulkCol || fc);

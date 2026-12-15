@@ -119,7 +119,8 @@
     // ---------- 3. lit shop windows and the spill on the sidewalk ----------
     const SHOP = lin(0xffd79a), SPILL = lin(0xffc98a);
     const shopB = U.Buf();   // lit interiors: one texture of shelves and ceiling lights, repeated every 2.6 m, row picked per shop
-    for (const s of (W.lightSpots && W.lightSpots.shops) || []) {
+    for (let s of (W.lightSpots && W.lightSpots.shops) || []) {
+      if ((s.z1 - s.z0) * s.nx - (s.x1 - s.x0) * s.nz < 0) s = { ...s, x0: s.x1, z0: s.z1, x1: s.x0, z1: s.z0 };   // ends in the order that faces the quad outward
       const ox = s.nx * 0.005, oz = s.nz * 0.005, len = Math.hypot(s.x1 - s.x0, s.z1 - s.z0), row = (rnd() * 4 | 0) / 4, shift = rnd();
       quad(shopB, [s.x1 + ox, s.y0, s.z1 + oz], [s.x0 + ox, s.y0, s.z0 + oz], [s.x0 + ox, s.y1, s.z0 + oz], [s.x1 + ox, s.y1, s.z1 + oz], SHOP.clone().multiplyScalar(0.7 + rnd() * 0.3), [shift + len / 2.6, row + 0.004, shift, row + 0.246]);
       // the spill: a strip on the ground in front, bright at the wall fading out ~3.5 m (v runs out from the wall); split in ~3 m pieces to follow the grade
