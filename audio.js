@@ -18,7 +18,7 @@
    seconds, volume), setMuted(bool), setVolume({ master, engine, music }) (each 0..1, missing keys unchanged; works before init
    too), getVolume(), context, nodes, voice ('worklet' | 'synth' | null), ready (promise: worklet loaded or fallback chosen),
    build(ctx, dest) }. build() makes the whole graph on any BaseAudioContext (the offline tests use it) and returns { update,
-   event, beep, setMuted, setVolume, nodes, ready, voice, tyres (the tyre worklet node or null) }. All 78 nodes (+2 worklet nodes)
+   event, beep, setMuted, setVolume, nodes, ready, voice, tyres (the tyre worklet node or null) }. All 84 nodes (+2 worklet nodes; the golf cart's motor whine and tyre hum are 6 of them)
    are created once in build(): nothing per frame or per event. master scales everything, engine the engine voice; master * music
    is forwarded to BD.radio.setVolume when a radio is present (again whenever either changes, and once when the radio appears).
    Reads BD.game.settings.tod ('dusk' = fewer birds). Creates no DOM, emits no events. */
@@ -171,6 +171,9 @@
     const grvG = G(0, bus), grvBP = F('bandpass', 2000, 0.6, grvG); crkB.connect(grvBP);
     const swG = G(0, bus), swBP = F('bandpass', 1200, 0.7, swG); whiteS.connect(swBP);
     const roadG = G(0, bus), roadLP = F('lowpass', 200, 0.7, roadG); brownS.connect(roadLP);
+    // the golf cart (spec.id 'cart', golf branch): an electric motor whine, two partials locked to the motor speed through a
+    // band-pass, and the hum of its small tyres (on the main bus: player.js mutes the engine bus in the cart)
+    const cartG = G(0, bus), cartBP = F('bandpass', 900, 1.4, cartG), cartO1 = O('sawtooth', 200, cartBP), cartO2 = O('triangle', 400, cartG), cartHG = G(0, bus), cartHBP = F('bandpass', 220, 2.2, cartHG); brownS.connect(cartHBP);
     const windG = G(0, bus), windLP = F('lowpass', 400, 0.5, windG); whiteS.connect(windLP);
     const leafG = G(0, bus), leafHP = F('highpass', 2200, 0.5, leafG); crkB.connect(leafHP);
     // ---- impacts (crash, landing, shift clunk, exhaust bangs share these two voices)
@@ -371,6 +374,10 @@
       const rk = Math.pow(clamp(v / 35, 0, 1.5), 1.2);
       set(roadLP.frequency, 170 * asph + 420 * gv + 300 * gr + 900 * wt + v * (6 + 6 * gr), 0.1);
       set(roadG.gain, rk * (0.3 * asph + 0.5 * gv + (0.35 + 0.4 * grS) * gr + 1.2 * wt) * af, 0.08);
+      { const isC = spec.id === 'cart' && drv, cv = isC ? Math.abs(car.u !== undefined ? car.u : car.speed) : 0, ld = isC ? Math.max(car.thr || 0, 0.15 * clamp(cv / 6, 0, 1)) : 0, mf = 170 + cv * 92;
+        set(cartO1.frequency, mf, 0.04); set(cartO2.frequency, mf * 2.006, 0.04); set(cartBP.frequency, 650 + cv * 150, 0.08);
+        set(cartG.gain, isC ? (0.01 + 0.055 * ld) * clamp(cv / 1.2 + ld, 0, 1) : 0, 0.06);
+        set(cartHG.gain, isC && !air ? 0.2 * clamp(cv / 7, 0, 1.2) * (asph > 0.5 ? 0.6 : 1) : 0, 0.08); set(cartHBP.frequency, 150 + cv * 24, 0.1); }
       // ---------------- wind (speed + ambient gusts), leaves, birds
       if ((gustT -= dt) <= 0) { gustT = 1.5 + Math.random() * 5; gustTo = Math.pow(Math.random(), 1.5); }
       gust += (gustTo - gust) * Math.min(1, dt / 1.2);

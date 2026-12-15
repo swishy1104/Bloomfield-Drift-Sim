@@ -147,6 +147,7 @@
   function settle(a) {
     const o = a.b, m = o.mode, mx = P.maxStrokes();
     if (m !== 4) { a.last.carry = o.carry; a.last.total = hyp(o.x - o.x0, o.y - o.y0); }
+    if (o.carry > 1 && Number.isFinite(o.landX) && !quiet) P.landMark(o.landX, o.landY, a.look.shirt);
     if (m === 4) { holeOut(a, a.stroke, false); return; }
     if (m === 3) { a.stroke++; a.pen++; say(a, a.name + ': water, +1'); const p = pin(), d = hyp(p[0] - o.dryX, p[1] - o.dryY) || 1; let x = o.dryX + (o.dryX - p[0]) / d * 2, y = o.dryY + (o.dryY - p[1]) / d * 2; if (!Number.isFinite(x) || GW().surfaceAt(x, y) === 'water') { x = a.prev[0]; y = a.prev[1]; } put(a, x, y); }
     else if (GW().surfaceAt(o.x, o.y) === 'oob') { a.stroke++; a.pen++; put(a, a.prev[0], a.prev[1]); say(a, a.name + ': out of bounds'); }

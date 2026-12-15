@@ -60,7 +60,7 @@
   const SETS = { rental: { aim: 1.3, dist: 0.045, bonus: 1, name: 'Rental set' }, standard: { aim: 0.75, dist: 0.025, bonus: 1.01, name: 'Standard set' }, tour: { aim: 0.4, dist: 0.015, bonus: 1.03, name: 'Tour set' } };
   const METER = { up: 1.1, low: -0.25, speed: 1.35, zone: 0.03 };          // the marker sweeps 0 -> 1.1 (power) then back down to -0.25 (accuracy); zone = perfect half-width
   const OPP = [[-1, 0.14], [0, 0.46], [1, 0.3], [2, 0.1]];                 // match play: the computer's score to par per hole
-  const CUP = 0.054, PV_N = 480, TRAIL_N = 80, GRID_V = 48000;
+  const CUP = 0.054, PV_N = 480, TRAIL_N = 420, GRID_V = 48000;
 
   // ------------------------------------------------------------------ ball record (two: the ball and the preview; no per-step allocation)
   const mkBall = () => ({ x: 0, y: 0, h: 0, vx: 0, vy: 0, vh: 0, wx: 0, wy: 0, wz: 0, mode: 2, t: 0, n: 0, bounces: 0, x0: 0, y0: 0, landX: NaN, landY: NaN, carry: 0, tLand: 0, apex: 0, surf: 'fairway', dryX: NaN, dryY: NaN, cup: false, cupX: 0, cupY: 0 });
@@ -214,7 +214,7 @@
     camMode = 0; cp.ok = false; save(); return true;
   }
   function startHole(i) {
-    SW.t = -1; boardDirty = true; R.holeIdx = i; R.hole = C.holes[i]; R.stroke = 0; R.putt = false; R.traj = 0; R.pen = 0; if (el) el.drop.hidden = true;
+    SW.t = -1; boardDirty = true; G.lm.count = 0; G.lmN = 0; G.trail.visible = false; R.holeIdx = i; R.hole = C.holes[i]; R.stroke = 0; R.putt = false; R.traj = 0; R.pen = 0; if (el) el.drop.hidden = true;
     placeBall(R.hole.tee[0], R.hole.tee[1]); R.phase = 'walk'; autoClub(); aimDefault(); R.aim = aimAt(lastTarget);
     if (GW.flag) GW.flag(R.hole.n, true);
     if (AI() && R.nOpp) AI().startHole(i);
@@ -225,7 +225,7 @@
     SW.t = -1; if (AI()) AI().end(); R.nOpp = 0; R.on = false; R.phase = 'off'; R.done = false; finalTotals = null; store.set('round', null); B.golf.saved = null; held.clear();
     aimWas = false;
     if (el) { el.root.hidden = true; el.meter.classList.remove('on'); el.drop.hidden = true; document.getElementById('hud').classList.remove('golf', 'golfAim'); }
-    if (G) { G.ball.visible = G.pv.visible = G.trail.visible = G.mark.visible = G.grid.visible = false; }
+    if (G) { G.ball.visible = G.pv.visible = G.trail.visible = G.mark.visible = G.grid.visible = false; G.lm.count = 0; G.lmN = 0; }
     releaseCam(); if (!quiet) toast('Round over');
   }
   function setClubs(list) {
@@ -339,7 +339,7 @@
       R.lieF = strokeLaunch(b, c, power, err, R.aim, R.traj, q, true); if (flyer) toast('Flyer!');
       snd(c.wood ? 180 : 240, 0.03, 0.5); snd(2200, 0.01, 0.15);
     }
-    if (SW.t < SW.down) SW.t = SW.down; R.phase = 'flight'; acc = 0; cp.ok = false; G.trail.geometry.setDrawRange(0, 0); G.trailN = 0; G.trail.visible = true; G.mark.visible = false; G.pv.visible = false; el.meter.classList.remove('on');
+    if (SW.t < SW.down) SW.t = SW.down; R.phase = 'flight'; acc = 0; cp.ok = false; trailFx(b, true); G.pv.visible = false; el.meter.classList.remove('on');
     if (B.game) B.game.emit('golfShot', c.id, power);
   }
   // the ball came to rest (or splashed, or dropped): rules
@@ -384,10 +384,28 @@
   function wantWatch(a) { if (!watchOn() || !R.on) return false; const ph = R.phase; if (ph !== 'walk' && ph !== 'wait' && ph !== 'holed') return false; const p = B.player; if (p && !p.onFoot) return false; return ph === 'wait' || !p || !p.pos || hyp(p.pos[0] - a.b.x, p.pos[1] - a.b.y) < 160; }
   function toggleWatch() { const v = !watchOn(); store.set('watch', v); toast(v ? 'Watching partners\' shots' : 'Not watching partners\' shots'); if (!v && AI()) { AI().skipWatch(); releaseCam(); } }
   function toggleBoard() { const v = !store.get('board', true); store.set('board', v); boardDirty = true; }
+  // the shot tracer: the whole flight as a ribbon facing the camera (points every 0.7 m), bright at the ball and fading toward
+  // where it was struck; trailDraw() re-faces it each frame (no allocations)
   function trailFx(o, reset) {
-    if (reset) { G.trail.geometry.setDrawRange(0, 0); G.trailN = 0; G.trail.visible = true; G.mark.visible = false; return; }
-    const a = G.trailPos; a.copyWithin(3, 0, (TRAIL_N - 1) * 3); a[0] = o.x; a[1] = o.h; a[2] = -o.y; G.trailN = Math.min(G.trailN + 1, TRAIL_N); G.trail.geometry.setDrawRange(0, G.trailN); G.trail.geometry.attributes.position.needsUpdate = true;
+    if (reset) { G.trailN = 0; G.trail.geometry.setDrawRange(0, 0); G.trail.visible = true; G.mark.visible = false; G.trailCol = o === b ? 0 : 1; return; }
+    const a = G.trailPts, n = G.trailN; if (n && hyp(a[3 * n - 3] - o.x, a[3 * n - 2] - o.h, a[3 * n - 1] + o.y) < 0.7) { if (n > 1) { a[3 * n - 3] = o.x; a[3 * n - 2] = o.h; a[3 * n - 1] = -o.y; } return; }
+    if (n >= TRAIL_N) return; a[3 * n] = o.x; a[3 * n + 1] = o.h; a[3 * n + 2] = -o.y; G.trailN = n + 1;
   }
+  function trailDraw() {
+    const n = G.trailN, a = G.trailPts, p = G.trail.geometry.attributes.position, c = G.trail.geometry.attributes.color, P = p.array, Cc = c.array, cx = B.game.camera.position.x, cy = B.game.camera.position.y, cz = B.game.camera.position.z, gold = G.trailCol === 0;
+    if (n < 2) { G.trail.geometry.setDrawRange(0, 0); return; }
+    for (let i = 0; i < n; i++) {
+      const i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1), dx = a[3 * i1] - a[3 * i0], dy = a[3 * i1 + 1] - a[3 * i0 + 1], dz = a[3 * i1 + 2] - a[3 * i0 + 2];
+      const vx = a[3 * i] - cx, vy = a[3 * i + 1] - cy, vz = a[3 * i + 2] - cz, dist = Math.sqrt(vx * vx + vy * vy + vz * vz);
+      let sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx; const l = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1, w = (0.03 + dist * 0.0016) / l; sx *= w; sy *= w; sz *= w;
+      P[6 * i] = a[3 * i] + sx; P[6 * i + 1] = a[3 * i + 1] + sy; P[6 * i + 2] = a[3 * i + 2] + sz; P[6 * i + 3] = a[3 * i] - sx; P[6 * i + 4] = a[3 * i + 1] - sy; P[6 * i + 5] = a[3 * i + 2] - sz;
+      const t = i / (n - 1), k = 0.12 + 0.88 * t * t, r = k, g = k * (gold ? 0.86 : 0.95), bl = k * (gold ? 0.45 : 1);
+      Cc[6 * i] = Cc[6 * i + 3] = r; Cc[6 * i + 1] = Cc[6 * i + 4] = g; Cc[6 * i + 2] = Cc[6 * i + 5] = bl;
+    }
+    p.needsUpdate = true; c.needsUpdate = true; G.trail.geometry.setDrawRange(0, (n - 1) * 6);
+  }
+  // landing marks: where each shot of the hole first touched down, one small disc per shot in the golfer's colour (pool of 24)
+  function landMark(x, y, hex) { const k = G.lmN++ % 24, h = GW.heightAt(x, y); G.lmObj.position.set(x, h + 0.025, -y); G.lmObj.updateMatrix(); G.lm.setMatrixAt(k, G.lmObj.matrix); G.lmC.setHex(hex).convertSRGBToLinear(); G.lm.setColorAt(k, G.lmC); G.lm.count = Math.min(24, G.lmN); G.lm.instanceMatrix.needsUpdate = true; if (G.lm.instanceColor) G.lm.instanceColor.needsUpdate = true; }
   const wm = { x: 0, y: 0 }; const windMean = () => { wm.x = Math.cos(R.wind.dir) * R.wind.spd; wm.y = Math.sin(R.wind.dir) * R.wind.spd; return wm; };
 
   // ------------------------------------------------------------------ the swing meter
@@ -505,8 +523,8 @@
     if (R.phase === 'flight') {
       const w = windNow(); acc = Math.min(acc + dt, 0.25);
       while (acc >= PHYS.dt && b.mode < 2) { step(b, PHYS.dt, false, w.x, w.y); acc -= PHYS.dt; }
-      { const a = G.trailPos; a.copyWithin(3, 0, (TRAIL_N - 1) * 3); a[0] = b.x; a[1] = b.h; a[2] = -b.y; G.trailN = Math.min(G.trailN + 1, TRAIL_N); G.trail.geometry.setDrawRange(0, G.trailN); G.trail.geometry.attributes.position.needsUpdate = true; }
-      if (!Number.isNaN(b.landX) && !G.mark.visible) { G.mark.position.set(b.landX, GW.heightAt(b.landX, b.landY) + 0.02, -b.landY); G.mark.visible = true; }
+      trailFx(b, false);
+      if (!Number.isNaN(b.landX) && !G.mark.visible) { G.mark.position.set(b.landX, GW.heightAt(b.landX, b.landY) + 0.02, -b.landY); G.mark.visible = true; if (b.carry > 1) landMark(b.landX, b.landY, 0xf2c230); }
       if (b.mode >= 2) settle();
     } else if (R.phase === 'holed') { holdT -= dt; if (holdT <= 0) { if (R.mode === 'range') { placeBall(C.range.tee[0], C.range.tee[1]); R.phase = 'walk'; R.aim = R.hole.aim || R.aim; pvDirty = true; G.trail.visible = false; } else if (R.nOpp && AI() && !AI().holeDone()) { R.phase = 'wait'; boardDirty = true; } else nextHole(); } }
     else if (R.phase === 'wait') { if (!AI() || AI().holeDone()) { R.phase = 'holed'; holdT = 1.6; } }
@@ -515,6 +533,7 @@
     const showGrid = (R.putt || R.club === PT) && R.phase !== 'holed' && R.mode !== 'range'; if (showGrid && gridHole !== R.holeIdx) buildGrid(); G.grid.visible = showGrid;
     G.ball.position.set(b.x, b.h, -b.y); R.ball[0] = b.x; R.ball[1] = b.y;
     updateCam(dt);
+    if (G.trail.visible) trailDraw();
     const cd = hyp(cam[0] - b.x, cam[1] - b.h, cam[2] + b.y), sc = camOwned ? (camMode === 2 && (R.putt || R.club === PT) ? 3.5 : Math.max(1, cd / 30)) : 1; G.ball.scale.set(sc, sc, sc);      // reads on screen from the top camera too
     if (el.meter.classList.contains('on')) { el.mark.style.left = ((M.v - METER.low) / (METER.up - METER.low) * 100).toFixed(2) + '%'; const pw = R.phase === 'acc' || R.phase === 'power' ? Math.max(0, R.phase === 'acc' ? R.power : M.v) : 0; el.pw.style.width = (pw / (METER.up - METER.low) * 100).toFixed(2) + '%'; }
     if ((hudT -= dt) <= 0) { hudT = 0.1; refreshHud(); if (boardDirty) renderBoard(); }
@@ -687,7 +706,9 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
     G = {}; const white = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
     G.ball = new T.Mesh(new T.SphereGeometry(0.0215 * 2.2, 14, 10), white); G.ball.castShadow = true; G.ball.visible = false; scene.add(G.ball);      // bigger than life so it reads on screen
     G.pvPos = new Float32Array(PV_N * 3); const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(G.pvPos, 3)); pg.setDrawRange(0, 0); G.pv = new T.LineSegments(pg, new T.LineBasicMaterial({ color: lin(0xf2c230), transparent: true, opacity: 0.9, depthTest: false })); G.pv.frustumCulled = false; G.pv.renderOrder = 5; G.pv.visible = false; scene.add(G.pv);
-    G.trailPos = new Float32Array(TRAIL_N * 3); G.trailN = 0; const tg = new T.BufferGeometry(); tg.setAttribute('position', new T.BufferAttribute(G.trailPos, 3)); tg.setDrawRange(0, 0); G.trail = new T.Line(tg, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })); G.trail.frustumCulled = false; G.trail.visible = false; scene.add(G.trail);
+    G.trailPts = new Float32Array(TRAIL_N * 3); G.trailN = 0; G.trailCol = 0; { const tg = new T.BufferGeometry(), ix = []; for (let i = 0; i + 1 < TRAIL_N; i++) ix.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2); tg.setAttribute('position', new T.BufferAttribute(new Float32Array(TRAIL_N * 6), 3)); tg.setAttribute('color', new T.BufferAttribute(new Float32Array(TRAIL_N * 6), 3)); tg.setIndex(ix); tg.setDrawRange(0, 0);
+      G.trail = new T.Mesh(tg, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); G.trail.frustumCulled = false; G.trail.renderOrder = 4; G.trail.visible = false; scene.add(G.trail); }
+    { const lg = new T.CircleGeometry(0.22, 14); lg.rotateX(-Math.PI / 2); G.lm = new T.InstancedMesh(lg, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 24); G.lm.count = 0; G.lm.frustumCulled = false; G.lmN = 0; G.lmObj = new T.Object3D(); G.lmC = new T.Color(); scene.add(G.lm); }
     G.mark = new T.Mesh(new T.RingGeometry(0.35, 0.5, 24), new T.MeshBasicMaterial({ color: lin(0xf2c230), transparent: true, opacity: 0.85, depthTest: false, side: T.DoubleSide })); G.mark.rotation.x = -Math.PI / 2; G.mark.renderOrder = 5; G.mark.visible = false; scene.add(G.mark);
     G.gridPos = new Float32Array(GRID_V * 3); G.gridCol = new Float32Array(GRID_V * 3); const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(G.gridPos, 3)); gg.setAttribute('color', new T.BufferAttribute(G.gridCol, 3)); gg.setDrawRange(0, 0);
     G.grid = new T.LineSegments(gg, new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 })); G.grid.frustumCulled = false; G.grid.visible = false; scene.add(G.grid);
@@ -699,7 +720,7 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
     built = true;
   }
   B.golf = {
-    phys: { mkBall, step, roll, strokeLaunch, lieFactor, windNow, windMean, PHYS, SURF, CLUBS, SETS, CUP, gauss, snd, maxStrokes, trail: trailFx, wantWatch, get GW() { return GW; }, get C() { return C; } },
+    phys: { mkBall, step, roll, strokeLaunch, lieFactor, windNow, windMean, PHYS, SURF, CLUBS, SETS, CUP, gauss, snd, maxStrokes, trail: trailFx, landMark, wantWatch, get GW() { return GW; }, get C() { return C; } },
     startRound, endRound, setClubs, resume, saved: null, practice: () => startRound({ mode: 'range' }), state: R, CLUBS, SURF, PHYS, handicap, openCard,
     get inRound() { return R.on; }, get ready() { return built; }, get camActive() { return camOwned; },
     debug: {

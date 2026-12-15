@@ -373,7 +373,7 @@
     if (!driving) return;
     seatStatics(); readPad(dt);
     const inRound = !!(B.golf && B.golf.inRound); if (roundWas && !inRound && shop.cartRented) { shop.cartRented = false; store.set('player.cart', false); } roundWas = inRound;
-    // ponytail: the engine voice is silenced on foot (the car is off) and in the cart (electric); an ENG 'cart' whine in audio.js is the upgrade
+    // the engine voice is silenced on foot (the car is off) and in the cart (electric: audio.js plays its motor whine and tyre hum)
     const quiet = onFoot || B.game.car.spec.id === 'cart'; if (quiet !== quietWas && B.audio && B.audio.setVolume) { quietWas = quiet; try { B.audio.setVolume({ engine: quiet ? 0 : +store.get('vol.engine', 0.8) }); } catch (e) {} }
     if (onFoot) {
       const car = B.game.car;
