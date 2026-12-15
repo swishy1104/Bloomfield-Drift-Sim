@@ -345,7 +345,7 @@
     const bl = {}; for (const k of BODY_KEYS) bl[k] = new Bld(VC.includes(k), k === 'mesh');
     BODY.buildSkin(bl, B.cvNoCut ? [] : regions(), info, {
       cabin: (x, y) => x > -3.36 && x < -0.78 && y > 0.3, noLiner: ['glass', 'hlens', 'tlens'],
-      lens: { hlens: ['house', (cx, cy, cz) => (cx < -3 ? [0.026, 0, 0] : cx < 0.86 ? [0, 0, -0.045] : [-0.045, 0, 0]), (cy, cz, cx) => (cx < -3 ? [0.45, 0.45, 0.47] : cz > 0.83 ? [0.95, 0.48, 0.08] : [0.5, 0.51, 0.55])], tlens: ['brake', (cx, cy, cz) => (cx > -4.17 ? [0, 0, -0.03] : [0.03, 0, 0]), null] },
+      lens: { hlens: ['house', (cx, cy, cz) => (cx < -3 ? [0.026, 0, 0] : cx < 0.86 ? [0, 0, -0.045] : [-0.045, 0, 0]), (cy, cz, cx) => (cx < -3 ? [0.45, 0.45, 0.47] : cz > 0.83 ? [0.95, 0.48, 0.08] : [0.5, 0.51, 0.55])], tlens: ['brake', 0.03, null] },
     });
     parts(bl);
     const body = {}; for (const k of BODY_KEYS) if (bl[k].i.length) body[k] = bl[k].geo();

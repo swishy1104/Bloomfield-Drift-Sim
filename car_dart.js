@@ -107,8 +107,8 @@
     reg(null, 6, [0.75, 1.0, 0.26, 0.49, 0, 0.5], ...fv(OL.lower, 0.75));
     reg('gloss', 6, [0.55, 1.0, 0.28, 0.44, 0.5, 0.84], ...fv(OL.fog, 0.55));
     const tr = sd2(OL.tailR), ts = sd2(OL.tailS);
-    reg('tlens', 6, [-3.8, -3.4, 0.87, 1.02, 0, 0.92], fld((x, y, z) => tr(z, y)), fld((x) => x + 3.6, false));
-    reg('tlens', 6, [-3.8, -3.4, 0.87, 1.02, 0.7, 0.92], fld((x, y) => ts(x, y)), fld((x, y, z) => 0.72 - z, false), fld((x) => -3.6 - x, false));
+    reg('tlens', 6, [-3.8, -3.4, 0.87, 1.02, 0, 0.92], fld((x, y, z) => tr(z, y)), fld((x) => x + 3.56, false));
+    reg('tlens', 6, [-3.8, -3.4, 0.87, 1.02, 0.6, 0.92], fld((x, y) => ts(x, y)), fld((x, y, z) => 0.62 - z, false), fld((x) => -3.64 - x, false));
     const dtop = mono([[0, 0.31], [0.5, 0.305], [0.75, 0.29]]);
     reg('trim', 5, [-3.8, -3.4, 0.15, 0.32, 0, 0.8], fld((x, y, z) => y - dtop(z)), fld((x, y, z) => z - 0.78), fld((x) => x + 3.6, false));
     const rf = K.sdRBox(0.79, 0.45, 0.045, 0.01, 0.008); reg('refl', 6, [-3.8, -3.4, 0.42, 0.48, 0.7, 0.9], fld((x, y, z) => rf(z, y)), fld((x) => x + 3.6, false));
@@ -257,7 +257,7 @@
     BODY.buildSkin(bl, B.dartNoCut ? [] : regions(), info, {
       cabin: (x, y) => x > -3.3 && x < -0.52 && y > 0.3, noLiner: ['glass', 'hlens', 'tlens'],
       lens: { hlens: ['house', (cx) => (cx < 0.7 ? [0, 0, -0.03] : [-0.03, 0, 0]), (cy, cz) => (cz > 0.8 ? [0.6, 0.62, 0.66] : [0.02, 0.022, 0.026])],
-        tlens: ['brake', (cx) => (cx > -3.6 ? [0, 0, -0.022] : [0.022, 0, 0]), null] },
+        tlens: ['brake', 0.022, null] },
     });
     parts(bl);
     const body = {}; for (const k of BODY_KEYS) if (bl[k].i.length) body[k] = bl[k].geo();

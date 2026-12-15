@@ -112,10 +112,8 @@
     reg('tlens', 6, [-3.95, -3.6, 0.87, 1.05, 0.34, 0.92], fld((x, y, z) => tr(z, y)), fld((x) => x + 3.78, false));
     reg('tlens', 6, [-3.95, -3.6, 0.87, 1.05, 0.7, 0.92], fld((x, y) => ts(x, y)), fld((x, y, z) => 0.72 - z, false), fld((x) => -3.78 - x, false));
     // chrome strip across the boot lid under the lamps; black diffuser with a chrome bar; red reflectors in the bumper corners
-    reg('chrome', 5, [-3.95, -3.8, 0.85, 0.885, 0, 0.37], fld((x, y, z) => Math.abs(y - 0.867) - 0.0055), fld((x, y, z) => z - 0.352), fld((x) => x + 3.82, false));
     const dtop = mono([[0, 0.30], [0.5, 0.298], [0.75, 0.285]]);
     reg('trim', 5, [-3.95, -3.6, 0.15, 0.31, 0, 0.8], fld((x, y, z) => y - dtop(z)), fld((x, y, z) => z - 0.78), fld((x) => x + 3.75, false));
-    reg('chrome', 6, [-3.95, -3.6, 0.27, 0.31, 0, 0.8], fld((x, y, z) => Math.abs(y - dtop(z) + 0.012) - 0.005), fld((x, y, z) => z - 0.70), fld((x) => x + 3.75, false));
     const rf = K.sdRBox(0.80, 0.47, 0.05, 0.012, 0.01); reg('refl', 6, [-3.95, -3.6, 0.44, 0.5, 0.7, 0.9], fld((x, y, z) => rf(z, y)), fld((x) => x + 3.75, false));
     return R;
   }
@@ -216,6 +214,9 @@
         for (let k = 0; k < 40; k++) { const a = k / 40 * 2 * PI, ca = Math.cos(a), sa = Math.sin(a), sq = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.3); const z = zc + sq(ca) * (hw - (sa > 0 ? 0.01 * Math.abs(ca) : 0)), y = yc + sq(sa) * hh; loop.push([rearX(z, Math.max(y, 0.29)) - 0.01, y, z]); }
         sweep(chrome, loop, [[0.01, 0.008], [0.014, 0], [0.01, -0.008], [-0.02, -0.008], [-0.02, 0.008]], () => [-1, 0, 0], true);
         const s0 = trim.p.length / 3; trim.v(loop[0][0] + 0.02, yc, zc, -1, 0, 0); for (const q of loop) trim.v(q[0] + 0.015, yc + (q[1] - yc) * 0.8, zc + (q[2] - zc) * 0.88, -1, 0, 0); for (let k = 1; k <= loop.length; k++) trim.tri(s0, s0 + (k % loop.length) + 1, s0 + k); }
+      // chrome strip across the boot lid under the lamps, chrome bar along the diffuser
+      { const st = []; for (let z = 0; z <= 0.35; z += 0.025) st.push([rearX(z, 0.867) - 0.002, 0.867, z]); sweep(chrome, st, [[0.003, 0.006], [0.004, 0], [0.003, -0.006], [-0.004, -0.006], [-0.004, 0.006]], () => [-1, 0, 0], false);
+        const db = []; for (let z = 0; z <= 0.46; z += 0.025) db.push([rearX(z, 0.292) - 0.003, 0.292, z]); sweep(chrome, db, [[0.003, 0.005], [0.004, 0], [0.003, -0.005], [-0.004, -0.005], [-0.004, 0.005]], () => [-1, 0, 0], false); }
       mirror(chrome, oc, ic); mirror(trim, ot, it);
       brake.add(new T.BoxGeometry(0.02, 0.016, 0.26), M4(-2.80, topY(-2.80, 0) - 0.03, 0, 0, 0, -0.4)); trim.add(new T.BoxGeometry(0.03, 0.022, 0.3), M4(-2.79, topY(-2.79, 0) - 0.038, 0, 0, 0, -0.4));
       for (const [z0, z1, dy] of [[-0.54, 0.03, 0.012], [-0.03, 0.5, 0.02]]) { const path = []; for (let k = 0; k <= 16; k++) { const z = lerp(z0, z1, k / 16), x = -0.62 + 0.09 * (z / 0.66) * (z / 0.66) - 0.03 - dy * 0.6; path.push([x, topY(x, Math.abs(z)) + 0.012 + dy * 0.3, z]); } sweep(trim, path, [[0.009, 0.004], [0.009, -0.004], [-0.004, -0.007], [-0.004, 0.007]], () => [0, 1, 0], false); }
@@ -282,7 +283,7 @@
     BODY.buildSkin(bl, B.passatNoCut ? [] : regions(), info, {
       cabin: (x, y) => x > -3.42 && x < -0.6 && y > 0.3, noLiner: ['glass', 'hlens', 'tlens'],
       lens: { hlens: ['house', (cx) => (cx < 0.74 ? [0, 0, -0.03] : [-0.03, 0, 0]), (cy) => (cy > 0.735 ? [0.6, 0.61, 0.64] : [0.035, 0.04, 0.05])],
-        tlens: ['brake', (cx, cy, cz) => (cx > -3.78 ? [0, 0, -0.022] : [0.022, 0, 0]), (cy, cz) => (cz > 0.6 || cz < 0.585 ? null : false), 'house', (cx) => (cx > -3.78 ? [0, 0, -0.024] : [0.024, 0, 0]), (cy, cz) => (cz > 0.585 && cz < 0.6 ? [0.06, 0.01, 0.01] : false)] },
+        tlens: ['brake', 0.022, (cy, cz) => (cz > 0.6 || cz < 0.585 ? null : false), 'house', 0.024, (cy, cz) => (cz > 0.585 && cz < 0.6 ? [0.06, 0.01, 0.01] : false)] },
     });
     parts(bl);
     const body = {}; for (const k of BODY_KEYS) if (bl[k].i.length) body[k] = bl[k].geo();
