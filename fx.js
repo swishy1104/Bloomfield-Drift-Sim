@@ -66,7 +66,7 @@
       vec3 a = 0.5 * (texture2D(tex, vUv - d * 0.1666667).rgb + texture2D(tex, vUv + d * 0.1666667).rgb);
       vec3 b = a * 0.5 + 0.25 * (texture2D(tex, vUv - d * 0.5).rgb + texture2D(tex, vUv + d * 0.5).rgb); float lb = dot(b, L);
       gl_FragColor = vec4(lb < lo || lb > hi ? a : b, 1.0); }`;
-  const FS_OUT = `uniform sampler2D tScene, tB0, tB1, tB2, tB3, tSun; uniform vec4 sun, bw, grade; uniform vec3 sunCol; uniform vec2 fx; uniform float aspect;
+  const FS_OUT = `uniform sampler2D tScene, tB0, tB1, tB2, tB3, tSun; uniform vec4 sun, bw, grade; uniform vec3 sunCol, tintHi, tintLo; uniform vec2 fx, tone; uniform float aspect;
     varying vec2 vUv; const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
     ${HASH}
     float ghost(float at, float r, float edge){ vec2 q = (vUv - sun.xy - (0.5 - sun.xy) * at) * vec2(aspect, 1.0); float d = length(q) / r; return (1.0 - smoothstep(edge, 1.0, d)) * (0.35 + 0.65 * d * d); }
@@ -94,10 +94,10 @@
       c = pow(c, vec3(1.0 / 2.2));
       // grade (display space): S-curve, warm highlights / cool shadows, richer reds and oranges
       float l = dot(c, LUM);
-      c = mix(c, c * c * (3.0 - 2.0 * c), 0.22 * grade.x);
-      c += grade.x * 4.0 * l * (1.0 - l) * (vec3(0.034, 0.010, -0.034) * l + vec3(-0.016, 0.000, 0.026) * (1.0 - l));
+      c = mix(c, c * c * (3.0 - 2.0 * c), clamp(0.22 * grade.x * (1.0 + (tone.y - 1.0) * 8.0), 0.0, 0.6));   // tone.y: the time's and the weather's contrast
+      c += grade.x * 4.0 * l * (1.0 - l) * (tintHi * l + tintLo * (1.0 - l));      // split tone per time of day (sky.js)
       l = dot(c, LUM); float warm = smoothstep(0.0, 0.16, c.r - c.g) * smoothstep(0.02, 0.2, c.r - c.b);
-      c = l + (c - l) * (1.0 + grade.x * (0.05 + 0.2 * warm));
+      c = l + (c - l) * (1.0 + grade.x * (tone.x - 1.0 + 0.2 * warm));
       float rv = rr / length(vec2(aspect, 1.0) * 0.5); c *= 1.0 - grade.y * 0.26 * rv * rv * smoothstep(0.15, 1.0, rv);
       c += (hash(gl_FragCoord.xy + fx.y) - 0.5) * grade.z * 0.022 * (1.0 - 0.5 * l);
       gl_FragColor = vec4(c, 1.0); }`;
@@ -117,7 +117,8 @@
     const mSun = mat(FS_SUN, { tex: { value: null }, sun: { value: new T.Vector4() }, k: { value: 1 } }, { transparent: true });
     const mFxaa = mat(FS_FXAA, { tex: { value: null }, px: { value: new T.Vector2() } });
     const U = { tScene: { value: null }, tB0: { value: null }, tB1: { value: null }, tB2: { value: null }, tB3: { value: null }, tSun: { value: null },
-      sun: { value: new T.Vector4() }, bw: { value: new T.Vector4() }, grade: { value: new T.Vector4() }, sunCol: { value: new T.Vector3(1, 0.9, 0.75) }, fx: { value: new T.Vector2() }, aspect: { value: 1 } };
+      sun: { value: new T.Vector4() }, bw: { value: new T.Vector4() }, grade: { value: new T.Vector4() }, sunCol: { value: new T.Vector3(1, 0.9, 0.75) }, fx: { value: new T.Vector2() }, aspect: { value: 1 },
+      tintHi: { value: new T.Vector3(0.034, 0.010, -0.034) }, tintLo: { value: new T.Vector3(-0.016, 0.0, 0.026) }, tone: { value: new T.Vector2(1.05, 1) } };
     const mOut = mat(FS_OUT, U);
     const tri = new T.Mesh(new T.BufferGeometry(), mOut), cam = new T.Camera(); tri.frustumCulled = false;
     tri.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -176,10 +177,13 @@
       U.tB0.value = lv[0].texture; U.tB1.value = lv[2].texture; U.tB2.value = lv[4].texture; U.tB3.value = lv[6].texture;
       U.bw.value.set(0.34, 0.28, 0.22, 0.16).multiplyScalar((night ? 0.24 : 0.11) * P.bloom);
       U.grade.value.set(P.grade, P.vignette, P.grain, 0);
+      const G = BD.sky && BD.sky.grade; if (G) { U.tintHi.value.copy(G.hi); U.tintLo.value.copy(G.lo); U.tone.value.set(G.sat, G.con); }
       pass(mOut, out);
       info.autoReset = autoReset;
     }
-    const api = BD.fx = { render, resize: fit, setQuality(v) { v = OK ? v | 0 : 0; if (v !== q) { q = v; size.set(0, 0); free(); } }, params: P };
+    let want = 0, enabled = true;      // Options > Post effects (weather.js wires it): off is the plain render at any quality
+    const setQ = (v) => { v = OK && enabled ? v | 0 : 0; if (v !== q) { q = v; size.set(0, 0); free(); } };
+    const api = BD.fx = { render, resize: fit, setQuality(v) { want = v | 0; setQ(want); }, setEnabled(on) { enabled = !!on; setQ(want); }, params: P };
     return api;
   };
 })();

@@ -226,7 +226,8 @@
   float inMap = step(0.0, vGround.x) * step(vGround.x, 1.0) * step(0.0, vGround.y) * step(vGround.y, 1.0);
   vec3 pav = mix(vec3(0.028, 0.028, 0.030), vec3(0.085, 0.084, 0.082), smoothstep(0.0, 0.8, gt.g));      // fresh to weathered asphalt
   pav = mix(pav, vec3(0.25, 0.245, 0.23), smoothstep(0.86, 1.0, gt.g)) * (0.8 + 0.4 * texture2D(map, vUv).g);   // concrete
-  diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, 0.7 + 0.55 * gt.g, inMap), pav, smoothstep(0.35, 0.65, gt.r) * inMap);   // crisp kerb-like edges, not 1 m bilinear ramps`);
+  float paved = smoothstep(0.35, 0.65, gt.r) * inMap;      // weather.js wets the paved part
+  diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, 0.7 + 0.55 * gt.g, inMap), pav, paved);   // crisp kerb-like edges, not 1 m bilinear ramps`);
     };
     // each 260 m chunk exists at 5, 10 and 20 m spacing; the 2.5 m level is built on demand for the chunks around the camera.
     // The coarse levels sit flat for a few metres either side of a road so they never poke through the road ribbons
@@ -428,12 +429,12 @@
         return bufGeo(b);
       }
       const nearG = treeGeo(14, 0.3, 0.7, 0.36, 5, 11), farG = treeGeo(10, 0.42, 0.6, 0.3, 3, 12);   // far: more, larger cards round a small dark core, so the silhouette stays leafy
-      const wind = W.wind = { value: 0 };
+      const wind = W.wind = { value: 0 }, gust = W.gust = { value: 1 };   // gust: sway strength (weather.js raises it in rain)
       const sway = (sh) => {      // crowns sway in the breeze: more at the top, each tree out of phase
-        sh.uniforms.uWind = wind;
-        sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        sh.uniforms.uWind = wind; sh.uniforms.uGust = gust;
+        sh.vertexShader = 'uniform float uWind, uGust;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   #ifdef USE_INSTANCING
-    float ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23, sw = transformed.y * transformed.y * 0.02;
+    float ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23, sw = transformed.y * transformed.y * 0.02 * uGust;
     transformed.x += sin(uWind * 1.7 + ph) * sw; transformed.z += cos(uWind * 1.3 + ph * 1.7) * sw;
   #endif`);
       };
@@ -692,7 +693,8 @@
     let lampLight = null, nightRoad = null;
     function roadNight() {
       const m = W.kit.roadMat;
-      return nightRoad || (nightRoad = new T.MeshPhongMaterial({ vertexColors: true, map: m.map, color: new T.Color(2.2, 2.2, 2.2), specular: lin(0x1c1c1c), shininess: 24, polygonOffset: true, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits }));
+      if (!nightRoad) { nightRoad = new T.MeshPhongMaterial({ vertexColors: true, map: m.map, color: new T.Color(2.2, 2.2, 2.2), specular: lin(0x1c1c1c), shininess: 24, polygonOffset: true, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits }); if (B.wetPatch) B.wetPatch(nightRoad, 'phong'); }   // weather.js: wet asphalt
+      return nightRoad;
     }
     function lampLights() {
       const O = W.obstacles, r0 = W.streets.obstacles, hAtNow = W.heightXZ, b = Buf(), hp = [], n = 6;
@@ -700,7 +702,7 @@
         const r = O[k + 2]; if (r !== 0.16 && r !== 0.14) continue;   // streets.js's lamp posts: 0.16 the ornamental posts downtown (head 4.2 m up), 0.14 the cobra-heads (8.2 m, 2.85 m out toward the road)
         let x = O[k], z = O[k + 1], hy = 4.2, R = 8;
         if (r === 0.14) { const q = W.nearestRoad(x, z, 30); if (q) { const dx = q.x - x, dz = q.z - z, l = Math.hypot(dx, dz) || 1; x += dx / l * 2.85; z += dz / l * 2.85; } hy = 8.18; R = 13; }
-        hp.push(x, hAtNow(x, z) + hy, z);
+        hp.push(x, hAtNow(x, z) + hy, z); W.lampHeads = hp;      // weather.js reflects the heads in wet asphalt
         const v0 = b.pos.length / 3;
         for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
           const px = x + (2 * i / n - 1) * R, pz = z + (2 * j / n - 1) * R; b.pos.push(px, hAtNow(px, pz) + 0.2, pz); b.uv.push(i / n, j / n);
