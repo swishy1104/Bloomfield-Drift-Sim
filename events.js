@@ -44,7 +44,7 @@
     { id: 'tt-spring', type: 'trial', name: 'East Spring Street', street: 'East Spring Street', lvl: 1, pay: 220, rep: 10, laps: 0, v: [16, 20, 24], pts: [[50, -44], [126, -44], [294, -48], [619, -226], [665, -259]] },
     { id: 'tt-north', type: 'trial', name: 'North Washington Street', street: 'North Washington Street', lvl: 2, pay: 300, rep: 14, laps: 0, v: [18, 22, 26], pts: [[51, 174], [56, 234], [65, 388], [70, 477], [73, 880]] },
     { id: 'tt-rail', type: 'trial', name: 'Railroad Street', street: 'Railroad Street', lvl: 3, pay: 340, rep: 16, laps: 0, v: [16, 20, 24], pts: [[-322, -844], [-414, -796], [-754, -612], [-1134, -384]] },
-    { id: 'tt-furnace', type: 'trial', name: 'Furnace Road', street: 'Furnace Road', lvl: 4, pay: 420, rep: 20, laps: 0, v: [20, 25, 29], pts: [[331, -1147], [609, -1152], [1100, -1135], [1578, -1115], [1614, -1139]] },
+    { id: 'tt-furnace', type: 'trial', name: 'Furnace Road', street: 'Furnace Road', lvl: 4, pay: 420, rep: 20, laps: 0, v: [20, 25, 29], pts: [[331, -1147], [609, -1152], [906, -1291], [1176, -1247], [1578, -1115], [1785, -1280]] },      // gates on Furnace Road's own vertices
     // the rival ladder: each rung needs the one before it won; the boss of a rung is its first rival
     { id: 'sr-hollar', type: 'street', rung: 1, name: 'Sand Hollar Drag', street: 'Sand Hollar Road', lvl: 1, pay: [500, 250, 100], rep: [30, 14, 6], laps: 0, rivals: ['dust', 'cody'], pts: [[73, 880], [500, 873], [940, 866]] },
     { id: 'sr-lincoln', type: 'street', rung: 2, name: 'Lincoln Drive Run', street: 'Lincoln Drive', lvl: 2, pay: [700, 320, 120], rep: [38, 16, 6], laps: 0, rivals: ['kayla', 'cody'], pts: [[-515, 486], [-276, 941], [-274, 1231]] },
@@ -64,15 +64,15 @@
   // street-race rivals (fictional): car, paint, how they drive (grip m/s2, top speed and power factors, how far ahead they look for you and
   // how far they swerve: a short look and a small swerve means they lean on you), and what they say
   const RIVALS = {
-    cody: { name: 'Cody Briggs', car: 'dart', color: 0x3aa0c8, style: 'Clean but green', alat: 7.6, v: 0.92, acc: 0.95, look: 30, swerve: 2.6, hi: 'Cody Briggs: "First race? Me too, sort of."', lo: 'Cody Briggs: "Good race. I need a faster car."' },
-    dust: { name: 'Dustin "Dust" Harker', car: 'ranger', color: 0x7a1f2b, style: 'Aggressive: leans on you and brakes late', alat: 8.0, v: 1.0, acc: 1.12, decel: 10.5, look: 8, swerve: 0.9, hi: 'Dust Harker: "Keep it off my bumper, city kid."', lo: 'Dust Harker: "Lucky. Real lucky."' },
-    kayla: { name: 'Kayla Moore', car: 'miata', color: 0x2f6b3a, style: 'Corner specialist: carries speed through every bend', alat: 9.7, v: 0.93, acc: 1.0, look: 24, swerve: 2.2, hi: 'Kayla Moore: "See you at the first corner. Or not."', lo: 'Kayla Moore: "You brake later than you look like you would."' },
-    ray: { name: 'Ray Tolliver', car: 'e300', color: 0x1f4fa8, style: 'Clean and fast: never touches you, never misses an apex', alat: 8.6, v: 1.03, acc: 1.02, look: 32, swerve: 2.8, hi: 'Ray Tolliver: "Clean race. Let\'s keep it that way."', lo: 'Ray Tolliver: "Well driven. Truly."' },
-    vance: { name: 'Vance Kettering', car: 'mustang', color: 0x16181d, style: 'The boss: the fastest car on the square, and he knows it', alat: 9.1, v: 1.05, acc: 1.1, decel: 9.5, look: 16, swerve: 1.6, hi: 'Vance Kettering: "The Crown stays on my side of the square."', lo: 'Vance Kettering: "...Take the Crown. For now."' },
+    cody: { name: 'Cody Briggs', car: 'dart', color: 0x3aa0c8, style: 'Clean but green', alat: 6.8, v: 0.86, acc: 0.95, look: 30, swerve: 2.6, hi: 'Cody Briggs: "First race? Me too, sort of."', lo: 'Cody Briggs: "Good race. I need a faster car."' },
+    dust: { name: 'Dustin "Dust" Harker', car: 'ranger', color: 0x7a1f2b, style: 'Aggressive: leans on you and brakes late', alat: 7.3, v: 1.0, acc: 1.12, decel: 10.5, look: 8, swerve: 0.9, hi: 'Dust Harker: "Keep it off my bumper, city kid."', lo: 'Dust Harker: "Lucky. Real lucky."' },
+    kayla: { name: 'Kayla Moore', car: 'miata', color: 0x2f6b3a, style: 'Corner specialist: carries speed through every bend', alat: 8.5, v: 0.93, acc: 1.0, look: 24, swerve: 2.2, hi: 'Kayla Moore: "See you at the first corner. Or not."', lo: 'Kayla Moore: "You brake later than you look like you would."' },
+    ray: { name: 'Ray Tolliver', car: 'e300', color: 0x1f4fa8, style: 'Clean and fast: never touches you, never misses an apex', alat: 7.7, v: 1.03, acc: 1.02, look: 32, swerve: 2.8, hi: 'Ray Tolliver: "Clean race. Let\'s keep it that way."', lo: 'Ray Tolliver: "Well driven. Truly."' },
+    vance: { name: 'Vance Kettering', car: 'mustang', color: 0x16181d, style: 'The boss: the fastest car on the square, and he knows it', alat: 8.1, v: 1.05, acc: 1.1, decel: 9.5, look: 16, swerve: 1.6, hi: 'Vance Kettering: "The Crown stays on my side of the square."', lo: 'Vance Kettering: "...Take the Crown. For now."' },
   };
   const ZONE_LVL = { sqw: 1, sqe: 1, semi: 1, hwy: 2, spring: 3, cold: 2, north: 2, david: 3 };
 
-  const E = B.events = { TYPES, RIVALS, list: [], byId: {}, start, locked, ladderNote, showOnMap, describe, drawMap, job: null, rivals: [], objective: null, cancelJob };
+  const E = B.events = { debug: { rivalDone: () => rivalDone.slice() }, TYPES, RIVALS, list: [], byId: {}, start, locked, ladderNote, showOnMap, describe, drawMap, job: null, rivals: [], objective: null, cancelJob };
   const car = () => game.car, career = () => B.career, store = game.store;
   const lvl = () => (B.career ? B.career.level() : 99);
   const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
@@ -119,6 +119,7 @@
         e.course = c; e.name = c.name; e.street = c.sub || streetOf(c.pts[0]); e.laps = c.laps;
       } else if (e.type === 'trial' || e.type === 'street') {
         e.course = { id: e.id, name: e.name, sub: TYPES[e.type].label, laps: e.laps, night: !!e.night, pts: e.pts.map((p) => { const s = snap(p[0], p[1]); return [s[0], s[1]]; }), career: true };
+        startAlong(e.course.pts);
       } else {
         const p = placeByName(e.at); if (!p) continue; const s = snap(p[0], p[1], 120); e.x = s[0]; e.y = s[1]; e.place = p; e.street = s[2] && s[2].name ? s[2].name : 'Bloomfield';
       }
@@ -140,6 +141,16 @@
     { const b = new T.Mesh(new T.CylinderGeometry(1.3, 1.3, 80, 12, 1, true).translate(0, 40, 0), new T.MeshBasicMaterial({ color: 0xf2c230, transparent: true, opacity: 0.45, depthWrite: false, side: T.DoubleSide, fog: false })); const r = new T.Mesh(new T.TorusGeometry(9, 0.4, 6, 40).rotateX(Math.PI / 2).translate(0, 0.5, 0), new T.MeshBasicMaterial({ color: 0xf2c230, transparent: true, opacity: 0.8, fog: false })); objBeam.add(b, r); }
     objBeam.visible = false; game.scene.add(objBeam);
     ready = true;
+  }
+  // a start at a junction can snap onto the cross street, and the car would then face across the first leg: slide the start along
+  // the first leg, a few metres at a time, until the road under it points at gate 1
+  function startAlong(P) {
+    const p1 = P[1], ox = P[0][0], oy = P[0][1];
+    for (let m = 0; m <= 60; m += 6) {
+      const d = Math.hypot(p1[0] - ox, p1[1] - oy) || 1, x = ox + (p1[0] - ox) / d * m, y = oy + (p1[1] - oy) / d * m, r = W.nearestRoad(x, -y, 20); if (!r) continue;
+      const ux = (p1[0] - r.x) / (Math.hypot(p1[0] - r.x, p1[1] + r.z) || 1), uy = (p1[1] + r.z) / (Math.hypot(p1[0] - r.x, p1[1] + r.z) || 1);
+      if (Math.abs(r.tx * ux - r.tz * uy) > 0.85) { P[0] = [r.x, -r.z]; return; }
+    }
   }
   function courseLen(c) { let d = 0; const p = c.pts; for (let i = 1; i < p.length; i++) d += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (c.laps) d = (d + Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1])) * c.laps; return d; }
   function streetOf(p) { const r = W.nearestRoad(p[0], -p[1], 60); return r && r.name ? r.name : 'Bloomfield'; }
@@ -293,13 +304,14 @@
     else { const l = Math.hypot(hx, hz) || 1; for (let q = 1; q <= 16 && RPATH.n < 4096; q++) { RPATH.PX[RPATH.n] = RPATH.PX[last] + hx / l * q * 2.5; RPATH.PZ[RPATH.n] = RPATH.PZ[last] + hz / l * q * 2.5; RPATH.n++; } }      // no road on: straight on 40 m
     const S = new Float32Array(RPATH.n); for (let i = 1; i < RPATH.n; i++) S[i] = S[i - 1] + Math.hypot(RPATH.PX[i] - RPATH.PX[i - 1], RPATH.PZ[i] - RPATH.PZ[i - 1]);
     startS = S[marks[0]]; gateS = marks.slice(1).map((i) => S[i]); totalS = gateS[gateS.length - 1];
-    const skill = 0.9 + 0.035 * e.lvl, grid = startS > 25 ? [[-9, -1.3], [-16, 1.3], [-23, -1.3]] : [[1, -2.6], [1, 2.6], [11, 0]];      // a staggered file behind the player, or alongside at a road end
+    const skill = 0.86 + 0.03 * e.lvl, grid = startS > 25 ? [[-9, -1.3], [-16, 1.3], [-23, -1.3]] : [[1, -2.6], [1, 2.6], [11, 0]];      // a staggered file behind the player, or alongside at a road end
     e.rivals.forEach((rid, k) => {
       const R = RIVALS[rid], DP = window.DriftPhysics, spec = DP.makeCar(DP.CARS.find((q) => q.id === R.car) || DP.CARS[0], false).spec;      // derived sizes (a, b, ...) for the model
-      const vtop = Math.min(62, 0.9 * (spec.vgov || 70)), pwr = Math.max(...spec.tq.map((q) => q[1] * q[0] / 7127)) / spec.m;
+      const vtop = Math.min(44, 0.9 * (spec.vgov || 70)),      // street racers, not track cars: under 100 mph in town
+      pwr = Math.max(...spec.tq.map((q) => q[1] * q[0] / 7127)) / spec.m;
       let a = E.rivals[k];
       if (!a || a.rid !== rid) { if (a) a.remove(); a = E.rivals[k] = ai.agent({ spec, color: R.color, vtop, alat: 8, accel: 4, decel: 8.5, lat: grid[k][1] }); a.rid = rid; }
-      Object.assign(a, { vtop: vtop * skill * R.v, alat: R.alat * skill, accel: clamp(pwr * 28, 3.2, 6) * skill * R.acc, decel: R.decel || 8.5, look: R.look, swerve: R.swerve,
+      Object.assign(a, { vtop: vtop * skill * R.v, alat: Math.min(9.2, R.alat * skill),      // never past what a road tyre holds accel: clamp(pwr * 28, 3.2, 6) * skill * R.acc, decel: R.decel || 8.5, look: R.look, swerve: R.swerve,
         lat0: grid[k][1], lat: grid[k][1], latT: grid[k][1], k: 0, endV: 0, base: skill, name: R.name });
       a.PX.set(RPATH.PX.subarray(0, RPATH.n)); a.PZ.set(RPATH.PZ.subarray(0, RPATH.n)); a.n = RPATH.n; a.follow();
       a.s = startS + grid[k][0]; a.v = 0; a.show(true); a.step(1 / 60); rivalDone[k] = 0;
