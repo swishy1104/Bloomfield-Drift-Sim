@@ -263,9 +263,10 @@
   function spawnRivals(e) {
     const ai = B.ai; if (!ai || !ai.ready) return;
     const c = e.course, p0 = c.pts[0], seq = c.laps ? c.pts.slice(1).concat([c.pts[0]]) : c.pts.slice(1), laps = c.laps || 1, psi = car().psi;
-    const back = ai.roadAhead(p0[0], -p0[1], -Math.cos(psi), Math.sin(psi), 28), marks = []; RPATH.n = 0;      // the start's own road, behind the line
-    if (back) { if (!ai.path(back[0], back[1], p0[0], -p0[1], RPATH, true)) return; }
-    else { RPATH.PX[0] = p0[0]; RPATH.PZ[0] = -p0[1]; RPATH.n = 1; }
+    const back = ai.roadAhead(p0[0], -p0[1], -Math.cos(psi), Math.sin(psi), 34), marks = []; RPATH.n = 0;      // the start's own road, behind the line
+    let L = back ? ai.path(back[0], back[1], p0[0], -p0[1], RPATH, true) : 0;
+    if (!L || L < 25) { RPATH.n = 0; L = ai.path(p0[0] - Math.cos(psi) * 34, -(p0[1] - Math.sin(psi) * 34), p0[0], -p0[1], RPATH, true); }      // straight back, if that is a road too
+    if (!L || L < 25 || L > 70) { RPATH.PX[0] = p0[0]; RPATH.PZ[0] = -p0[1]; RPATH.n = 1; }
     marks.push(RPATH.n - 1);
     let px = p0[0], py = p0[1];
     for (let l = 0; l < laps; l++) for (const g of seq) { if (!ai.path(px, -py, g[0], -g[1], RPATH, true)) return; marks.push(RPATH.n - 1); px = g[0]; py = g[1]; }
@@ -274,7 +275,7 @@
     else { const l = Math.hypot(hx, hz) || 1; for (let q = 1; q <= 16 && RPATH.n < 4096; q++) { RPATH.PX[RPATH.n] = RPATH.PX[last] + hx / l * q * 2.5; RPATH.PZ[RPATH.n] = RPATH.PZ[last] + hz / l * q * 2.5; RPATH.n++; } }      // no road on: straight on 40 m
     const S = new Float32Array(RPATH.n); for (let i = 1; i < RPATH.n; i++) S[i] = S[i - 1] + Math.hypot(RPATH.PX[i] - RPATH.PX[i - 1], RPATH.PZ[i] - RPATH.PZ[i - 1]);
     startS = S[marks[0]]; gateS = marks.slice(1).map((i) => S[i]); totalS = gateS[gateS.length - 1];
-    const skill = 0.9 + 0.035 * e.lvl, grid = startS > 18 ? [[-9, -1.7], [-9, 1.7], [-17, 0]] : [[1, -2.6], [1, 2.6], [10, 0]];      // two rows behind the player, or alongside at a road end
+    const skill = 0.9 + 0.035 * e.lvl, grid = startS > 25 ? [[-9, -1.3], [-16, 1.3], [-23, -1.3]] : [[1, -2.6], [1, 2.6], [11, 0]];      // a staggered file behind the player, or alongside at a road end
     e.rivals.forEach((id, k) => {
       const DP = window.DriftPhysics, spec = DP.makeCar(DP.CARS.find((q) => q.id === id) || DP.CARS[0], false).spec;      // derived sizes (a, b, ...) for the model
       const vtop = Math.min(62, 0.9 * (spec.vgov || 70)), pwr = Math.max(...spec.tq.map((q) => q[1] * q[0] / 7127)) / spec.m;
@@ -355,7 +356,7 @@
   }
   function promptFrame(driving) {
     const c = car(); near = null;
-    if (driving && !E.job && !(game.race && game.race.state !== 'done') && !(B.player && B.player.onFoot) && c.speed < 5) {
+    if (driving && !E.job && !(B.pursuit && B.pursuit.active) && !(game.race && game.race.state !== 'done') && !(B.player && B.player.onFoot) && c.speed < 5) {
       for (const e of E.list) { if (!e.startable) continue; const d = Math.hypot(e.x - c.x, e.y - c.y); if (d < 11) { near = e; break; } }
     }
     if (near !== nearShown) {

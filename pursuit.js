@@ -172,7 +172,7 @@
       for (let s = 0; s < 2; s++) {
         const lz = s ? 0.33 : -0.33, i = n * 3, on = (s ? flash >= 0.5 : flash < 0.5) && (flash % 0.25) < 0.16;
         lPos[i] = a.x + a.hx * bx + rx * lz; lPos[i + 1] = a.h + by; lPos[i + 2] = a.z + a.hz * bx + rz * lz;
-        const k = on ? 1 : 0.06; if (s) { lCol[i] = 0.15 * k; lCol[i + 1] = 0.35 * k; lCol[i + 2] = 1.6 * k; } else { lCol[i] = 1.7 * k; lCol[i + 1] = 0.08 * k; lCol[i + 2] = 0.05 * k; }
+        const k = on ? 1 : 0.06; if (s) { lCol[i] = 0.15 * k; lCol[i + 1] = 0.35 * k; lCol[i + 2] = 1.6 * k; } else { lCol[i] = 1.25 * k; lCol[i + 1] = 0.015 * k; lCol[i + 2] = 0.04 * k; }
         n++;
       }
       if (a.dot) { a.dot.x = a.x; a.dot.y = -a.z; a.dot.c = flash < 0.5 ? '#c8202b' : '#3a6fd8'; }
@@ -180,6 +180,19 @@
     for (let i = n; i < NL; i++) lPos[i * 3 + 1] = -9999;
     lights.geometry.attributes.position.needsUpdate = lights.geometry.attributes.color.needsUpdate = true;
     lights.material.uniforms.uH.value = game.renderer.domElement.height;
+  }
+
+  // the light bar: the model's highest vertices (the bar sits on the roof), measured once per model in the car's own frame
+  const V3 = new T.Vector3(), M4 = new T.Matrix4();
+  function barOf(a) {
+    const g = a.view.group, p0 = g.position.clone(), r0 = g.rotation.clone(); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
+    let top = -1, sx = 0, n = 0;
+    for (let pass = 0; pass < 2; pass++) g.traverse((o) => {
+      const at = o.isMesh && o.geometry.attributes.position; if (!at) return; M4.copy(o.matrixWorld);
+      for (let i = 0; i < at.count; i++) { V3.fromBufferAttribute(at, i).applyMatrix4(M4); if (!pass) top = Math.max(top, V3.y); else if (V3.y > top - 0.06 && Math.abs(V3.z) < 0.7) { sx += V3.x; n++; } }
+    });
+    a.barX = n ? sx / n : 0; a.barY = top > 0 ? top + 0.04 : (a.spec.H || 1.48) + 0.1;
+    g.position.copy(p0); g.rotation.copy(r0); g.updateMatrixWorld(true);
   }
 
   // ------------------------------------------------------------------ siren (Web Audio, made once on the first chase)
@@ -297,7 +310,7 @@
     }
     if (step) patrolFrame(step);
     for (const a of pool) if (a.on) {
-      if (a.barX === undefined && a.view) { a.barX = (a.view.noseX || a.spec.L / 2) - 2.92; a.barY = (a.spec.H || 1.48) + 0.1; }
+      if (a.barX === undefined && a.view) barOf(a);
       if ((a.role === 'unit' || a.role === 'block') && pu.active) dotOn(a); else dotOff(a);
     }
     drawLights(time);

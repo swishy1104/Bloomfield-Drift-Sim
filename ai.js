@@ -269,7 +269,7 @@
       a.hx = hx; a.hz = hz; vT = Math.min(a.vT, a.vtop) * clamp(1 - Math.abs(da) / 2.2, 0.35, 1);
     }
     // traffic sense: slow for what is in the lane, swerve round it when there is room
-    if (a.avoid && a.mode !== 'hold') {
+    if (a.avoid && a.mode !== 'hold' && a.k > 0) {
       const g = ahead(a, 26);
       if (g < 26) {
         const want = BLK[1] > 0 ? -2.4 : 2.4; a.latT = clamp(a.lat0 + want, -3.2, 3.2);
