@@ -212,7 +212,7 @@
       if (night) { tc.setRGB(d3[0], d3[1], d3[2]); scene.fog.color.copy(lin(t.fog)).lerp(tc, 0.5); }
       else scene.fog.color.setRGB(d3[0], d3[1], d3[2]);
       // fog/haze: the time's tuned density, thicker with haze and fog weather (fog: about 250 m visibility at full)
-      scene.fog.density = base.fd * (1 + w.haze * 1.6 + w.cover * 0.35) + w.fog * 0.0085;
+      scene.fog.density = base.fd * (1 + w.haze * 1.6 + w.cover * 0.35) + w.fog * 0.011;
       U.fogK.value = 0.55 + 0.45 * Math.max(w.fog, w.haze); U.hazeK.value = 1 + w.fog * 2.5 + w.haze;
       // grade
       grade.lo.fromArray(k.lo).lerp(tv.set(-0.004, 0.0, 0.02), w.cover * 0.5); grade.hi.fromArray(k.hi).multiplyScalar(0.4 + 0.6 * vis);

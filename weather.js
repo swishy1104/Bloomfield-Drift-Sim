@@ -82,7 +82,7 @@
     vec2 wg = (vec2(wetNb, texture2D(uWetNoise, vWetPos.xz * 0.41).b) - 0.5) * 0.24 * (1.0 - wetPud);      // aggregate texture: the glints break up
     vec3 wN = normalize(vec3(wg.x, 1.0, wg.y)), wR = reflect(-wV, wN);
     float wF = 0.02 + 0.6 * pow(1.0 - max(dot(wN, wV), 0.0), 5.0), gloss = wetM * 0.4 + wetPud * 0.9;
-    vec3 add = uWetSky * wF * gloss;
+    vec3 add = uWetSky * wF * gloss * mix(0.16, 1.0, smoothstep(0.1, 0.6, wR.y));      // low reflections see the tree line and buildings, not open sky
     float wsh = 1.0;
     #if defined(WET_SHADOWMASK) && defined(USE_SHADOWMAP)
       wsh = getShadowMask();
@@ -297,6 +297,7 @@
       get kind() { return S.kind; }, get wet() { return S.wet; }, get rain() { return S.rain; }, get random() { return S.random; },
       /** Sets the weather ('clear' | 'cloudy' | 'rain' | 'fog'), easing over `seconds` (0: at once, ground wetness included). Not saved. */
       set(kind, seconds) { S.random = false; setKind(kind, seconds || 0); },
+      uniforms: WU,
       info() { return { kind: S.kind, wet: +S.wet.toFixed(2), rain: +S.rain.toFixed(2), drops: rain.visible ? rg.drawRange.count / 6 : 0, patched: patched.size, mu: P && P.SURF ? P.SURF[1].mu : null }; },
     };
   }

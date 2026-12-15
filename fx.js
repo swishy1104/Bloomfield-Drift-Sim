@@ -14,8 +14,10 @@
    fringe at the edges, bloom, sun glow and lens ghosts, contrast, split tone, warm saturation, vignette, grain).
    Quality 1: the same with the bloom pyramid starting at 1/4 res and no speed blur or glare. Quality 0: bypass.
    Public surface: BD.buildFx({ renderer, scene, camera, W, game }) -> { render(dt, time), resize(w, h, pixelRatio),
-   setQuality(0|1|2), params }, also left on BD.fx. params = { bloom, grade, vignette, grain, speed, glare }
-   strengths (1 = as tuned, 0 = off; all 0 reproduces the plain render). At night (W.time 'night') the bloom threshold drops to lamp
+   setQuality(0|1|2), setEnabled(bool), params }, also left on BD.fx. params = { bloom, grade, vignette, grain, speed, glare }
+   strengths (1 = as tuned, 0 = off; all 0 reproduces the plain render). setEnabled(bool) (Options > Post effects, wired by weather.js):
+   off renders plainly at any quality. The grade's split tone, saturation and contrast come from BD.sky.grade when sky.js is loaded
+   (per time of day and weather: warm golden hour, purple dusk shadows, cool dawn, blue night with sodium highlights, flatter overcast). At night (W.time 'night') the bloom threshold drops to lamp
    level, the bloom doubles and the sun glare is off (the moon gets bloom only). Reads game.car.speed and the 'frame'
    event; reads no settings, makes no DOM, emits no events. */
 (function () {
