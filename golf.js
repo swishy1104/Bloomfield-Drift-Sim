@@ -182,12 +182,15 @@
 
   // ------------------------------------------------------------------ state
   let W, scene, C, GW, G, el = null, built = false, errOnce = false, lateReg = false, hudT = 0, pvDirty = true, gridHole = -1, acc = 0, holdT = 0, camOwned = false, aimWas = false, camMode = 0, lastTarget = null;
-  let finalTotals = null;
+  let finalTotals = null, boardDirty = true;
   const SW = { kind: 'full', club: '7i', back: 0, t: -1, down: 0.26, x: 0, y: 0, aim: 0, power: 0, err: 0 };      // the swing the golfer model plays (golf_golfer.js): kind, meter back, t from the accuracy click, impact at down
   const R = { swing: SW, on: false, mode: 'stroke', holesN: 18, holeIdx: 0, hole: null, stroke: 0, card: [], opp: [], par: 0, phase: 'off', club: 0, aim: 0, traj: 0, power: 1, err: 0, putt: false, wind: { spd: 0, dir: 0 }, ball: [0, 0], set: 'rental', clubs: CLUBS.map((c) => c.id), t: 0, prev: [0, 0, 0], lieF: 1, msg: '', shotDir: 0, pen: 0, last: { carry: 0, total: 0 }, done: false };
   const M = { v: 0 }, cam = [0, 0, 0, 0, 0, 0, 55], fl = { yaw: 0, pitch: 0.22, dist: 6 }, cp = { x: 0, y: 0, h: 0, ok: false }, held = new Set(), padPrev = new Uint8Array(16), tmp = { x: 0, y: 0 };
   const padMap = { KeyA: 'ArrowLeft', KeyD: 'ArrowRight', KeyW: 'ArrowUp', KeyS: 'ArrowDown' };
 
+  const AI = () => (B.golfAI && B.golfAI.ready ? B.golfAI : null);
+  const opps = () => (AI() ? AI().list : []);
+  const SKIN = 5;      // dollars a skin
   const hole = () => R.hole, pin = () => (R.mode === 'range' ? C.range.tee : R.hole.pin);
   const distPin = () => { const p = pin(); return hyp(p[0] - b.x, p[1] - b.y); };
   const maxStrokes = () => +store.get('max', 10) || 0;
@@ -200,23 +203,26 @@
   function startRound(o) {
     if (!built) return false;
     o = o || {}; if (R.on) endRound(true);
-    R.mode = o.mode === 'range' || o.mode === 'match' ? o.mode : 'stroke'; R.holesN = R.mode === 'range' ? 0 : Math.min(C.holes.length, o.holes === 9 ? 9 : 18);
+    R.mode = o.mode === 'range' || o.mode === 'match' || o.mode === 'skins' ? o.mode : 'stroke'; R.holesN = R.mode === 'range' ? 0 : Math.min(C.holes.length, o.holes === 9 ? 9 : 18);
+    let n = R.mode === 'range' ? 0 : R.mode === 'match' ? 1 : clamp(o.opponents === undefined ? (R.mode === 'skins' ? 2 : 0) : o.opponents | 0, R.mode === 'skins' ? 1 : 0, 3);
+    if (AI()) { n = AI().start({ n, skill: o.skill }); R.skill = AI().skill; } else { n = 0; AI() && AI().end(); } R.nOpp = n; R.carry = 0; R.skinsWon = 0;
     if (o.clubs) setClubs(o.clubs);
-    R.wind.spd = Math.random() * 8; R.wind.dir = Math.random() * TAU; R.card.length = 0; R.opp.length = 0; R.holeIdx = 0; R.t = 0; R.done = false; R.on = true; R.traj = 0;
+    R.wind.spd = Math.random() * 8; R.wind.dir = Math.random() * TAU; R.card.length = 0; R.opp = R.mode === 'match' && opps()[0] ? opps()[0].card : []; R.holeIdx = 0; R.t = 0; R.done = false; R.on = true; R.traj = 0;
     document.getElementById('hud').classList.add('golf'); el.root.hidden = false;
     if (R.mode === 'range') { R.hole = { n: 0, par: 0, yards: 0, pin: C.range.tee, path: [C.range.tee] }; placeBall(C.range.tee[0], C.range.tee[1]); R.stroke = 0; R.phase = 'walk'; R.putt = false; selClub(0); const ym = C.range.yardMarkers, far = ym && ym.length ? ym[ym.length - 1] : null; R.hole.aim = far ? aimAt(far) : 0; R.aim = R.hole.aim; pvDirty = true; toast('Practice range: hit away'); }
     else startHole(0);
     camMode = 0; cp.ok = false; save(); return true;
   }
   function startHole(i) {
-    SW.t = -1; R.holeIdx = i; R.hole = C.holes[i]; R.stroke = 0; R.putt = false; R.traj = 0; R.pen = 0; if (el) el.drop.hidden = true;
+    SW.t = -1; boardDirty = true; R.holeIdx = i; R.hole = C.holes[i]; R.stroke = 0; R.putt = false; R.traj = 0; R.pen = 0; if (el) el.drop.hidden = true;
     placeBall(R.hole.tee[0], R.hole.tee[1]); R.phase = 'walk'; autoClub(); aimDefault(); R.aim = aimAt(lastTarget);
     if (GW.flag) GW.flag(R.hole.n, true);
+    if (AI() && R.nOpp) AI().startHole(i);
     toast('Hole ' + R.hole.n + ' · Par ' + R.hole.par + ' · ' + R.hole.yards + ' yd'); M.v = 0; cp.ok = false; pvDirty = true;
   }
   function placeBall(x, y) { b.x = x; b.y = y; b.h = GW.heightAt(x, y) + PHYS.R; b.vx = b.vy = b.vh = 0; b.mode = 2; b.surf = GW.surfaceAt(x, y); R.ball[0] = x; R.ball[1] = y; G.ball.visible = R.on; }
   function endRound(quiet) {
-    SW.t = -1; R.on = false; R.phase = 'off'; R.done = false; finalTotals = null; store.set('round', null); B.golf.saved = null; held.clear();
+    SW.t = -1; if (AI()) AI().end(); R.nOpp = 0; R.on = false; R.phase = 'off'; R.done = false; finalTotals = null; store.set('round', null); B.golf.saved = null; held.clear();
     aimWas = false;
     if (el) { el.root.hidden = true; el.meter.classList.remove('on'); el.drop.hidden = true; document.getElementById('hud').classList.remove('golf', 'golfAim'); }
     if (G) { G.ball.visible = G.pv.visible = G.trail.visible = G.mark.visible = G.grid.visible = false; }
@@ -227,26 +233,46 @@
     if (list && list.set && SETS[list.set]) { R.set = list.set; store.set('set', list.set); list = list.ids || list.clubs; }
     if (Array.isArray(list) && list.length) { R.clubs = list.filter((id) => CLUBS.some((c) => c.id === id)); if (!R.clubs.includes('Pt')) R.clubs.push('Pt'); if (el) buildClubRow(); }
   }
-  function nextHole() { if (R.holeIdx + 1 >= R.holesN) finishRound(); else startHole(R.holeIdx + 1); save(); }
+  function nextHole() { holeResult(); if (R.holeIdx + 1 >= R.holesN) finishRound(); else startHole(R.holeIdx + 1); save(); }
+  // the hole is over for everyone: skins (a unique low score takes the skin and the carry-over) and match results
+  function holeResult() {
+    const i = R.holeIdx, os = opps(); if (!os.length || !(R.card[i] >= 0)) return;
+    if (R.mode === 'skins') {
+      const sc = [R.card[i]].concat(os.map((a) => a.card[i])), lo = Math.min(...sc), who = sc.filter((v) => v === lo).length === 1 ? sc.indexOf(lo) : -1, pot = 1 + (R.carry || 0);
+      if (who < 0) { R.carry = pot; toast('Hole ' + R.hole.n + ' tied: ' + pot + (pot > 1 ? ' skins carry' : ' skin carries') + ' over'); }
+      else { R.carry = 0; if (who === 0) { R.skinsWon = (R.skinsWon || 0) + pot; toast('You win ' + (pot > 1 ? pot + ' skins' : 'the skin') + ' ($' + pot * SKIN + ')'); } else { os[who - 1].skins += pot; toast(os[who - 1].name + ' wins ' + (pot > 1 ? pot + ' skins' : 'the skin')); } }
+    } else if (R.mode === 'match') { const o = os[0].card[i]; toast(o < R.card[i] ? os[0].name + ' wins hole ' + R.hole.n + ' (' + o + ')' : o > R.card[i] ? 'You win hole ' + R.hole.n + ' (' + os[0].name + ' ' + o + ')' : 'Hole ' + R.hole.n + ' halved'); }
+  }
   function finishRound() {
-    const t = finalTotals = totals(), rounds = store.get('rounds', []); rounds.push({ d: Date.now(), holes: R.holesN, gross: t.gross, par: t.par, net: t.net, mode: R.mode, course: C.name }); store.set('rounds', rounds.slice(-30));
+    const t = finalTotals = totals(), rounds = store.get('rounds', []); rounds.push({ d: Date.now(), holes: R.holesN, gross: t.gross, par: t.par, net: t.net, mode: R.mode, course: C.name, vs: R.nOpp || 0, place: t.place, skins: R.mode === 'skins' ? R.skinsWon || 0 : undefined });
+    if (R.mode === 'skins' && R.skinsWon && B.wallet) B.wallet.earn(R.skinsWon * SKIN, 'skins'); store.set('rounds', rounds.slice(-30));
     R.phase = 'done'; R.done = true; store.set('round', null); B.golf.saved = null; releaseCam(); snd(660, 0.12, 0.3); setTimeout(() => snd(990, 0.25, 0.3), 140);
     openCard();
   }
   function totals() {
-    let gross = 0, par = 0, opp = 0, up = 0; for (let i = 0; i < R.card.length; i++) { gross += R.card[i]; par += C.holes[i].par; if (R.mode === 'match') { opp += R.opp[i] || 0; up += Math.sign((R.opp[i] || 0) - R.card[i]); } }
-    const hc = handicap(), net = gross - Math.round(hc * R.holesN / 18); return { gross, par, net, hc, opp, up, toPar: gross - par };
+    let gross = 0, par = 0, opp = 0, up = 0; for (let i = 0; i < R.card.length; i++) { gross += R.card[i]; par += C.holes[i].par; if (R.mode === 'match' && R.opp[i] >= 0) { opp += R.opp[i]; up += Math.sign(R.opp[i] - R.card[i]); } }
+    const hc = handicap(), net = gross - Math.round(hc * R.holesN / 18), board = leaders(), place = board.findIndex((r) => r.you) + 1; return { gross, par, net, hc, opp, up, toPar: gross - par, place, board };
+  }
+  // the leaderboard: [{ name, you, toPar, gross, thru, skins }] sorted (stroke: to par; skins: skins won)
+  const toParOf = (card) => { let s = 0, n = 0; for (let i = 0; i < card.length; i++) if (card[i] >= 0) { s += card[i] - C.holes[i].par; n++; } return [s, n]; };
+  function leaders() {
+    const rows = [], [tp, th] = toParOf(R.card); let gr = 0; for (const v of R.card) if (v >= 0) gr += v;
+    rows.push({ name: 'You', you: true, toPar: tp, thru: th, gross: gr, skins: R.skinsWon || 0 });
+    for (const a of opps()) { const [t2, n2] = toParOf(a.card); let g2 = 0; for (const v of a.card) if (v >= 0) g2 += v; rows.push({ name: a.name, you: false, toPar: t2, thru: n2, gross: g2, skins: a.skins }); }
+    rows.sort(R.mode === 'skins' ? (x, y) => y.skins - x.skins || x.toPar - y.toPar : (x, y) => x.toPar - y.toPar || y.thru - x.thru); return rows;
   }
   function handicap() { const rs = store.get('rounds', []).filter((r) => r.mode !== 'range' && r.holes).slice(-5); if (!rs.length) return 0; let s = 0; for (const r of rs) s += (r.gross - r.par) * 18 / r.holes; return clamp(s / rs.length * 0.96, 0, 36); }
   function save() {
     if (!R.on || R.mode === 'range' || R.done) return;
-    const o = { mode: R.mode, holesN: R.holesN, holeIdx: R.holeIdx, stroke: R.stroke, card: R.card.slice(), opp: R.opp.slice(), ball: [b.x, b.y], wind: [R.wind.spd, R.wind.dir], set: R.set, clubs: R.clubs, prev: R.prev.slice(), t: R.t, pen: R.pen };
+    const o = { mode: R.mode, holesN: R.holesN, holeIdx: R.holeIdx, stroke: R.stroke, card: R.card.slice(), opp: R.opp.slice(), ai: AI() && R.nOpp ? AI().save() : null, skill: R.skill, carry: R.carry || 0, skinsWon: R.skinsWon || 0, ball: [b.x, b.y], wind: [R.wind.spd, R.wind.dir], set: R.set, clubs: R.clubs, prev: R.prev.slice(), t: R.t, pen: R.pen };
     if (R.phase === 'drop') o.drop = [b.dryX, b.dryY];
     store.set('round', o); B.golf.saved = o;
   }
   function resume() {
     const o = B.golf.saved; if (!built || !o || !C.holes[o.holeIdx]) return false; if (R.on) endRound(true);
-    R.mode = o.mode; R.holesN = o.holesN; R.card.length = 0; R.card.push(...o.card); R.opp.length = 0; R.opp.push(...(o.opp || [])); R.wind.spd = o.wind[0]; R.wind.dir = o.wind[1]; R.set = o.set; if (o.clubs) R.clubs = o.clubs; R.t = o.t || 0; R.on = true; R.done = false;
+    R.mode = o.mode; R.holesN = o.holesN; R.card.length = 0; R.card.push(...o.card); R.carry = o.carry || 0; R.skinsWon = o.skinsWon || 0; R.skill = o.skill || 'club';
+    R.nOpp = 0; if (AI()) { AI().end(); if (o.ai && o.ai.length) { AI().load(o.ai, R.skill); R.nOpp = AI().list.length; } }
+    R.opp = R.mode === 'match' && opps()[0] ? opps()[0].card : (o.opp || []).slice(); R.wind.spd = o.wind[0]; R.wind.dir = o.wind[1]; R.set = o.set; if (o.clubs) R.clubs = o.clubs; R.t = o.t || 0; R.on = true; R.done = false;
     document.getElementById('hud').classList.add('golf'); el.root.hidden = false; buildClubRow();
     if (Number.isFinite(R.card[o.holeIdx])) {
       R.holeIdx = o.holeIdx;
@@ -255,7 +281,7 @@
       nextHole();
       return true;
     }
-    startHole(o.holeIdx); R.stroke = o.stroke; R.pen = o.pen || 0; placeBall(o.ball[0], o.ball[1]); R.prev[0] = o.prev[0]; R.prev[1] = o.prev[1]; R.prev[2] = o.prev[2]; autoClub(); aimDefault(); R.aim = aimAt(lastTarget); pvDirty = true;
+    startHole(o.holeIdx); if (AI()) AI().restoreHole(); R.stroke = o.stroke; R.pen = o.pen || 0; placeBall(o.ball[0], o.ball[1]); R.prev[0] = o.prev[0]; R.prev[1] = o.prev[1]; R.prev[2] = o.prev[2]; autoClub(); aimDefault(); R.aim = aimAt(lastTarget); pvDirty = true;
     if (o.drop) {
       [b.dryX, b.dryY] = o.drop.map((v) => v ?? NaN);
       showDrop();
@@ -286,6 +312,21 @@
   function cycleClub(d) { let i = R.club; for (let k = 0; k <= PT; k++) { i = (i + d + PT + 1) % (PT + 1); if (R.clubs.includes(CLUBS[i].id)) break; } selClub(i); }
   function togglePutt() { if (R.phase !== 'walk' && R.phase !== 'address') return; if (R.putt) { R.putt = false; autoClub(); if (R.putt) { R.putt = false; selClub(PT - 1); } } else selClub(PT); pvDirty = true; }
   const puttMax = () => clamp(distPin() * 1.6 + 1, 4, 45);
+  // a full shot's launch from the lie (tee, rough with flyers, bunker), the slope under the ball, the trajectory (traj -1 punch .. +1
+  // high), the meter's accuracy error (sidespin) and the club set's noise (noisy = false: the deterministic preview / AI planner)
+  let flyer = false;
+  function strokeLaunch(o, c, power, err, aim, traj, q, noisy) {
+    const surf = GW.surfaceAt(o.x, o.y), sl = GW.slopeAt(o.x, o.y); q = q || SETS.rental; flyer = false;
+    let lieF = lieFactor(surf, c), lan = c.launch, spin = c.spin, side = 0, noise = q.aim;
+    if (surf === 'rough') { if (noisy) { lieF = 0.85 + Math.random() * 0.07; if (Math.random() < 0.15) { lieF += 0.08; flyer = true; } } noise *= 1.3; }
+    else if (surf === 'bunker') { lan += 6; spin *= 0.6; noise *= 2; }
+    const ax = Math.cos(aim), ay = Math.sin(aim), sf = sl[0] * ax + sl[1] * ay, sr = sl[0] * ay - sl[1] * ax;      // slope up the aim line, up to the right
+    lan += sf * 40; lieF *= 1 - 0.8 * Math.min(0.3, Math.abs(sf)); side -= sr * 3000;                                  // uphill lie: higher and shorter; ball below the feet: fade
+    lan += traj * 4; spin *= 1 + 0.2 * traj; lieF *= 1 - 0.03 * Math.abs(traj);
+    side -= clamp(err / 0.25, -1, 1) * c.side * PHYS.sideRpm;
+    const v = c.v0 * Math.pow(Math.max(power, 0.02), 0.62) * Math.pow(lieF, 0.62) * (1 + (noisy ? gauss() * q.dist : 0)) * q.bonus;
+    launch(o, aim + (noisy ? gauss() * noise * DEG : 0), v, lan * DEG, spin * RPM, side * RPM); o.surf = surf; return lieF;
+  }
   // click 3 of the meter -> the shot. power 0.02..1.1, err in meter units (0 = the line, + = early = slice, - = late = hook)
   function shoot(power, err) {
     const c = CLUBS[R.club], q = SETS[R.set] || SETS.rental, surf = GW.surfaceAt(b.x, b.y), sl = GW.slopeAt(b.x, b.y);
@@ -295,15 +336,7 @@
       const d = clamp(power, 0, METER.up) * puttMax(), v0 = Math.sqrt(2 * SURF.green.roll * d) * (surf === 'green' ? 1 : 0.8);
       roll(b, R.aim + gauss() * q.aim * 0.25 * DEG, v0); snd(1400, 0.015, 0.25);
     } else {
-      let lieF = lieFactor(surf, c), lan = c.launch, spin = c.spin, side = 0, noise = q.aim;
-      if (surf === 'rough') { lieF = 0.85 + Math.random() * 0.07; if (Math.random() < 0.15) { lieF += 0.08; toast('Flyer!'); } noise *= 1.3; }
-      else if (surf === 'bunker') { lan += 6; spin *= 0.6; noise *= 2; }
-      const ax = Math.cos(R.aim), ay = Math.sin(R.aim), sf = sl[0] * ax + sl[1] * ay, sr = sl[0] * ay - sl[1] * ax;      // slope up the aim line, up to the right
-      lan += sf * 40; lieF *= 1 - 0.8 * Math.min(0.3, Math.abs(sf)); side -= sr * 3000;                                  // uphill lie: higher and shorter; ball below the feet: fade
-      lan += R.traj * 4; spin *= 1 + 0.2 * R.traj; lieF *= 1 - 0.03 * Math.abs(R.traj);
-      side -= clamp(err / 0.25, -1, 1) * c.side * PHYS.sideRpm;
-      const v = c.v0 * Math.pow(Math.max(power, 0.02), 0.62) * Math.pow(lieF, 0.62) * (1 + gauss() * q.dist) * q.bonus;
-      launch(b, R.aim + gauss() * noise * DEG, v, lan * DEG, spin * RPM, side * RPM); R.lieF = lieF;
+      R.lieF = strokeLaunch(b, c, power, err, R.aim, R.traj, q, true); if (flyer) toast('Flyer!');
       snd(c.wood ? 180 : 240, 0.03, 0.5); snd(2200, 0.01, 0.15);
     }
     if (SW.t < SW.down) SW.t = SW.down; R.phase = 'flight'; acc = 0; cp.ok = false; G.trail.geometry.setDrawRange(0, 0); G.trailN = 0; G.trail.visible = true; G.mark.visible = false; G.pv.visible = false; el.meter.classList.remove('on');
@@ -338,16 +371,31 @@
   }
   const NAMES = { '-3': 'Albatross!', '-2': 'Eagle!', '-1': 'Birdie!', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' };
   function holed() {
-    R.card[R.holeIdx] = R.stroke; const d = R.stroke - R.hole.par; let msg = R.stroke === 1 ? 'Hole in one!' : NAMES[d] || (d > 0 ? '+' + d : d);
-    oppPlay(); if (R.mode === 'match') { const o = R.opp[R.holeIdx]; msg += o < R.stroke ? ' · hole lost (' + o + ')' : o > R.stroke ? ' · hole won (' + o + ')' : ' · halved'; }
+    R.card[R.holeIdx] = R.stroke; boardDirty = true; const d = R.stroke - R.hole.par; let msg = R.stroke === 1 ? 'Hole in one!' : NAMES[d] || (d > 0 ? '+' + d : d);
+    oppPlay(); if (R.mode === 'match' && !R.nOpp) { const o = R.opp[R.holeIdx]; msg += o < R.stroke ? ' · hole lost (' + o + ')' : o > R.stroke ? ' · hole won (' + o + ')' : ' · halved'; }
     toast(msg); snd(520, 0.08, 0.3); setTimeout(() => snd(780, 0.18, 0.3), 90); R.phase = 'holed'; holdT = 2.8; G.trail.visible = false; save();
   }
-  function oppPlay() { if (R.mode !== 'match') return; let r = Math.random(), s = 1; for (const [d, p] of OPP) { r -= p; if (r <= 0) { s = d; break; } } R.opp[R.holeIdx] = Math.max(1, R.hole.par + s); }
-  function matchText() { if (R.mode !== 'match') return ''; let up = 0; for (let i = 0; i < R.card.length; i++) up += Math.sign((R.opp[i] || 0) - R.card[i]); const left = R.holesN - R.card.length; return (up > 0 ? up + ' UP' : up < 0 ? -up + ' DOWN' : 'ALL SQUARE') + (left ? ' · ' + left + ' to play' : Math.abs(up) > 0 ? (up > 0 ? ' · match won' : ' · match lost') : ' · halved'); }
+  function oppPlay() { if (R.mode !== 'match' || R.nOpp) return; let r = Math.random(), s = 1; for (const [d, p] of OPP) { r -= p; if (r <= 0) { s = d; break; } } R.opp[R.holeIdx] = Math.max(1, R.hole.par + s); }
+  function matchText() { if (R.mode !== 'match') return ''; let up = 0, done = 0; for (let i = 0; i < R.card.length; i++) if (R.card[i] >= 0 && R.opp[i] >= 0) { up += Math.sign(R.opp[i] - R.card[i]); done++; } const left = R.holesN - done; return (up > 0 ? up + ' UP' : up < 0 ? -up + ' DOWN' : 'ALL SQUARE') + (left ? ' · ' + left + ' to play' : Math.abs(up) > 0 ? (up > 0 ? ' · match won' : ' · match lost') : ' · halved'); }
+
+  // ------------------------------------------------------------------ playing partners: the camera on their shots, the board
+  const watchOn = () => store.get('watch', true) !== false;
+  function watched() { const a = R.nOpp && AI() ? AI().watching() : null, ph = R.phase; return a && watchOn() && (ph === 'walk' || ph === 'wait' || ph === 'holed') && (!B.player || B.player.onFoot) ? a : null; }
+  function wantWatch(a) { if (!watchOn() || !R.on) return false; const ph = R.phase; if (ph !== 'walk' && ph !== 'wait' && ph !== 'holed') return false; const p = B.player; if (p && !p.onFoot) return false; return ph === 'wait' || !p || !p.pos || hyp(p.pos[0] - a.b.x, p.pos[1] - a.b.y) < 160; }
+  function toggleWatch() { const v = !watchOn(); store.set('watch', v); toast(v ? 'Watching partners\' shots' : 'Not watching partners\' shots'); if (!v && AI()) { AI().skipWatch(); releaseCam(); } }
+  function toggleBoard() { const v = !store.get('board', true); store.set('board', v); boardDirty = true; }
+  function trailFx(o, reset) {
+    if (reset) { G.trail.geometry.setDrawRange(0, 0); G.trailN = 0; G.trail.visible = true; G.mark.visible = false; return; }
+    const a = G.trailPos; a.copyWithin(3, 0, (TRAIL_N - 1) * 3); a[0] = o.x; a[1] = o.h; a[2] = -o.y; G.trailN = Math.min(G.trailN + 1, TRAIL_N); G.trail.geometry.setDrawRange(0, G.trailN); G.trail.geometry.attributes.position.needsUpdate = true;
+  }
+  const wm = { x: 0, y: 0 }; const windMean = () => { wm.x = Math.cos(R.wind.dir) * R.wind.spd; wm.y = Math.sin(R.wind.dir) * R.wind.spd; return wm; };
 
   // ------------------------------------------------------------------ the swing meter
   function click() {
-    const ph = R.phase;
+    const ph = R.phase, wa = watched();
+    if (wa && (ph === 'walk' || ph === 'wait' || ph === 'holed')) { AI().skipWatch(); releaseCam(); return; }
+    if (ph === 'wait') { AI().fastFinish(); boardDirty = true; return; }
+    if (ph === 'address' && AI() && AI().busy()) { const a = AI().list.find((q) => q.state === 'swing' || q.state === 'flight'); toast('Wait: ' + (a ? a.name : 'a partner') + ' is playing'); return; }
     if (ph === 'walk') { if (!near()) { toast('Walk to your ball'); return; } R.phase = 'address'; M.v = 0; el.meter.classList.add('on'); pvDirty = true; cp.ok = false; setSwing(); }
     else if (ph === 'address') { R.phase = 'power'; M.v = 0; R.power = 0; }
     else if (ph === 'power') { R.power = clamp(M.v, 0.02, METER.up); if (R.putt || R.club === PT) strike(R.power, 0); else { R.phase = 'acc'; } }
@@ -376,12 +424,7 @@
     pvDirty = false; const c = CLUBS[R.club], surf = GW.surfaceAt(b.x, b.y), sl = GW.slopeAt(b.x, b.y), w = windNow();
     pb.x = b.x; pb.y = b.y; pb.h = b.h; pb.surf = surf; pb.cup = false;
     if (R.putt || R.club === PT) { const p = R.phase === 'power' ? clamp(M.v, 0.02, METER.up) : clamp((distPin() + 0.6) / puttMax(), 0.02, METER.up); roll(pb, R.aim, Math.sqrt(2 * SURF.green.roll * p * puttMax()) * (surf === 'green' ? 1 : 0.8)); }
-    else {
-      const ax = Math.cos(R.aim), ay = Math.sin(R.aim), sf = sl[0] * ax + sl[1] * ay, sr = sl[0] * ay - sl[1] * ax;
-      let lieF = lieFactor(surf, c), lan = c.launch + sf * 40 + R.traj * 4, spin = c.spin * (1 + 0.2 * R.traj) * (surf === 'bunker' ? 0.6 : 1); if (surf === 'bunker') lan += 6; lieF *= (1 - 0.8 * Math.min(0.3, Math.abs(sf))) * (1 - 0.03 * Math.abs(R.traj));
-      const p = R.phase === 'acc' ? R.power : 1;
-      launch(pb, R.aim, c.v0 * Math.pow(p, 0.62) * Math.pow(lieF, 0.62) * (SETS[R.set] || SETS.rental).bonus, lan * DEG, spin * RPM, -sr * 3000 * RPM);
-    }
+    else strokeLaunch(pb, c, R.phase === 'acc' ? R.power : 1, 0, R.aim, R.traj, SETS[R.set], false);
     const a = G.pvPos; let n = 0, k = 0; a[0] = pb.x; a[1] = pb.h; a[2] = -pb.y; n = 1;
     while (pb.mode < 2 && n < PV_N && k++ < 4000) { step(pb, 1 / 60, false, w.x, w.y); if ((k & 3) === 0) { a[n * 3] = pb.x; a[n * 3 + 1] = pb.h + 0.03; a[n * 3 + 2] = -pb.y; n++; } }
     G.pv.geometry.setDrawRange(0, n & ~1); G.pv.geometry.attributes.position.needsUpdate = true; G.pv.visible = true;
@@ -406,6 +449,7 @@
   // ------------------------------------------------------------------ cameras
   function releaseCam() { if (camOwned && B.game && B.game.cam === cam) B.game.cam = null; camOwned = false; }
   function updateCam(dt) {
+    const wa = watched(); if (wa) { watchCam(dt, wa); return; }
     const ph = R.phase, own = ph === 'address' || ph === 'power' || ph === 'acc' || ph === 'strike' || ph === 'flight' || ph === 'drop' || ((ph === 'walk' || ph === 'holed') && !(B.player && B.player.onFoot !== undefined));
     if (!own) { releaseCam(); return; }
     const ax = Math.cos(R.aim), ay = Math.sin(R.aim), putt = R.putt || R.club === PT; let px, py, ph2, lx, ly, lh, fov = 55;
@@ -429,6 +473,22 @@
     ph2 = Math.max(ph2, groundAt(px, py) + 0.5);
     cam[0] = px; cam[1] = ph2; cam[2] = -py; cam[3] = lx; cam[4] = lh; cam[5] = -ly; cam[6] = fov; B.game.cam = cam; camOwned = true;
   }
+  function watchCam(dt, a) {     // a partner's shot: down the line behind its ball for the swing, then the flight camera on its ball
+    const o = a.b, st = a.state, putt = a.plan.putt; let px, py, ph2, lx, ly, lh, fov = 55;
+    if (st === 'address' || st === 'go' || st === 'swing' || (st === 'flight' && a.sw.t >= 0 && a.sw.t - a.sw.down < 0.5)) {
+      const ax = Math.cos(a.sw.aim), ay = Math.sin(a.sw.aim), back = putt ? 3 : 4.6; px = a.sw.x - ax * back - ay * 0.4; py = a.sw.y - ay * back + ax * 0.4; ph2 = groundAt(px, py) + (putt ? 1.3 : 1.7);
+      if (st === 'flight') { lx = o.x; ly = o.y; lh = o.h; } else { const L = putt ? 6 : 30; lx = a.sw.x + ax * L; ly = a.sw.y + ay * L; lh = groundAt(lx, ly) + 0.5; }
+      const k = cp.ok ? 1 - Math.exp(-dt * 6) : 1; cp.x += (px - cp.x) * k; cp.y += (py - cp.y) * k; cp.h += (ph2 - cp.h) * k; cp.ok = true; px = cp.x; py = cp.y; ph2 = cp.h;
+      if (cam[6]) { const kl = 1 - Math.exp(-dt * 8); lx = cam[3] + (lx - cam[3]) * kl; lh = cam[4] + (lh - cam[4]) * kl; ly = -(cam[5] + (-ly - cam[5]) * kl); }
+    } else {
+      const dx = Math.cos(a.shotDir), dy = Math.sin(a.shotDir), back = putt ? 3.5 : 11, up = putt ? 1.5 : 3.6;
+      const tx = o.x - dx * back, ty = o.y - dy * back, th = Math.max(o.h + up, groundAt(tx, ty) + 1.3), k = cp.ok ? 1 - Math.exp(-dt * 3.2) : 1;
+      cp.x += (tx - cp.x) * k; cp.y += (ty - cp.y) * k; cp.h += (th - cp.h) * k; cp.ok = true;
+      px = cp.x; py = cp.y; ph2 = cp.h; lx = o.x + o.vx * 0.15; ly = o.y + o.vy * 0.15; lh = o.h + 0.3;
+    }
+    ph2 = Math.max(ph2, groundAt(px, py) + 0.5);
+    cam[0] = px; cam[1] = ph2; cam[2] = -py; cam[3] = lx; cam[4] = lh; cam[5] = -ly; cam[6] = fov; B.game.cam = cam; camOwned = true;
+  }
   function cycleCam() { const putt = R.putt || R.club === PT; camMode = (camMode + 1) % (putt ? 3 : 2); if (camMode === 1) { fl.yaw = 0; fl.pitch = 0.22; fl.dist = putt ? 3.5 : 6; } }
 
   // ------------------------------------------------------------------ per frame
@@ -438,6 +498,7 @@
     if (!R.on) { if (camOwned) releaseCam(); return; }
     if (!driving) return;
     R.t += dt; readPad(dt);
+    if (R.nOpp && AI()) AI().update(dt, B.game.camera ? B.game.camera.position : null);
     const aiming = R.phase === 'address' || R.phase === 'power' || R.phase === 'acc';
     if (aiming || (R.phase === 'walk' && !B.player)) { const turn = (held.has('ArrowLeft') ? 1 : 0) - (held.has('ArrowRight') ? 1 : 0); if (turn) { R.aim += turn * dt * (R.putt ? 0.18 : 0.45); pvDirty = true; } }
     meterStep(dt); if (aiming) SW.aim = R.aim;
@@ -447,7 +508,8 @@
       { const a = G.trailPos; a.copyWithin(3, 0, (TRAIL_N - 1) * 3); a[0] = b.x; a[1] = b.h; a[2] = -b.y; G.trailN = Math.min(G.trailN + 1, TRAIL_N); G.trail.geometry.setDrawRange(0, G.trailN); G.trail.geometry.attributes.position.needsUpdate = true; }
       if (!Number.isNaN(b.landX) && !G.mark.visible) { G.mark.position.set(b.landX, GW.heightAt(b.landX, b.landY) + 0.02, -b.landY); G.mark.visible = true; }
       if (b.mode >= 2) settle();
-    } else if (R.phase === 'holed') { holdT -= dt; if (holdT <= 0) { if (R.mode === 'range') { placeBall(C.range.tee[0], C.range.tee[1]); R.phase = 'walk'; R.aim = R.hole.aim || R.aim; pvDirty = true; G.trail.visible = false; } else nextHole(); } }
+    } else if (R.phase === 'holed') { holdT -= dt; if (holdT <= 0) { if (R.mode === 'range') { placeBall(C.range.tee[0], C.range.tee[1]); R.phase = 'walk'; R.aim = R.hole.aim || R.aim; pvDirty = true; G.trail.visible = false; } else if (R.nOpp && AI() && !AI().holeDone()) { R.phase = 'wait'; boardDirty = true; } else nextHole(); } }
+    else if (R.phase === 'wait') { if (!AI() || AI().holeDone()) { R.phase = 'holed'; holdT = 1.6; } }
     if (R.phase === 'walk' || R.phase === 'address' || R.phase === 'power' || R.phase === 'acc') { if (pvDirty) preview(); } else G.pv.visible = false;
     if (R.done && !B.game.panel) { endRound(); return; }
     const showGrid = (R.putt || R.club === PT) && R.phase !== 'holed' && R.mode !== 'range'; if (showGrid && gridHole !== R.holeIdx) buildGrid(); G.grid.visible = showGrid;
@@ -455,7 +517,7 @@
     updateCam(dt);
     const cd = hyp(cam[0] - b.x, cam[1] - b.h, cam[2] + b.y), sc = camOwned ? (camMode === 2 && (R.putt || R.club === PT) ? 3.5 : Math.max(1, cd / 30)) : 1; G.ball.scale.set(sc, sc, sc);      // reads on screen from the top camera too
     if (el.meter.classList.contains('on')) { el.mark.style.left = ((M.v - METER.low) / (METER.up - METER.low) * 100).toFixed(2) + '%'; const pw = R.phase === 'acc' || R.phase === 'power' ? Math.max(0, R.phase === 'acc' ? R.power : M.v) : 0; el.pw.style.width = (pw / (METER.up - METER.low) * 100).toFixed(2) + '%'; }
-    if ((hudT -= dt) <= 0) { hudT = 0.1; refreshHud(); }
+    if ((hudT -= dt) <= 0) { hudT = 0.1; refreshHud(); if (boardDirty) renderBoard(); }
   }
   function readPad(dt) {
     const gp = B.game.getGamepad(6);
@@ -463,7 +525,7 @@
     const aiming = R.phase === 'address' || R.phase === 'power' || R.phase === 'acc';
     for (let i = 0; i < 16; i++) { const q = gp.buttons[i], p = q && (q.pressed || q.value > 0.6) ? 1 : 0, hit = p && !padPrev[i]; padPrev[i] = p; if (!hit) continue;
       if (i === 1) { if (R.phase === 'address') { R.phase = 'walk'; pvDirty = true; } else if (R.phase === 'drop') drop(1); continue; }
-      if (i === 8) { openCard(); continue; } if (i === 10 || i === 11) { togglePutt(); continue; }
+      if (i === 8) { openCard(); continue; } if ((i === 12 || i === 13) && !aiming && R.nOpp) { if (i === 12) toggleBoard(); else toggleWatch(); continue; } if (i === 10 || i === 11) { togglePutt(); continue; }
       if ((i === 14 || i === 15) && aiming) { R.aim += (i === 14 ? 1 : -1) * (R.putt ? 0.0035 : 0.0087); pvDirty = true; continue; }      // fine aim: 0.2 deg putting, 0.5 deg otherwise
       if (i === 0) click(); else if (i === 4) cycleClub(-1); else if (i === 5) cycleClub(1); else if (i === 3 && (aiming || !B.player)) cycleCam(); else if (i === 12 && aiming) { R.traj = Math.min(1, R.traj + 1); pvDirty = true; } else if (i === 13 && aiming) { R.traj = Math.max(-1, R.traj - 1); pvDirty = true; } else if (i === 14) togglePutt(); else if (i === 15) openCard(); else if (i === 1 && R.phase === 'drop') drop(1); }
     if (aiming) { const sx = gp.axes[0] || 0; if (Math.abs(sx) > 0.15) { R.aim -= sx * dt * (R.putt ? 0.2 : 0.5); pvDirty = true; }
@@ -492,6 +554,9 @@
 #gBtns .pad{position:static;width:60px;height:60px;font-size:13px} #gSwing{width:96px!important;height:96px!important;font-size:19px!important;background:rgba(200,32,43,.82)!important}
 #gDrop{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:10px;background:var(--panel);padding:16px 18px;border-radius:8px;pointer-events:auto;box-shadow:inset 0 0 0 1.5px var(--line)}
 #gDrop h3{margin:0;font:700 22px/1 var(--text)}
+#gBoard{left:14px;top:226px;width:190px;font-size:14px;line-height:1.3;padding:6px 10px} #gBoard .bh{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:2px} #gBoard .bm{font:700 16px var(--text);color:var(--gold)}
+#gBoard .br{display:flex;gap:6px;align-items:baseline;white-space:nowrap} #gBoard .br b{width:12px;color:var(--dim)} #gBoard .br span{flex:1;overflow:hidden;text-overflow:ellipsis} #gBoard .br i{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums} #gBoard .br small{color:var(--dim);font-size:11px;width:40px;text-align:right} #gBoard .br.you span{color:var(--gold)}
+.touch #gBoard{top:200px;width:150px;font-size:12px}
 #hud.golf #dash,#hud.golf #drift,#hud.golf #chTrack,#hud.golf #total{visibility:hidden} #hud.golfAim #touch .pad{display:none}
 .touch #hud.golf:not(.golfAim) #gBtns .pad:not(#gSwing){display:none} .touch #hud.golf:not(.golfAim) #gBtns{right:auto;left:50%;transform:translateX(-50%);width:auto}
 body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing{width:72px!important;height:72px!important;font-size:15px!important}
@@ -505,12 +570,12 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
     const root = document.createElement('div'); root.id = 'golf'; root.hidden = true;
     root.innerHTML = '<div class="card" id="gTop"><div><b id="gHole">Hole 1</b><small id="gPar">Par 4 · 415 yd</small></div><div><b id="gStroke">0</b><small>Strokes</small></div><div><b id="gScore">E</b><small id="gScoreL">Score</small></div></div>'
       + '<div class="card" id="gInfo"><div class="big" id="gDist">0</div><small>Yards to pin</small><div id="gPlays"></div><small>Wind</small><div id="gWind"><i id="gWindI"></i><span id="gWindT"></span></div><small>Lie</small><div id="gLie"></div><small>Club</small><div id="gClub"></div></div>'
-      + '<div class="card" id="gClubs"></div><div id="gMsg"></div><div id="gMeter"><i></i><div class="pw"></div><div class="t100"><b>100</b></div><div id="gMark"></div></div>'
+      + '<div class="card" id="gBoard" hidden></div><div class="card" id="gClubs"></div><div id="gMsg"></div><div id="gMeter"><i></i><div class="pw"></div><div class="t100"><b>100</b></div><div id="gMark"></div></div>'
       + '<div id="gBtns"><button class="pad" id="gbL">◀ AIM</button><button class="pad" id="gbR">AIM ▶</button><button class="pad" id="gbCam">CAM</button><button class="pad" id="gbPutt">PUTT</button><button class="pad" id="gbCard">CARD</button><button class="pad" id="gSwing">SWING</button></div>'
       + '<div id="gDrop" hidden><h3>In the water: +1 penalty</h3><button class="btn primary" id="gDropA">Drop near where it went in (Space)</button><button class="btn" id="gDropB">Replay from the last spot</button></div>';
     document.getElementById('stage2').appendChild(root);
     const $ = (id) => document.getElementById(id);
-    el = { root, hole: $('gHole'), par: $('gPar'), stroke: $('gStroke'), score: $('gScore'), scoreL: $('gScoreL'), dist: $('gDist'), plays: $('gPlays'), windI: $('gWindI'), windT: $('gWindT'), lie: $('gLie'), clubT: $('gClub'), clubs: $('gClubs'), msg: $('gMsg'), meter: $('gMeter'), mark: $('gMark'), pw: root.querySelector('.pw'), drop: $('gDrop'), dropA: $('gDropA'), dropB: $('gDropB') };
+    el = { root, hole: $('gHole'), par: $('gPar'), stroke: $('gStroke'), score: $('gScore'), scoreL: $('gScoreL'), dist: $('gDist'), plays: $('gPlays'), windI: $('gWindI'), windT: $('gWindT'), lie: $('gLie'), clubT: $('gClub'), clubs: $('gClubs'), msg: $('gMsg'), meter: $('gMeter'), mark: $('gMark'), pw: root.querySelector('.pw'), drop: $('gDrop'), dropA: $('gDropA'), dropB: $('gDropB'), board: $('gBoard') };
     buildClubRow();
     const hold = (id, key) => { const e = $(id); e.addEventListener('pointerdown', (ev) => { ev.preventDefault(); e.setPointerCapture(ev.pointerId); held.add(key); }); for (const n of ['pointerup', 'pointercancel']) e.addEventListener(n, () => held.delete(key)); e.addEventListener('contextmenu', (ev) => ev.preventDefault()); };
     hold('gbL', 'ArrowLeft'); hold('gbR', 'ArrowRight');
@@ -527,9 +592,9 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
     const seg = $('segGolfMax'), segSet = (v) => { for (const bt of seg.children) bt.classList.toggle('on', bt.dataset.v === String(v)); }; segSet(maxStrokes()); for (const bt of seg.children) bt.onclick = () => { store.set('max', +bt.dataset.v); segSet(+bt.dataset.v); };
     // Controls panel rows
     const help = document.getElementById('pHelp'), kb = help.querySelector('.kb'), tp = help.querySelector('.tp');
-    if (kb) kb.insertAdjacentHTML('beforeend', '<div><kbd>Space</kbd></div><span>Golf: swing meter click (start, power, accuracy)</span><div><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></div><span>Golf: aim, trajectory (high / punch); drag the mouse to look around</span><div><kbd>1</kbd>-<kbd>9</kbd> <kbd>0</kbd> <kbd>[</kbd> <kbd>]</kbd></div><span>Golf: choose a club</span><div><kbd>P</kbd> <kbd>C</kbd> <kbd>M</kbd></div><span>Golf: putting mode, camera, scorecard</span>');
+    if (kb) kb.insertAdjacentHTML('beforeend', '<div><kbd>Space</kbd></div><span>Golf: swing meter click (start, power, accuracy)</span><div><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></div><span>Golf: aim, trajectory (high / punch); drag the mouse to look around</span><div><kbd>1</kbd>-<kbd>9</kbd> <kbd>0</kbd> <kbd>[</kbd> <kbd>]</kbd></div><span>Golf: choose a club</span><div><kbd>P</kbd> <kbd>C</kbd> <kbd>M</kbd></div><span>Golf: putting mode, camera, scorecard</span><div><kbd>L</kbd> <kbd>V</kbd></div><span>Golf with partners: leaderboard on / off, watch their shots on / off; <kbd>Space</kbd> skips a partner\'s shot or finishes the hole while you wait</span>');
     if (tp) tp.insertAdjacentHTML('beforeend', '<div><kbd>SWING</kbd></div><span>Golf: swing meter click (start, power, accuracy)</span><div><kbd>AIM</kbd> <kbd>PUTT</kbd> <kbd>CAM</kbd> <kbd>CARD</kbd></div><span>Golf: aim, putting mode, camera, scorecard; the club row picks a club</span>');
-    const gpRow = help.querySelector('.keys > span:last-of-type'); if (gpRow) gpRow.insertAdjacentHTML('afterend', '<div>Golf pad</div><span>Walk to the ball with the left stick (RT runs) · A address the ball, then A start / power / accuracy · B step back from the ball (or replay after a water drop) · left stick aim · D-pad left / right fine aim while aiming · D-pad up / down trajectory · LB / RB club · Y camera · right stick look around · L3 or D-pad left (walking) putting mode · View or D-pad right (walking) scorecard · X get in / out of the cart or car</span>');
+    const gpRow = help.querySelector('.keys > span:last-of-type'); if (gpRow) gpRow.insertAdjacentHTML('afterend', '<div>Golf pad</div><span>Walk to the ball with the left stick (RT runs) · A address the ball, then A start / power / accuracy · B step back from the ball (or replay after a water drop) · left stick aim · D-pad left / right fine aim while aiming · D-pad up / down trajectory · LB / RB club · Y camera · right stick look around · L3 or D-pad left (walking) putting mode · View or D-pad right (walking) scorecard · X get in / out of the cart or car · with partners: D-pad up leaderboard, D-pad down watch their shots, A skips a shot or finishes the hole</span>');
     B.game.addMenuButton('Golf', openCard);
     // free-look: drag on the canvas while aiming, wheel to zoom
     const view = document.getElementById('view'); let drag = null;
@@ -553,7 +618,11 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
     el.lie.textContent = (SURF[surf] || SURF.rough).name + (lf !== 1 && !R.putt ? ' ' + Math.round(lf * 100) + '%' : '') + (Math.abs(sf) > 0.015 ? (sf > 0 ? ' · uphill' : ' · downhill') : '') + (Math.abs(sr) > 0.015 ? (sr > 0 ? ' · below feet' : ' · above feet') : '');
     el.clubT.textContent = c.name + (R.putt || c.id === 'Pt' ? '' : ' · ' + Math.round(c.carry * lf * YD) + ' yd' + (R.traj ? (R.traj > 0 ? ' · high' : ' · punch') : ''));
     let m = R.msg; const ph = R.phase; if (camOwned !== aimWas) { aimWas = camOwned; document.getElementById('hud').classList.toggle('golfAim', camOwned); }      // the car / walker pads make way for the golf pads while golf owns the view
-    if (ph === 'walk') m = near() ? (B.game.isTouch ? 'Tap SWING to address the ball' : 'Space: address the ball · 1-9 club · P putt · M card') : 'Walk to your ball · ' + (B.player && B.player.pos ? Math.round(hyp(B.player.pos[0] - b.x, B.player.pos[1] - b.y)) + ' m' : '');
+    const wa = watched(), aiw = R.nOpp && AI() ? AI().waitMsg : '';
+    if (wa) m = wa.name + ' is playing · ' + (B.game.isTouch ? 'SWING' : 'Space') + ' skips';
+    else if (ph === 'wait') m = 'Waiting for ' + opps().filter((a) => !a.done).map((a) => a.name).join(', ') + ' · ' + (B.game.isTouch ? 'SWING' : 'Space') + ': finish the hole';
+    else if (aiw && ph === 'walk') m = aiw;
+    else if (ph === 'walk') m = near() ? (B.game.isTouch ? 'Tap SWING to address the ball' : 'Space: address the ball · 1-9 club · P putt · M card') : 'Walk to your ball · ' + (B.player && B.player.pos ? Math.round(hyp(B.player.pos[0] - b.x, B.player.pos[1] - b.y)) + ' m' : '');
     else if (ph === 'address') m = (R.putt ? 'Aim ← → · ' : 'Aim ← → · ↑ ↓ trajectory · ') + (B.game.isTouch ? 'SWING starts the meter' : 'Space starts the meter') + (R.pvCarry && !R.putt ? ' · preview carry ' + Math.round(R.pvCarry * YD) + ' yd' : R.putt ? ' · read the break: the dotted line' : '');
     else if (ph === 'power') m = R.putt ? 'Click for the distance: ' + (M.v * puttMax()).toFixed(1) + ' m' : 'Click for power';
     else if (ph === 'acc') m = 'Click on the red line · early = slice, late = hook';
@@ -563,14 +632,22 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
     else if (ph === 'holed' && !range) m = 'Carry ' + Math.round(R.last.carry * YD) + ' · total ' + Math.round(R.last.total * YD) + ' yd';
     el.msg.textContent = m;
   }
+  const fmtTP = (v) => (v === 0 ? 'E' : v > 0 ? '+' + v : String(v));
+  function renderBoard() {
+    boardDirty = false; const on = R.on && R.nOpp > 0 && R.mode !== 'range' && store.get('board', true) !== false; el.board.hidden = !on; if (!on) return;
+    const rows = leaders(); let h = R.mode === 'match' ? '<div class="bh">Match vs ' + opps()[0].name + '</div><div class="bm">' + (matchText() || 'All square') + '</div>' : R.mode === 'skins' ? '<div class="bh">Skins · $' + SKIN + ' each' + (R.carry ? ' · ' + R.carry + ' carried' : '') + '</div>' : '<div class="bh">Leaderboard · ' + (AI() ? AI().SKILL[R.skill || 'club'].name : '') + '</div>';
+    rows.forEach((r, k) => { h += '<div class="br' + (r.you ? ' you' : '') + '"><b>' + (k + 1) + '</b><span>' + r.name + '</span><i>' + (R.mode === 'skins' ? r.skins + (r.skins === 1 ? ' skin' : ' skins') : fmtTP(r.toPar)) + '</i><small>' + (r.thru ? 'thru ' + r.thru : '—') + '</small></div>'; });
+    el.board.innerHTML = h;
+  }
   function openCard() {
     const t = R.done ? finalTotals : totals(), hc = t.hc;
     if (R.on && R.mode !== 'range') {
-      const half = R.holesN > 9 ? 2 : 1; let html = '<p class="fine">' + C.name + ' · ' + (R.mode === 'match' ? 'Match play vs the computer · ' + matchText() : 'Stroke play') + ' · wind ' + Math.round(R.wind.spd * 2.237) + ' mph</p>';
+      const half = R.holesN > 9 ? 2 : 1; let html = '<p class="fine">' + C.name + ' · ' + (R.mode === 'match' ? 'Match play vs ' + (opps()[0] ? opps()[0].name : 'the computer') + ' · ' + matchText() : R.mode === 'skins' ? 'Skins, $' + SKIN + ' a skin' + (R.carry ? ' · ' + R.carry + ' carried over' : '') : 'Stroke play' + (R.nOpp ? ' with ' + opps().map((a) => a.name).join(', ') : '')) + ' · wind ' + Math.round(R.wind.spd * 2.237) + ' mph</p>';
       for (let hf = 0; hf < half; hf++) { const a = hf * 9, n = Math.min(9, R.holesN - a); const L = (lbl, f, cls) => { let s = '<tr><th>' + lbl + '</th>'; for (let i = a; i < a + n; i++) s += '<td' + (cls ? cls(i) : '') + '>' + f(i) + '</td>'; return s + '</tr>'; };
-        html += '<table>' + L('Hole', (i) => C.holes[i].n) + L('Par', (i) => C.holes[i].par) + L('Yds', (i) => C.holes[i].yards) + L('You', (i) => (R.card[i] !== undefined ? R.card[i] : i === R.holeIdx ? R.stroke || '·' : ''), (i) => (R.card[i] !== undefined ? R.card[i] < C.holes[i].par ? ' class="u"' : R.card[i] > C.holes[i].par ? ' class="o"' : '' : '')) + (R.mode === 'match' ? L('Comp.', (i) => (R.opp[i] !== undefined ? R.opp[i] : '')) : '') + '</table>'; }
+        html += '<table>' + L('Hole', (i) => C.holes[i].n) + L('Par', (i) => C.holes[i].par) + L('Yds', (i) => C.holes[i].yards) + L('You', (i) => (R.card[i] !== undefined ? R.card[i] : i === R.holeIdx ? R.stroke || '·' : ''), (i) => (R.card[i] !== undefined ? R.card[i] < C.holes[i].par ? ' class="u"' : R.card[i] > C.holes[i].par ? ' class="o"' : '' : '')) + (R.nOpp ? opps().map((a) => L(a.name, (i) => (a.card[i] !== undefined ? a.card[i] : i === R.holeIdx && a.stroke ? a.stroke : ''), (i) => (a.card[i] !== undefined ? a.card[i] < C.holes[i].par ? ' class="u"' : a.card[i] > C.holes[i].par ? ' class="o"' : '' : ''))).join('') : R.mode === 'match' ? L('Comp.', (i) => (R.opp[i] !== undefined ? R.opp[i] : '')) : '') + '</table>'; }
       html += '<p><b>Gross ' + t.gross + '</b> · par ' + t.par + ' · ' + (t.toPar === 0 ? 'even' : t.toPar > 0 ? '+' + t.toPar : t.toPar) + ' · handicap ' + hc.toFixed(1) + ' · net ' + t.net + (R.mode === 'match' ? ' · computer ' + t.opp : '') + (R.pen ? ' · penalties ' + R.pen : '') + '</p>';
-      if (R.done) html = '<h3 style="margin:0">Round complete</h3>' + html; el.cardBody.innerHTML = html;
+      if (R.nOpp) { html += '<table><tr><th>Pos</th><th style="text-align:left">Player</th><th>To par</th><th>Gross</th><th>Thru</th>' + (R.mode === 'skins' ? '<th>Skins</th><th>$</th>' : '') + '</tr>'; t.board.forEach((r, k) => { html += '<tr><td>' + (k + 1) + '</td><td style="text-align:left"' + (r.you ? ' class="u"' : '') + '>' + r.name + '</td><td>' + fmtTP(r.toPar) + '</td><td>' + r.gross + '</td><td>' + r.thru + '</td>' + (R.mode === 'skins' ? '<td>' + r.skins + '</td><td>' + r.skins * SKIN + '</td>' : '') + '</tr>'; }); html += '</table>'; }
+      if (R.done) html = '<h3 style="margin:0">Round complete' + (R.nOpp && R.mode !== 'match' ? ' · ' + (t.place === 1 ? 'you win' : 'you finish ' + ['', '1st', '2nd', '3rd', '4th'][t.place]) : '') + '</h3>' + html; el.cardBody.innerHTML = html;
     } else {
       const rs = store.get('rounds', []).slice(-8).reverse(); let html = '<p>Handicap ' + hc.toFixed(1) + (rs.length ? '' : ' (no rounds yet)') + '</p>';
       if (rs.length) { html += '<table><tr><th>Date</th><th>Holes</th><th>Gross</th><th>Par</th><th>Net</th><th>Mode</th></tr>'; for (const r of rs) html += '<tr><td>' + new Date(r.d).toLocaleDateString() + '</td><td>' + r.holes + '</td><td>' + r.gross + '</td><td>' + r.par + '</td><td>' + r.net + '</td><td>' + r.mode + '</td></tr>'; html += '</table>'; }
@@ -586,7 +663,9 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
     if (!R.on || !B.game || B.game.mode !== 'drive' || B.game.panel || B.game.photoMode || e.code === 'Escape') return;
     if (R.done) { if (e.code === 'KeyM') { e.preventDefault(); e.stopImmediatePropagation(); openCard(); } return; }
     const c = e.code, ph = R.phase, aiming = ph === 'address' || ph === 'power' || ph === 'acc', solo = !B.player; let take = false;
-    if (c === 'Space') { if (ph !== 'walk' || near()) { take = true; if (!e.repeat) click(); } }
+    if (c === 'Space') { if (ph !== 'walk' || near() || watched()) { take = true; if (!e.repeat) click(); } }
+    else if (c === 'KeyL' && R.nOpp) { take = true; if (!e.repeat) toggleBoard(); }
+    else if (c === 'KeyV' && R.nOpp) { take = true; if (!e.repeat) toggleWatch(); }
     else if (c === 'KeyM') { take = true; if (!e.repeat) openCard(); }
     else if (c === 'KeyP') { take = true; if (!e.repeat) togglePutt(); }
     else if (c === 'KeyC') { if (aiming || solo) { take = true; if (!e.repeat) cycleCam(); } }
@@ -614,11 +693,13 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
     G.grid = new T.LineSegments(gg, new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 })); G.grid.frustumCulled = false; G.grid.visible = false; scene.add(G.grid);
     buildHud();
     B.golf.saved = store.get('round', null); R.set = store.get('set', 'rental'); if (!SETS[R.set]) R.set = 'rental';
+    B.game.on('golfAiHoled', () => { boardDirty = true; });
     B.game.on('frame', (dt, driving) => { try { update(dt, driving); } catch (e) { if (!errOnce) { errOnce = true; console.error('golf', e); } } });
     if (B.golf.saved) setTimeout(() => toast('A golf round is in progress: Menu → Golf → Resume'), 4000);
     built = true;
   }
   B.golf = {
+    phys: { mkBall, step, roll, strokeLaunch, lieFactor, windNow, windMean, PHYS, SURF, CLUBS, SETS, CUP, gauss, snd, maxStrokes, trail: trailFx, wantWatch, get GW() { return GW; }, get C() { return C; } },
     startRound, endRound, setClubs, resume, saved: null, practice: () => startRound({ mode: 'range' }), state: R, CLUBS, SURF, PHYS, handicap, openCard,
     get inRound() { return R.on; }, get ready() { return built; }, get camActive() { return camOwned; },
     debug: {

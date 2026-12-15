@@ -85,18 +85,22 @@
     const panel = mk('div', 'pProShop', '', 'panel'); panel.hidden = true;
     panel.innerHTML = '<div class="head"><h2 id="plShopTitle">Pro shop</h2><button class="btn small" id="plLeave">Leave</button></div><p id="plShopInfo"></p>' +
       '<div class="list" id="plPlays"></div>' +
-      '<div class="opt"><label>Scoring</label><div class="seg" id="segPlMode"><button data-v="stroke">Stroke play</button><button data-v="match">Match play vs the pro</button></div></div>' +
+      '<div class="opt"><label>Scoring</label><div class="seg" id="segPlMode"><button data-v="stroke">Stroke play</button><button data-v="match">Match play</button><button data-v="skins">Skins</button></div></div>' +
+      '<div class="opt"><label>Playing partners</label><div class="seg" id="segPlPartners"><button data-v="0">Alone</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>' +
+      '<div class="opt"><label>Their game</label><div class="seg" id="segPlSkill"><button data-v="easy">Weekend</button><button data-v="club">Club</button><button data-v="pro">Pro</button></div></div><p class="fine" id="plModeNote"></p>' +
       '<div class="opt"><label>Clubs</label><div class="seg" id="segPlClubs"><button data-v="rental">Rental</button><button data-v="standard">Standard</button><button data-v="tour">Tour</button></div></div><p class="fine" id="plClubNote"></p>' +
       '<div class="opt"><label>Golf cart</label><button class="btn ghost small" id="plCart">Rent a cart · $10</button></div>' +
       '<h3>Past rounds</h3><div class="rounds" id="plRounds"></div>';
     $('pPause').parentElement.append(panel);
-    ui = { cash: cash.querySelector('b'), flash: fl, hint, tw, panel, plays: panel.querySelector('#plPlays'), info: panel.querySelector('#plShopInfo'), note: panel.querySelector('#plClubNote'), cart: panel.querySelector('#plCart'), rounds: panel.querySelector('#plRounds'), title: panel.querySelector('#plShopTitle'), hintWas: 0 };
+    ui = { cash: cash.querySelector('b'), flash: fl, hint, tw, panel, plays: panel.querySelector('#plPlays'), info: panel.querySelector('#plShopInfo'), note: panel.querySelector('#plClubNote'), cart: panel.querySelector('#plCart'), rounds: panel.querySelector('#plRounds'), modeNote: panel.querySelector('#plModeNote'), title: panel.querySelector('#plShopTitle'), hintWas: 0 };
     panel.querySelector('#plLeave').onclick = closeShop;
     for (const [holes, mode, label, price] of [[9, 'round', 'Play 9 holes', 18], [18, 'round', 'Play 18 holes', 30], [0, 'range', 'Practice range', 5]]) {
       const b = mk('button', null, '<div class="grow"><b>' + label + '</b><span>' + (mode === 'range' ? 'A bucket of balls on the range across the highway' : 'From the first tee · stroke or match play') + '</span></div><span class="price">$' + price + '</span>', 'item');
       b.onclick = () => buy(holes, mode, price); ui.plays.append(b);
     }
-    seg('segPlMode', shop.mode, (v) => { shop.mode = v; store.set('player.mode', v); });
+    seg('segPlMode', shop.mode, (v) => { shop.mode = v; store.set('player.mode', v); renderShop(); });
+    seg('segPlPartners', shop.partners, (v) => { shop.partners = +v; store.set('player.partners', +v); renderShop(); });
+    seg('segPlSkill', shop.skill, (v) => { shop.skill = v; store.set('player.skill', v); });
     seg('segPlClubs', shop.set, pickSet);
     ui.cart.onclick = rentCart;
     cashHud();
@@ -223,8 +227,9 @@
   B.game.on('raceStart', () => { if (onFoot) enterLive(); });
 
   // ------------------------------------------------------------------ the pro shop
-  const shop = { mode: store.get('player.mode', 'stroke'), set: store.get('player.set', 'rental'), owned: store.get('player.sets', ['rental']), cartRented: !!store.get('player.cart', false) };
-  if (shop.mode !== 'match') shop.mode = 'stroke';
+  const shop = { partners: clamp(+store.get('player.partners', 1) || 0, 0, 3), skill: store.get('player.skill', 'club'), mode: store.get('player.mode', 'stroke'), set: store.get('player.set', 'rental'), owned: store.get('player.sets', ['rental']), cartRented: !!store.get('player.cart', false) };
+  if (shop.mode !== 'match' && shop.mode !== 'skins') shop.mode = 'stroke';
+  if (shop.skill !== 'easy' && shop.skill !== 'pro') shop.skill = 'club';
   if (!SHOP_SETS[shop.set] || !shop.owned.includes(shop.set)) shop.set = 'rental';
   const door = () => (C ? C.clubhouse.door : doorStub);
   const doorDir = () => (C ? C.clubhouse.doorDir : [1, 0]);
@@ -241,9 +246,12 @@
     ui.info.textContent = 'Cash $' + wallet.cash.toLocaleString() + ' · handicap ' + (Math.round(hc * 10) / 10) + (B.golf ? '' : ' · golf is not installed');
     seg('segPlClubs', shop.set); for (const b of $('segPlClubs').children) { const q = SHOP_SETS[b.dataset.v]; b.textContent = q.name.replace(' set', '') + (shop.owned.includes(b.dataset.v) ? '' : ' $' + q.price); }
     ui.note.textContent = SHOP_SETS[shop.set].name + ' · ' + SHOP_SETS[shop.set].note + '. Rental clubs are free and a little wild; the Standard set is true; the Tour set flies 3 % farther and straighter.';
+    { const n = shop.mode === 'match' ? 1 : shop.mode === 'skins' ? Math.max(1, shop.partners) : shop.partners, names = (B.golfer ? B.golfer.LOOKS.slice(1, 1 + n).map((l) => l.name) : []).join(', ');
+      seg('segPlPartners', String(n)); for (const b of $('segPlPartners').children) b.disabled = shop.mode === 'match' || (shop.mode === 'skins' && b.dataset.v === '0');
+      ui.modeNote.textContent = shop.mode === 'match' ? 'Match play: hole by hole against ' + (names || 'the pro') + '.' : shop.mode === 'skins' ? 'Skins: $5 a hole to the lone low score; ties carry the skin over. Against ' + names + '.' : n ? 'Stroke play with ' + names + ' on the leaderboard.' : 'Stroke play on your own.'; }
     ui.cart.textContent = shop.cartRented ? 'Cart rented for this round' : 'Rent a cart · $10'; ui.cart.disabled = shop.cartRented;
     const rs = store.get('golf.rounds', []); let html = '';
-    for (let i = rs.length - 1; i >= Math.max(0, rs.length - 8); i--) { const r = rs[i], tp = r.gross - r.par; html += '<div><b>' + new Date(r.d).toLocaleDateString() + '</b> · ' + (r.holes || 0) + ' holes · ' + r.gross + ' (' + (tp > 0 ? '+' + tp : tp === 0 ? 'E' : tp) + ') · net ' + r.net + ' · ' + (r.mode === 'match' ? 'match play' : 'stroke play') + '</div>'; }
+    for (let i = rs.length - 1; i >= Math.max(0, rs.length - 8); i--) { const r = rs[i], tp = r.gross - r.par; html += '<div><b>' + new Date(r.d).toLocaleDateString() + '</b> · ' + (r.holes || 0) + ' holes · ' + r.gross + ' (' + (tp > 0 ? '+' + tp : tp === 0 ? 'E' : tp) + ') · net ' + r.net + ' · ' + (r.mode === 'match' ? 'match play' : r.mode === 'skins' ? 'skins' + (r.skins ? ' (' + r.skins + ' won)' : '') : 'stroke play') + (r.vs && r.place ? ' · ' + ['', '1st', '2nd', '3rd', '4th'][r.place] + ' of ' + (r.vs + 1) : '') + '</div>'; }
     ui.rounds.innerHTML = html || '<div>No rounds yet. Pay for a round and head to the first tee.</div>';
   }
   function openShop() { if (B.game.panel || B.game.mode !== 'drive') return; renderShop(); B.game.openPanel('pProShop'); doorArmed = false; }
@@ -255,7 +263,7 @@
     if (!B.golf || !B.golf.startRound) { toast('Golf is not installed'); return; }
     if (!B.golf.ready) { toast('The golf course is still loading'); return; }
     if (!wallet.pay(price)) return;
-    B.golf.startRound(mode === 'range' ? { mode: 'range', clubs: clubSet() } : { holes, mode: shop.mode === 'match' ? 'match' : 'stroke', clubs: clubSet() });
+    B.golf.startRound(mode === 'range' ? { mode: 'range', clubs: clubSet() } : { holes, mode: shop.mode, opponents: shop.mode === 'match' ? 1 : shop.mode === 'skins' ? Math.max(1, shop.partners) : shop.partners, skill: shop.skill, clubs: clubSet() });
     B.game.closePanel(); roundWas = true;
     // out to the first tee (the ball), or beside the nearest cart when one is rented
     const ball = B.golf.state && B.golf.state.ball; let tx = pl.x, ty = pl.y, cart = null;
