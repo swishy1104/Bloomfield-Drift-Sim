@@ -12,7 +12,7 @@
      iterated so the ball dies 35 cm past the cup); full shots try the clubs that fit, solve the power by bisection on the
      simulated rest point (real terrain, the round's wind), score each candidate by its distance to the target plus penalties for
      water, OOB, bunkers and rough, and correct the aim for the wind's push. Par 4 and 5 tee shots aim at the hole's dogleg point.
-   - SKILL ('easy' ~ an 18 handicap, 'club' ~ 9, 'pro' ~ scratch): the execution noise (power, the meter's accuracy error that
+   - SKILL ('easy' ~ an 18 handicap, 'club' ~ 10, 'pro' ~ scratch; measured over 9 simulated rounds each: 86, 78 and 69 on the par 68): the execution noise (power, the meter's accuracy error that
      becomes sidespin, aim, putt speed and line) and the odd mishit; the club set (rental, standard, tour) adds its own noise.
    Public: BD.golfAI = { start({ n: 1-3, skill }), end(), startHole(i), update(dt, camPos), busy() (an AI swing or ball in the air),
      holeDone(), fastFinish() (plays out the hole instantly), watching() (the agent whose shot the camera should show, or null),
@@ -25,9 +25,9 @@
   if (!T) return;
   const hyp = Math.hypot, PI = Math.PI, DEG = PI / 180, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const SKILL = {
-    easy: { pw: 0.07, acc: 0.11, aim: 2.0, pv: 0.12, pa: 2.2, mis: 0.06, set: 'rental', name: 'Weekend' },
-    club: { pw: 0.045, acc: 0.07, aim: 1.2, pv: 0.075, pa: 1.3, mis: 0.02, set: 'standard', name: 'Club' },
-    pro: { pw: 0.025, acc: 0.04, aim: 0.6, pv: 0.045, pa: 0.7, mis: 0.005, set: 'tour', name: 'Pro' },
+    easy: { pw: 0.08, acc: 0.14, aim: 2.8, pv: 0.14, pa: 2.2, rd: 0.45, mis: 0.07, set: 'rental', name: 'Weekend' },
+    club: { pw: 0.072, acc: 0.13, aim: 2.5, pv: 0.115, pa: 1.75, rd: 0.4, mis: 0.05, set: 'standard', name: 'Club' },
+    pro: { pw: 0.052, acc: 0.092, aim: 1.7, pv: 0.085, pa: 1.25, rd: 0.24, mis: 0.015, set: 'tour', name: 'Pro' },
   };
   const WALK = 2.5, JOG = 4.6, RIDE = 9, NEAR_CAM = 75;
   let P = null, built = false, scene = null, skill = SKILL.club, skillId = 'club', watchAg = null, watchHold = 0, foreT = 0;
@@ -126,8 +126,9 @@
     a.sw.club = c.id; a.sw.kind = B.golfer.kindFor(c.id, d, pl.putt); a.sw.down = B.golfer.downTime(a.sw.kind); a.sw.aim = pl.aim; a.sw.x = a.b.x; a.sw.y = a.b.y; a.sw.back = 0; a.sw.t = -1;
     // execution: the skill's errors
     const g = P.gauss, sk = skill; let power = pl.power, err = clamp(g() * sk.acc, -0.25, 0.25), aim = pl.aim + g() * sk.aim * DEG;
-    if (pl.putt) { pl.v *= 1 + g() * sk.pv; aim = pl.aim + g() * sk.pa * DEG * clamp(3 / Math.max(d, 1), 0.35, 1.5); err = 0; }
-    else { power = clamp(power * (1 + g() * sk.pw), 0.05, 1.1); if (Math.random() < sk.mis) { power *= 0.55; err += (Math.random() < 0.5 ? -1 : 1) * 0.12; } }
+    // putts: speed, the read of the break, the stroke's line; part swings are harder to judge than full ones
+    if (pl.putt) { const direct = Math.atan2(pin()[1] - a.b.y, pin()[0] - a.b.x); let brk = pl.aim - direct; brk = Math.atan2(Math.sin(brk), Math.cos(brk)); pl.v *= 1 + g() * sk.pv; aim = direct + brk * (1 + g() * sk.rd) + g() * sk.pa * DEG; err = 0; }
+    else { power = clamp(power * (1 + g() * sk.pw * (1 + 1.2 * (1 - Math.min(1, power)))), 0.05, 1.1); if (Math.random() < sk.mis) { power *= 0.55; err += (Math.random() < 0.5 ? -1 : 1) * 0.12; } }
     pl.power = power; pl.err = err; pl.aim = aim;
     stance(a); a.state = hyp(a.tx - a.x, a.ty - a.y) > 0.4 ? 'go' : 'address'; a.timer = 1.1 + Math.random() * 0.7; a.wait = 0;
     if (!watchAg && P.wantWatch(a)) { watchAg = a; watchHold = 1.4; }
