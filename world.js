@@ -745,6 +745,7 @@
       sky.position.copy(cam.position); sky.material.uniforms.time.value = t; W.wind.value = t;
       // shadow frustum fitted to what the camera sees (pushed 40 % of its half-width ahead of the focus along the view) and snapped
       // to whole shadow texels in the light's own frame, so the shadows stay put instead of crawling as the car moves
+      // ponytail: one fitted frustum (8 cm texels at High), no cascades; split it in two by patching the Lambert shadow lookup if near-car shadows need to be crisper
       shF.set(focus.x - cam.position.x, 0, focus.z - cam.position.z); const fl = shF.length();
       shC.copy(focus); if (fl > 0.5) shC.addScaledVector(shF, 0.4 * shE / fl);
       shR.set(0, 1, 0).cross(sunDir).normalize(); shU.copy(sunDir).cross(shR);
