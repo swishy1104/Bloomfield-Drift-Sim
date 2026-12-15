@@ -118,6 +118,7 @@
     for (const run of runs) { const P = run.pts; let last = -1; for (let i = 0; i < P.length; i++) if (P[i].back) { if (last >= 0 && i - last > 1 && i - last <= 6) for (let j = last + 1; j < i; j++) P[j].w = Math.min(P[j].w + 9, Math.min(P[last].w, P[i].w)); last = i; } }
 
     // ---------- 2. kerbs and walks ----------
+    // ponytail: kerbs and walks are drawn only (the tyres read the terrain, a car on the walk sits 4-12 cm in it); raise W.heightXZ under them if physics ever wants kerbs
     const wb = U.Buf(), WALK = lin(0xbdb8ad), JOINT = lin(0x8d897f);
     function wquad(p0, p1, p2, p3, c) {   // upward-facing quad into the walk buffer, wound so it faces up
       const v = wb.pos.length / 3, ax = p1[0] - p0[0], az = p1[2] - p0[2], cx = p3[0] - p0[0], cz = p3[2] - p0[2], up = az * cx - ax * cz > 0;

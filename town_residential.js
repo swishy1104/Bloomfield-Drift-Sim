@@ -62,6 +62,7 @@
       return (X, Z, r) => { const i0 = Math.floor(X / 4), j0 = Math.floor(Z / 4); for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const a = g.get(j * 8192 + i); if (a) for (let q = 0; q < a.length; q += 2) if (Math.hypot(a[q] - X, a[q + 1] - Z) < r) return true; } return false; }; })();
     const nameHash = (s) => [...(s || '')].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7);
     const walkLines = [];   // [x0, z0, x1, z1] centre lines, for the front walks to meet
+    // ponytail: which streets have walks is a rule (built-up, hashed per street name), not survey data; swap in a per-street table from photos or OSM sidewalk tags when there is one
     const LAWN = 1.8, WW = 1.3;
     for (const s of roads) {
       if (!(RANK[s.cls] >= 2) || s.gravel || s.hw * 2 < 5) continue;

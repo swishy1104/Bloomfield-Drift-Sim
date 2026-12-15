@@ -61,6 +61,7 @@
     const kit = B.townKit(W), roadY = kit.roadY;
 
     // ---------- 1. street lights on the utility poles ----------
+    // ponytail: lights go only where a pole stands (streets.js's and the map's), so a street without poles stays dark; add free-standing posts if that shows
     const GALV = lin(0x8a8f93), HEAD = lin(0x6f7478), LENS_DAY = lin(0x9a9a92), SODIUM = lin(0xffc483);
     const lamps = [];
     {
