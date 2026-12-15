@@ -168,8 +168,12 @@
       const k = keys[i], a = keys[Math.max(i - 1, 0)], c = keys[Math.min(i + 1, n - 1)];
       let inn, outt;
       if (k[3] !== undefined) inn = outt = [k[3], k[4]];
-      else if (k[2] || i === 0 || i === n - 1) { inn = [k[0] - a[0], k[1] - a[1]]; outt = [c[0] - k[0], c[1] - k[1]]; if (i === 0) inn = outt; if (i === n - 1) outt = inn; }
-      else inn = outt = [c[0] - a[0], c[1] - a[1]];
+      else if (i === 0 || i === n - 1) { inn = outt = i === 0 ? [c[0] - k[0], c[1] - k[1]] : [k[0] - a[0], k[1] - a[1]]; }
+      else {
+        // crease weight w (0..1): the tangents blend from the smooth (neighbour to neighbour) direction to the two chords
+        const w = +k[2] || 0, la = Math.hypot(k[0] - a[0], k[1] - a[1]) || 1, lc = Math.hypot(c[0] - k[0], c[1] - k[1]) || 1, sm = [c[0] - a[0], c[1] - a[1]], ls = Math.hypot(sm[0], sm[1]) || 1;
+        inn = [lerp(sm[0] / ls, (k[0] - a[0]) / la, w), lerp(sm[1] / ls, (k[1] - a[1]) / la, w)]; outt = [lerp(sm[0] / ls, (c[0] - k[0]) / lc, w), lerp(sm[1] / ls, (c[1] - k[1]) / lc, w)];
+      }
       const li = Math.hypot(inn[0], inn[1]) || 1, lo = Math.hypot(outt[0], outt[1]) || 1; ti.push([inn[0] / li, inn[1] / li]); to.push([outt[0] / lo, outt[1] / lo]);
     }
     let r = 0;
@@ -216,11 +220,12 @@
     }
     // normals from the grid: NB serves the cells below a row, NA those above (they differ on crease rows)
     const NA = new Float32Array(NS * NR * 3), NB = new Float32Array(NS * NR * 3), tx = [0, 0, 0];
-    const nrmFrom = (q, q2, o) => {      // in-row tangent from q to q2 (grid offsets), crossed with tx; outward in the section plane
+    // in-row tangent t from q to q2 (rows run round the section from the floor to the top), stations run rearward (tx): n = t x tx faces out
+    const nrmFrom = (q, q2, o) => {
       let ty = P[q2 + 1] - P[q + 1], tz = P[q2 + 2] - P[q + 2], txx = P[q2] - P[q]; const l = Math.hypot(txx, ty, tz); if (l < 1e-9) return false;
       ty /= l; tz /= l; txx /= l;
-      let nx = tx[1] * tz - tx[2] * ty, ny = tx[2] * txx - tx[0] * tz, nz = tx[0] * ty - tx[1] * txx; const ln = Math.hypot(nx, ny, nz); if (ln < 1e-9) return false;
-      nx /= ln; ny /= ln; nz /= ln; if (ny * -tz + nz * ty < 0) { nx = -nx; ny = -ny; nz = -nz; } o[0] = nx; o[1] = ny; o[2] = nz; return true;
+      let nx = ty * tx[2] - tz * tx[1], ny = tz * tx[0] - txx * tx[2], nz = txx * tx[1] - ty * tx[0]; const ln = Math.hypot(nx, ny, nz); if (ln < 1e-9) return false;
+      o[0] = nx / ln; o[1] = ny / ln; o[2] = nz / ln; return true;
     };
     const nb = [0, 0, 0], na = [0, 0, 0];
     for (let i = 0; i < NS; i++) for (let j = 0; j < NR; j++) {
@@ -445,13 +450,13 @@
   const zR = kx([[XF, 0.52], [0, 0.54], [-0.35, 0.58], [-0.68, 0.71], [-0.8, 0.69], [-1.1, 0.655], [-1.45, 0.6], [-1.8, 0.585], [-2.1, 0.585], [-2.6, 0.615], [-3.0, 0.65], [XB, 0.665]]);
   const yR = kx([[XF, 0.876], [0.2, 0.905], [0, 0.92], [-0.35, 0.955], [-0.68, 0.99], [-0.8, 1.05], [-1.1, 1.19], [-1.45, 1.33], [-1.7, 1.343], [-1.9, 1.335], [-2.1, 1.30], [-2.5, 1.19], [-2.9, 1.09], [-3.12, 1.05], [XB, 1.035]]);
   const yT = kx([[XF, 0.89], [0.2, 0.928], [0, 0.945], [-0.35, 0.97], [-0.56, 0.985], [-0.66, 1.03], [-0.95, 1.17], [-1.25, 1.315], [-1.40, 1.355], [-1.6, 1.376], [-1.75, 1.381], [-1.9, 1.376], [-2.05, 1.355], [-2.5, 1.24], [-2.9, 1.135], [-3.15, 1.07], [XB, 1.05]]);
-  const dome = kx([[XF, 0.0], [0.3, 0.016], [0.1, 0.024], [-0.2, 0.022], [-0.5, 0.012], [-0.66, 0]]);      // hood power dome height
+  const dome = kx([[XF, 0.0], [0.36, 0.009], [0.22, 0.019], [0.05, 0.024], [-0.2, 0.022], [-0.5, 0.012], [-0.66, 0]]);      // hood power dome height
   const zQ = kx([[XF, 0.24], [-0.4, 0.26], [-0.75, 0.3], [XB, 0.3]]);
   function keys(x) {
     const F = yF(x), s = zS(x), sy = yS(x), m = zM(x), my = yM(x), ly = yL(x), j = zJ(x), jy = yJ(x), t = yT(x), r = zR(x), ry = Math.min(yR(x), t - 0.004);
     const lz = lerp(m, j, (ly - my) / Math.max(jy - my, 0.05)) + 0.011 * cL(x) + 0.004, dm = dome(x);
     const qy = lerp(ry, t, 0.86) - dm, gz = zG(x), gy = Math.min(yG(x), ry - 0.004);
-    return [[0, F, 0, 1, 0], [s - 0.07, F + 0.012], [s, sy, 0], [m, my], [lz, ly, 1], [j, jy, 1], [gz, gy, 1], [r, ry, 0], [zQ(x), qy, dm > 0.004 ? 1 : 0], [0, t, 0, -1, 0]];
+    return [[0, F, 0, 1, 0], [s - 0.07, F + 0.012], [s, sy, 0], [m, my], [lz, ly, 1], [j, jy, 1], [gz, gy, 1], [r, ry, 0], [zQ(x), qy, clamp(dm / 0.014, 0, 1)], [0, t, 0, -1, 0]];
   }
   const ROWS = [3, 3, 5, 6, 6, 3, 7, 6, 8];
   function skinStations() {
@@ -617,11 +622,11 @@
     // ---- hood heat extractors: dark tub with louvres ----
     { const [ou, iu] = mark(under), [og, ig] = mark(gloss);
       vPatch(under, OL.vent, 0, 2, (x, z) => topY(x, z, 0.9) - 0.05, [0, 1, 0], 0.02, 0.02, 1);
-      for (let k = 0; k < 5; k++) { const x = lerp(0.16, 0.47, k / 4), z0 = 0.30 + (k === 0 ? 0.02 : 0), z1 = 0.44 - (k === 4 ? 0.015 : 0), path = []; for (let q = 0; q <= 6; q++) { const z = lerp(z0, z1, q / 6); path.push([x, topY(x, z, 0.9) - 0.012, z]); } sweep(gloss, path, [[0.012, 0.002], [0.012, -0.002], [-0.02, -0.002], [-0.02, 0.002]], () => [0.3, 1, 0], false); }
+      for (let k = 0; k < 5; k++) { const x = lerp(-0.04, 0.25, k / 4), z0 = 0.31, z1 = 0.42, path = []; for (let q = 0; q <= 6; q++) { const z = lerp(z0, z1, q / 6); path.push([x, topY(x, z, 0.9) - 0.012, z]); } sweep(gloss, path, [[0.012, 0.002], [0.012, -0.002], [-0.02, -0.002], [-0.02, 0.002]], () => [0.3, 1, 0], false); }
       mirror(under, ou, iu); mirror(gloss, og, ig); }
     // ---- rear: quad tips, plate, plate lamps, diffuser fins ----
     { const [oc, ic] = mark(chrome), [ou, iu] = mark(under), [ot, it] = mark(trim);
-      for (const z of [0.44, 0.58]) { const y = 0.24, x = rearX(z, 0.30, -3.8) + 0.02; chrome.add(new T.CylinderGeometry(0.05, 0.05, 0.08, 26, 1, true).rotateZ(PI / 2), M4(x - 0.03, y, z)); chrome.add(new T.TorusGeometry(0.05, 0.004, 6, 26).rotateY(PI / 2), M4(x - 0.07, y, z)); under.add(new T.CircleGeometry(0.047, 22).rotateY(-PI / 2), M4(x - 0.04, y, z)); }
+      for (const z of [0.42, 0.55]) { const y = 0.245, x = rearX(z, 0.42, -3.8) + 0.06; chrome.add(new T.CylinderGeometry(0.05, 0.05, 0.08, 26, 1, true).rotateZ(PI / 2), M4(x - 0.03, y, z)); chrome.add(new T.TorusGeometry(0.05, 0.004, 6, 26).rotateY(PI / 2), M4(x - 0.07, y, z)); under.add(new T.CircleGeometry(0.047, 22).rotateY(-PI / 2), M4(x - 0.04, y, z)); }
       mirror(chrome, oc, ic); mirror(under, ou, iu); mirror(trim, ot, it);
       const s1 = plate.p.length / 3, P = (z, y) => [rearX(z, y, -3.8) - 0.006, y, z];
       for (let j = 0; j <= 3; j++) for (let i = 0; i <= 6; i++) { const z = lerp(-0.1525, 0.1525, i / 6), y = lerp(0.53, 0.682, j / 3), q = P(z, y); plate.v(q[0], q[1], q[2], -1, 0, 0); }
