@@ -96,9 +96,11 @@
       return a.r * 0.40 + a.g * 0.27 + b.g * 0.16 + b.b * 0.10 + b.a * 0.07; }
     void main(){
       vec3 v = normalize(vDir); float y = v.y;
-      vec3 c = scatter(v, sunL, K) + scatter(v, moonL, moonK) + vec3(0.0004, 0.0006, 0.0012) * night;   // airglow
+      vec3 c = vec3(0.0004, 0.0006, 0.0012) * night;   // airglow
+      if (K > 0.0) c += scatter(v, sunL, K);
+      if (moonK > 0.0) c += scatter(v, moonL, moonK);
       // below the horizon: the haze, darkening toward the ground
-      if (y < 0.0) c = scatter(vec3(v.x, 0.0, v.z), sunL, K) * (1.0 + y * 3.0) + scatter(vec3(v.x, 0.0, v.z), moonL, moonK);
+      if (y < 0.0) { vec3 vh = normalize(vec3(v.x, 0.0, v.z)); c = vec3(0.0004, 0.0006, 0.0012) * night; if (K > 0.0) c += scatter(vh, sunL, K) * max(1.0 + y * 3.0, 0.0); if (moonK > 0.0) c += scatter(vh, moonL, moonK); }
       // overcast: the scattered sky greys and dims toward the cloud deck's own colour
       float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(c, vec3(lum) * vec3(0.95, 1.0, 1.08), cover * 0.75) * (1.0 - dark * 0.55);

@@ -10,9 +10,9 @@
    - GRASS (the terrain off the pavement, town and corridors): dry straw and lush green patches at 60 m, mottling at 8 m,
      clumps up close with the same relief; fields and woods floors keep their lidar colour underneath.
    - ROAD PAINT: worn where the noise is low (the paint thins toward the asphalt in patches).
-   Fine detail fades out between 25 and 90 m (no shimmer far off); quality 0 keeps only the two tonal layers (one fetch less,
-   no relief). Each patched material reads the same shared uniforms (the sun direction).
-   Public surface: BD.detailPatch(material, kind: 'road' | 'terrain' | 'mark'); applies itself to world.js's materials once the
+   Fine detail fades out between 25 and 90 m (no shimmer far off). Quality 2 everything; 1 the tonal and wear layers only (no
+   grain or relief); 0 none (the plain materials, for weak PCs). Each patched material reads the same shared uniforms (the sun direction).
+   Public surface: BD.detailPatch(material, kind: 'road' | 'terrain' | 'mark'), BD.surfaces.setLite(bool); applies itself to world.js's materials once the
    game has loaded. No per-frame work beyond copying the sun direction. */
 (function () {
   'use strict';
@@ -36,7 +36,7 @@
       const q = (y * N + x) * 4, gr = vn(x, y, 64, 3) * 0.65 + vn(x, y, 128, 4) * 0.35;
       d[q] = 255 * vn(x, y, 16, 1); d[q + 1] = 255 * agg[y * N + x]; d[q + 2] = 255 * Math.max(0, Math.min(1, (gr - 0.5) * 1.8 + 0.5)); d[q + 3] = 255 * (vn(x, y, 4, 2) * 0.7 + vn(x, y, 8, 5) * 0.3);
     }
-    const t = new T.DataTexture(d, N, N, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipMapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+    const t = new T.DataTexture(d, N, N, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipMapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
     return t;
   }
   // wear sheet, 512 px for a 24 m tile: R tar-sealed cracks (dark), G oil and tyre stains (dark blobs), B repair patches (0.5 = none)
@@ -54,11 +54,11 @@
     const Bp = chan((g) => { g.fillStyle = 'rgb(128,128,128)'; g.fillRect(-N, -N, 3 * N, 3 * N); for (const [x, y, w, h, v] of patches) { const c = Math.round(v * 255); g.fillStyle = `rgb(${c},${c},${c})`; g.fillRect(x, y, w, h); } });
     const d = new Uint8Array(N * N * 4);
     for (let i = 0; i < N * N; i++) { d[i * 4] = R[i * 4]; d[i * 4 + 1] = G[i * 4]; d[i * 4 + 2] = Bp[i * 4]; d[i * 4 + 3] = 255; }
-    const t = new T.DataTexture(d, N, N, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipMapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.flipY = false; t.needsUpdate = true;
+    const t = new T.DataTexture(d, N, N, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipMapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.flipY = false; t.needsUpdate = true;
     return t;
   }
   const DU = { uDet: { value: detailTex() }, uWear: { value: wearTex() }, uDetSun: { value: new T.Vector3(0, 1, 0) } };
-  let lite = false; const patched = new Set();
+  let lite = false, off = false; const patched = new Set();
 
   const PARS = 'uniform sampler2D uDet, uWear; uniform vec3 uDetSun; varying vec3 vDetPos; varying vec2 vSide;\n';
   // albedo, after the material's own colour (and world.js's pavement code, which defines `paved` on the terrain)
@@ -87,15 +87,17 @@
     vec3 dg = mix(vec3(0.88, 1.05, 0.84), vec3(1.12, 1.0, 0.70), smoothstep(0.3, 0.72, dMac.a)) * (0.86 + 0.28 * dMid.r);
     diffuseColor.rgb *= mix(dg, vec3(dk), dPave);
     #ifndef DET_LITE
-      float dA = texture2D(uDet, dP * 0.85).g, dG = texture2D(uDet, dP * 1.6).b, dH = mix(dG, dA, dPave);
-      diffuseColor.rgb *= mix(1.0, mix(0.74 + 0.52 * dG, 0.80 + 0.40 * dA, dPave), dFine * (1.0 - 0.6 * dTrack));
+    if (dFine > 0.0) {      // up close only: one height layer (aggregate on pavement, clumps on grass) for colour, relief and cavities
+      float dSc = dPave > 0.5 ? 0.85 : 1.6; vec4 dSel = dPave > 0.5 ? vec4(0.0, 1.0, 0.0, 0.0) : vec4(0.0, 0.0, 1.0, 0.0);
+      vec2 dQ = dP * dSc, dE = vec2(0.5 / 256.0, 0.0);
+      float dH = dot(texture2D(uDet, dQ), dSel);
+      diffuseColor.rgb *= mix(1.0, dPave > 0.5 ? 0.80 + 0.40 * dH : 0.74 + 0.52 * dH, dFine * (1.0 - 0.6 * dTrack));
       // relief: finite differences of the height layer (half a texel) give a per-pixel normal
-      vec2 dS = mix(vec2(1.6), vec2(0.85), dPave), dE = vec2(0.5 / 256.0, 0.0);
-      float hx = mix(texture2D(uDet, dP * dS.x + dE.xy).b, texture2D(uDet, dP * dS.y + dE.xy).g, dPave) - dH;
-      float hz = mix(texture2D(uDet, dP * dS.x + dE.yx).b, texture2D(uDet, dP * dS.y + dE.yx).g, dPave) - dH;
-      vec3 dN = normalize(vec3(-hx, 0.06, -hz)); dN = normalize(mix(vec3(0.0, 1.0, 0.0), dN, 0.55));
-      dBump = dFine; dCav = mix(1.0, 0.72 + 0.4 * dH, dFine);
-      float dSunY = max(uDetSun.y, 0.08); dBump *= clamp(max(dot(dN, uDetSun), 0.0) / dSunY, 0.35, 1.9) - 1.0;
+      float hx = dot(texture2D(uDet, dQ + dE.xy), dSel) - dH, hz = dot(texture2D(uDet, dQ + dE.yx), dSel) - dH;
+      vec3 dN = normalize(mix(vec3(0.0, 1.0, 0.0), normalize(vec3(-hx, 0.06, -hz)), 0.55));
+      dCav = mix(1.0, 0.72 + 0.4 * dH, dFine);
+      float dSunY = max(uDetSun.y, 0.08); dBump = dFine * (clamp(max(dot(dN, uDetSun), 0.0) / dSunY, 0.35, 1.9) - 1.0);
+    }
     #endif
   }
   #endif
@@ -109,12 +111,12 @@
   B.detailPatch = function (m, kind) {
     if (!m || patched.has(m)) return; patched.add(m);
     const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey ? m.customProgramCacheKey.call(m) : '';
-    m.defines = Object.assign({}, m.defines, { ['DET_' + kind.toUpperCase()]: 1 }, lite ? { DET_LITE: 1 } : {});
+    m.defines = Object.assign({}, m.defines, { ['DET_' + kind.toUpperCase()]: 1 }, lite ? { DET_LITE: 1 } : {}, off ? { DET_OFF: 1 } : {});
     m.onBeforeCompile = function (sh, r) {
       if (prev) prev.call(this, sh, r);
       Object.assign(sh.uniforms, DU);
       sh.vertexShader = 'varying vec3 vDetPos; varying vec2 vSide; attribute vec2 aSide;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vDetPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vSide = aSide;');
-      sh.fragmentShader = PARS + sh.fragmentShader.replace('#include <alphamap_fragment>', ALBEDO).replace('#include <aomap_fragment>', LIGHT);
+      if (!(m.defines && m.defines.DET_OFF)) sh.fragmentShader = PARS + sh.fragmentShader.replace('#include <alphamap_fragment>', ALBEDO).replace('#include <aomap_fragment>', LIGHT);
     };
     m.customProgramCacheKey = () => prevKey + '|det:' + kind;
     m.needsUpdate = true;
@@ -122,12 +124,15 @@
 
   function init(game) {
     const W = game.world, K = W.kit;
-    const setLite = (q) => { const want = q < 1; if (want === lite) return; lite = want; for (const m of patched) { if (lite) m.defines.DET_LITE = 1; else delete m.defines.DET_LITE; m.needsUpdate = true; } };
+    // quality 2 full, 1 the tonal layers only, 0 none (weak PCs)
+    const setLite = (q) => { const want = q < 2, o = q < 1; if (want === lite && o === off) return; lite = want; off = o; for (const m of patched) { if (lite) m.defines.DET_LITE = 1; else delete m.defines.DET_LITE; if (off) m.defines.DET_OFF = 1; else delete m.defines.DET_OFF; m.needsUpdate = true; } };
     setLite(game.settings.quality);
-    const setQ0 = W.setQuality; W.setQuality = function (q) { setQ0(q); setLite(q); };
+    const setQ0 = W.setQuality; W.setQuality = function (q) { setQ0(q); qNow = q; setLite(q); };
     B.detailPatch(K.roadMat, 'road'); B.detailPatch(K.terrainMat, 'terrain'); B.detailPatch(K.markMat, 'mark');
     game.scene.traverse((o) => { const m = o.material; if (m && !Array.isArray(m) && m.map && m.map === K.roadMat.map) B.detailPatch(m, 'road'); });   // lots and the night road
     W.animated.push(() => { DU.uDetSun.value.copy(W.sunDir); });
+    let qNow = game.settings.quality;
+    B.surfaces = { setLite: (on) => setLite(on ? 1 : qNow), setOff: (on) => setLite(on ? 0 : qNow), get lite() { return lite; } };      // tools/measurements      // tools/measurements: the quality 0 path at any quality
   }
   (function wait() {
     const g = B.game, ld = document.getElementById('load');

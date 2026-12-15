@@ -65,8 +65,11 @@
   #else
     float wetMask = 1.0;
   #endif
-  float wetNa = texture2D(uWetNoise, vWetPos.xz * 0.021).r, wetNb = texture2D(uWetNoise, vWetPos.xz * 0.093).g;
-  float wetM = uWet * wetMask, wetPud = smoothstep(0.60, 0.68, wetNa * 0.72 + wetNb * 0.28) * uPud * wetMask;
+  float wetNb = 0.5, wetM = uWet * wetMask, wetPud = 0.0;
+  if (uWet > 0.001) {      // dry: one uniform test, no fetches
+    float wetNa = texture2D(uWetNoise, vWetPos.xz * 0.021).r; wetNb = texture2D(uWetNoise, vWetPos.xz * 0.093).g;
+    wetPud = smoothstep(0.60, 0.68, wetNa * 0.72 + wetNb * 0.28) * uPud * wetMask;
+  }
   diffuseColor.rgb *= (1.0 - 0.42 * wetM - 0.35 * wetPud)
   #ifdef WET_TERRAIN
     * (1.0 - 0.14 * uWet * (1.0 - paved))
