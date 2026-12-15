@@ -1,8 +1,8 @@
 /* Bloomfield Drift — the player on foot, the golf carts, the wallet and the pro shop (golf contract item 4).
    What this file adds (plain IIFE, loads last; polls for BD.game.world and waits for BD.golfWorld.ready when the course is installed):
    - ON FOOT: E (pad X, touch WALK) when the car is stopped gets the player out: the car stays where it is (its physics step is skipped
-     while nobody is in it; it is driven again the moment the player gets back in), a stylised person (cream shirt, dark trousers, red cap,
-     arms and legs that swing with speed, a golf bag on the back during a round) walks on W.heightXZ with WASD / arrows / left stick
+     while nobody is in it; it is driven again the moment the player gets back in), the golfer from golf_golfer.js (cream shirt, dark trousers, red cap; walk
+     and run cycles, a golf bag on the back during a round, the swing played from BD.golf.state.swing; the old box person without it) walks on W.heightXZ with WASD / arrows / left stick
      (1.6 m/s, Shift / right trigger / E-BRAKE pad runs at 4 m/s), heading relative to a third-person chase camera (C or pad Y: near /
      far; mouse drag or right stick looks around), blocked by W.collide (which BD.golfWorld wraps for the course) and by parked vehicles,
      cannot enter water, cannot leave the map. E near a vehicle gets in. If anything else moves the car while the player is out (Reset,
@@ -15,8 +15,8 @@
    - WALLET: BD.wallet = { cash (bd.cash, starts $100), earn(n, why) (HUD toast '+$12: drift'), pay(n) -> false if short }: $1 per 100
      drift points when a drift banks ('bank'), $40 per race finish, +$100 for a best time ('raceFinish'); a cash readout in the HUD.
    - PRO SHOP: walking into the clubhouse door (BLOOMFIELD_GOLF.clubhouse.door, or a marked stub door 10 m east of the start when the
-     course is missing) opens #pProShop through BD.game.openPanel: Play 9 holes $18, 18 holes $30, Practice range $5, stroke or match
-     play, club sets (Rental free / Standard $150 / Tour $400, owned sets persisted; passed to BD.golf.setClubs as { set, ids, acc, dist }),
+     course is missing) opens #pProShop through BD.game.openPanel: Play 9 holes $18, 18 holes $30, Practice range $5, stroke play, match
+     play or skins, playing partners (alone, 1-3: Dale, Marcy, Gene) and their game (Weekend / Club / Pro), club sets (Rental free / Standard $150 / Tour $400, owned sets persisted; passed to BD.golf.setClubs as { set, ids, acc, dist }),
      Golf cart rental $10 for the round, the scoreboard of past rounds (bd.golf.rounds) and the handicap, Leave. Paying calls
      BD.golf.startRound({ holes, mode, clubs }) and puts the player beside the first tee (BD.golf.state.ball) or beside a cart if rented.
    Public surface: BD.player = { onFoot, exit(), enter(vehicle?), pos: [x, y] (map metres, live), heading, walkSpeed, cameraMode,
@@ -85,18 +85,22 @@
     const panel = mk('div', 'pProShop', '', 'panel'); panel.hidden = true;
     panel.innerHTML = '<div class="head"><h2 id="plShopTitle">Pro shop</h2><button class="btn small" id="plLeave">Leave</button></div><p id="plShopInfo"></p>' +
       '<div class="list" id="plPlays"></div>' +
-      '<div class="opt"><label>Scoring</label><div class="seg" id="segPlMode"><button data-v="stroke">Stroke play</button><button data-v="match">Match play vs the pro</button></div></div>' +
+      '<div class="opt"><label>Scoring</label><div class="seg" id="segPlMode"><button data-v="stroke">Stroke play</button><button data-v="match">Match play</button><button data-v="skins">Skins</button></div></div>' +
+      '<div class="opt"><label>Playing partners</label><div class="seg" id="segPlPartners"><button data-v="0">Alone</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>' +
+      '<div class="opt"><label>Their game</label><div class="seg" id="segPlSkill"><button data-v="easy">Weekend</button><button data-v="club">Club</button><button data-v="pro">Pro</button></div></div><p class="fine" id="plModeNote"></p>' +
       '<div class="opt"><label>Clubs</label><div class="seg" id="segPlClubs"><button data-v="rental">Rental</button><button data-v="standard">Standard</button><button data-v="tour">Tour</button></div></div><p class="fine" id="plClubNote"></p>' +
       '<div class="opt"><label>Golf cart</label><button class="btn ghost small" id="plCart">Rent a cart · $10</button></div>' +
       '<h3>Past rounds</h3><div class="rounds" id="plRounds"></div>';
     $('pPause').parentElement.append(panel);
-    ui = { cash: cash.querySelector('b'), flash: fl, hint, tw, panel, plays: panel.querySelector('#plPlays'), info: panel.querySelector('#plShopInfo'), note: panel.querySelector('#plClubNote'), cart: panel.querySelector('#plCart'), rounds: panel.querySelector('#plRounds'), title: panel.querySelector('#plShopTitle'), hintWas: 0 };
+    ui = { cash: cash.querySelector('b'), flash: fl, hint, tw, panel, plays: panel.querySelector('#plPlays'), info: panel.querySelector('#plShopInfo'), note: panel.querySelector('#plClubNote'), cart: panel.querySelector('#plCart'), rounds: panel.querySelector('#plRounds'), modeNote: panel.querySelector('#plModeNote'), title: panel.querySelector('#plShopTitle'), hintWas: 0 };
     panel.querySelector('#plLeave').onclick = closeShop;
     for (const [holes, mode, label, price] of [[9, 'round', 'Play 9 holes', 18], [18, 'round', 'Play 18 holes', 30], [0, 'range', 'Practice range', 5]]) {
       const b = mk('button', null, '<div class="grow"><b>' + label + '</b><span>' + (mode === 'range' ? 'A bucket of balls on the range across the highway' : 'From the first tee · stroke or match play') + '</span></div><span class="price">$' + price + '</span>', 'item');
       b.onclick = () => buy(holes, mode, price); ui.plays.append(b);
     }
-    seg('segPlMode', shop.mode, (v) => { shop.mode = v; store.set('player.mode', v); });
+    seg('segPlMode', shop.mode, (v) => { shop.mode = v; store.set('player.mode', v); renderShop(); });
+    seg('segPlPartners', shop.partners, (v) => { shop.partners = +v; store.set('player.partners', +v); renderShop(); });
+    seg('segPlSkill', shop.skill, (v) => { shop.skill = v; store.set('player.skill', v); });
     seg('segPlClubs', shop.set, pickSet);
     ui.cart.onclick = rentCart;
     cashHud();
@@ -110,6 +114,7 @@
 
   // ------------------------------------------------------------------ the person
   function buildPerson() {
+    if (B.golfer) { const gf = B.golfer.make(B.golfer.LOOKS[0]); gf.group.visible = false; scene.add(gf.group); return { group: gf.group, golfer: gf, act: { speed: 0, golf: null } }; }      // golf_golfer.js: the articulated golfer
     const g = new T.Group(), M = { shirt: std(0xf6ead3, 0.85), pants: std(0x2a2c33, 0.9), skin: std(0xc98f68, 0.7), cap: std(0xc8202b, 0.7), shoe: std(0x1b1a1c, 0.6), bag: std(0x3a2a1c, 0.8), chrome: std(0xd8dadd, 0.3, 0.8) };
     const legs = [], arms = [];
     for (const sd of [-1, 1]) {
@@ -222,8 +227,9 @@
   B.game.on('raceStart', () => { if (onFoot) enterLive(); });
 
   // ------------------------------------------------------------------ the pro shop
-  const shop = { mode: store.get('player.mode', 'stroke'), set: store.get('player.set', 'rental'), owned: store.get('player.sets', ['rental']), cartRented: !!store.get('player.cart', false) };
-  if (shop.mode !== 'match') shop.mode = 'stroke';
+  const shop = { partners: clamp(+store.get('player.partners', 1) || 0, 0, 3), skill: store.get('player.skill', 'club'), mode: store.get('player.mode', 'stroke'), set: store.get('player.set', 'rental'), owned: store.get('player.sets', ['rental']), cartRented: !!store.get('player.cart', false) };
+  if (shop.mode !== 'match' && shop.mode !== 'skins') shop.mode = 'stroke';
+  if (shop.skill !== 'easy' && shop.skill !== 'pro') shop.skill = 'club';
   if (!SHOP_SETS[shop.set] || !shop.owned.includes(shop.set)) shop.set = 'rental';
   const door = () => (C ? C.clubhouse.door : doorStub);
   const doorDir = () => (C ? C.clubhouse.doorDir : [1, 0]);
@@ -240,9 +246,12 @@
     ui.info.textContent = 'Cash $' + wallet.cash.toLocaleString() + ' · handicap ' + (Math.round(hc * 10) / 10) + (B.golf ? '' : ' · golf is not installed');
     seg('segPlClubs', shop.set); for (const b of $('segPlClubs').children) { const q = SHOP_SETS[b.dataset.v]; b.textContent = q.name.replace(' set', '') + (shop.owned.includes(b.dataset.v) ? '' : ' $' + q.price); }
     ui.note.textContent = SHOP_SETS[shop.set].name + ' · ' + SHOP_SETS[shop.set].note + '. Rental clubs are free and a little wild; the Standard set is true; the Tour set flies 3 % farther and straighter.';
+    { const n = shop.mode === 'match' ? 1 : shop.mode === 'skins' ? Math.max(1, shop.partners) : shop.partners, names = (B.golfer ? B.golfer.LOOKS.slice(1, 1 + n).map((l) => l.name) : []).join(', ');
+      seg('segPlPartners', String(n)); for (const b of $('segPlPartners').children) b.disabled = shop.mode === 'match' || (shop.mode === 'skins' && b.dataset.v === '0');
+      ui.modeNote.textContent = shop.mode === 'match' ? 'Match play: hole by hole against ' + (names || 'the pro') + '.' : shop.mode === 'skins' ? 'Skins: $5 a hole to the lone low score; ties carry the skin over. Against ' + names + '.' : n ? 'Stroke play with ' + names + ' on the leaderboard.' : 'Stroke play on your own.'; }
     ui.cart.textContent = shop.cartRented ? 'Cart rented for this round' : 'Rent a cart · $10'; ui.cart.disabled = shop.cartRented;
     const rs = store.get('golf.rounds', []); let html = '';
-    for (let i = rs.length - 1; i >= Math.max(0, rs.length - 8); i--) { const r = rs[i], tp = r.gross - r.par; html += '<div><b>' + new Date(r.d).toLocaleDateString() + '</b> · ' + (r.holes || 0) + ' holes · ' + r.gross + ' (' + (tp > 0 ? '+' + tp : tp === 0 ? 'E' : tp) + ') · net ' + r.net + ' · ' + (r.mode === 'match' ? 'match play' : 'stroke play') + '</div>'; }
+    for (let i = rs.length - 1; i >= Math.max(0, rs.length - 8); i--) { const r = rs[i], tp = r.gross - r.par; html += '<div><b>' + new Date(r.d).toLocaleDateString() + '</b> · ' + (r.holes || 0) + ' holes · ' + r.gross + ' (' + (tp > 0 ? '+' + tp : tp === 0 ? 'E' : tp) + ') · net ' + r.net + ' · ' + (r.mode === 'match' ? 'match play' : r.mode === 'skins' ? 'skins' + (r.skins ? ' (' + r.skins + ' won)' : '') : 'stroke play') + (r.vs && r.place ? ' · ' + ['', '1st', '2nd', '3rd', '4th'][r.place] + ' of ' + (r.vs + 1) : '') + '</div>'; }
     ui.rounds.innerHTML = html || '<div>No rounds yet. Pay for a round and head to the first tee.</div>';
   }
   function openShop() { if (B.game.panel || B.game.mode !== 'drive') return; renderShop(); B.game.openPanel('pProShop'); doorArmed = false; }
@@ -254,7 +263,7 @@
     if (!B.golf || !B.golf.startRound) { toast('Golf is not installed'); return; }
     if (!B.golf.ready) { toast('The golf course is still loading'); return; }
     if (!wallet.pay(price)) return;
-    B.golf.startRound(mode === 'range' ? { mode: 'range', clubs: clubSet() } : { holes, mode: shop.mode === 'match' ? 'match' : 'stroke', clubs: clubSet() });
+    B.golf.startRound(mode === 'range' ? { mode: 'range', clubs: clubSet() } : { holes, mode: shop.mode, opponents: shop.mode === 'match' ? 1 : shop.mode === 'skins' ? Math.max(1, shop.partners) : shop.partners, skill: shop.skill, clubs: clubSet() });
     B.game.closePanel(); roundWas = true;
     // out to the first tee (the ball), or beside the nearest cart when one is rented
     const ball = B.golf.state && B.golf.state.ball; let tx = pl.x, ty = pl.y, cart = null;
@@ -317,7 +326,9 @@
     const golfing = !!(B.golf && B.golf.camActive);       // golf owns the keys and the camera while the player addresses the ball
     let ix = 0, iy = 0, run = 0;
     const gs = golfing && B.golf.state, gph = gs && gs.phase;
-    if (gph === 'address' || gph === 'power' || gph === 'acc') { const a = gs.aim; pl.x = gs.ball[0] + Math.sin(a) * 0.8; pl.y = gs.ball[1] - Math.cos(a) * 0.8; pl.psi = a + PI / 2; pl.v = 0; }      // the stance: a right-hander beside the ball, facing it, the target on the left
+    const sw = gs && gs.swing, stance = !!gs && (gph === 'address' || gph === 'power' || gph === 'acc' || gph === 'strike' || (sw && sw.t >= 0 && sw.t < 2.6 && (gph === 'flight' || gph === 'holed')));
+    if (stance && person.golfer) { const f = sw.aim - PI / 2, off = B.golfer.stanceOffset(sw.club, sw.kind, person.golfer.look.h); pl.x = sw.x - Math.cos(f) * off; pl.y = sw.y - Math.sin(f) * off; pl.psi = f; pl.v = 0; }      // the stance: a right-hander facing the ball, the target on the left (-Z)
+    else if (gph === 'address' || gph === 'power' || gph === 'acc') { const a = gs.aim; pl.x = gs.ball[0] + Math.sin(a) * 0.8; pl.y = gs.ball[1] - Math.cos(a) * 0.8; pl.psi = a + PI / 2; pl.v = 0; }
     if (!golfing) {
       ix = (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) - (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) + pad.ix;
       iy = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) + pad.iy + touch.f - touch.b;
@@ -332,10 +343,13 @@
     // the camera settles behind the walker's heading unless the player is looking around
     if (pl.hold > 0) pl.hold -= dt; else if (pl.v > 0.3 && iy > 0.1) { let da = pl.psi - pl.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); pl.yaw += da * Math.min(1, dt * 2.2); }      // backing up (S) keeps the camera where it is, so S stays 'towards the camera'
     // arms and legs
-    const k = clamp(pl.v / 3.0, 0, 1.3); pl.phase += pl.v * dt * (pl.v > 4.5 ? 2.2 : 3.0); const sw = Math.sin(pl.phase) * 0.62 * Math.min(1, k);
-    person.legs[0].rotation.z = sw; person.legs[1].rotation.z = -sw; person.arms[0].rotation.z = -sw * 0.8; person.arms[1].rotation.z = sw * 0.8;
+    if (person.golfer) { const a = person.act; a.speed = pl.v; a.golf = stance ? sw : null; person.golfer.bag = !!(B.golf && B.golf.inRound); person.golfer.update(dt, a); placePerson(); }
+    else {
+    const k = clamp(pl.v / 3.0, 0, 1.3); pl.phase += pl.v * dt * (pl.v > 4.5 ? 2.2 : 3.0); const swg = Math.sin(pl.phase) * 0.62 * Math.min(1, k);
+    person.legs[0].rotation.z = swg; person.legs[1].rotation.z = -swg; person.arms[0].rotation.z = -swg * 0.8; person.arms[1].rotation.z = swg * 0.8;
     person.bag.visible = !!(B.golf && B.golf.inRound);
     placePerson(); person.group.position.y += Math.abs(Math.sin(pl.phase)) * 0.035 * Math.min(1, k);
+    }
     // chase camera (yielded to golf while it owns the view)
     if (golfing) { if (B.game.cam === cam) B.game.cam = null; return; }
     const d = pl.mode ? 8.5 : 5.2, cp = Math.cos(pl.pitch), tall = B.game.camera && B.game.camera.aspect < 1;
@@ -359,7 +373,7 @@
     if (!driving) return;
     seatStatics(); readPad(dt);
     const inRound = !!(B.golf && B.golf.inRound); if (roundWas && !inRound && shop.cartRented) { shop.cartRented = false; store.set('player.cart', false); } roundWas = inRound;
-    // ponytail: the engine voice is silenced on foot (the car is off) and in the cart (electric); an ENG 'cart' whine in audio.js is the upgrade
+    // the engine voice is silenced on foot (the car is off) and in the cart (electric: audio.js plays its motor whine and tyre hum)
     const quiet = onFoot || B.game.car.spec.id === 'cart'; if (quiet !== quietWas && B.audio && B.audio.setVolume) { quietWas = quiet; try { B.audio.setVolume({ engine: quiet ? 0 : +store.get('vol.engine', 0.8) }); } catch (e) {} }
     if (onFoot) {
       const car = B.game.car;
