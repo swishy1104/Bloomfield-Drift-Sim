@@ -1,5 +1,21 @@
 # Bloomfield Drift changelog
 
+## 0.45.0
+
+### Pedestrians
+
+- People now walk the downtown sidewalks around the courthouse square and along the main streets. Some window-shop at lit storefronts, and a few stand around the Phil Harris clubhouse. There are fewer at dusk and night.
+- They come in varied heights, builds and outfits. They hop or run aside when a car comes fast or mounts the kerb, and nobody is ever hit.
+- They are hidden during races and in photo mode. Options > Pedestrians turns them on or off. The crowd size scales with Graphics: 10 on Low, 40 on Medium, 80 on High.
+
+### Performance
+
+- Big town, terrain and instanced meshes are split into chunks so parts off screen are not drawn, and small detail fades out at a distance. This cuts 22–39 % of the triangles drawn on Low and High.
+
+### Fixes
+
+- Grass no longer grows through the downtown sidewalks.
+
 ## 0.44.0
 
 ### Damage
