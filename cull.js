@@ -8,7 +8,8 @@
      to it rebuilds the cells).
    - a distance cull for small detail: a set registered with far = [Low, Medium, High] metres has its cells hidden past that
      distance from the camera (cell radius added), 10 % hysteresis. far = null: frustum chunking only (the High picture is unchanged).
-   Every opaque InstancedMesh in the scene is chunked automatically once it has been static for two scans (see scan). // ponytail: a set that changes is rebuilt whole at the next 5 s scan; an
+   Every opaque InstancedMesh in the scene, and every opaque merged Mesh over 600 m across (splitMesh), is chunked automatically
+   once it has been static for two scans 5 s apart (see scan). Cells are at most about 4 x 4 per set, so draw calls stay low. // ponytail: a set that changes is rebuilt whole at the next 5 s scan; an
    instance-to-cell map with dirty flags would follow single moved instances without the rebuild.
    Public: BD.cull = { enabled, chunkInstanced(mesh, cell, far), sets (count), info() -> { sets, cells, hidden } }.
    Per frame: one distance test per cell of the distance-culled sets, every 4th frame; no allocation. */
@@ -18,7 +19,7 @@
   const LAYER = 31;
   // which static sets get a distance cull: small parts only (bounding radius of one instance under SMALL m: kerbs, posts, bins,
   // hydrants, porch lamps, benches, grass and flower tufts). Trees, cars and buildings are frustum-chunked only.
-  const SMALL = 1.6, FAR = [160, 260, 420], CELL = 80, CELL_SMALL = 50;
+  const SMALL = 1.6, FAR = [160, 260, 420], CELL = 200, CELL_SMALL = 120, GRID = 4;
   const SKIP = /^(grass-tufts|weather|traffic|ai|events|golf:flags)/;
   const sets = [], cells = [];        // cells: { m (child), x, z, r, far: [3] | null, hid }
   let enabled = true, frames = 0, hiddenN = 0;
@@ -29,6 +30,9 @@
     if (n < 8) return 0;
     if (!geo.boundingSphere) geo.computeBoundingSphere();
     const gr = geo.boundingSphere.radius, gc = geo.boundingSphere.center;
+    let ex0 = 1e9, ex1 = -1e9, ez0 = 1e9, ez1 = -1e9;
+    for (let i = 0; i < n; i++) { const o = i * 16; if (M[o] === 0 && M[o + 5] === 0 && M[o + 10] === 0) continue; const x = M[o + 12], z = M[o + 14]; if (x < ex0) ex0 = x; if (x > ex1) ex1 = x; if (z < ez0) ez0 = z; if (z > ez1) ez1 = z; }
+    cell = Math.max(cell, Math.max(ex1 - ex0, ez1 - ez0) / GRID);      // at most about GRID x GRID cells: draw calls stay near the old count
     const byCell = new Map();
     for (let i = 0; i < n; i++) {
       const o = i * 16, s = Math.max(Math.hypot(M[o], M[o + 1], M[o + 2]), Math.hypot(M[o + 4], M[o + 5], M[o + 6]), Math.hypot(M[o + 8], M[o + 9], M[o + 10]));
@@ -76,6 +80,8 @@
     const geo = src.geometry, P = geo.attributes.position, idx = geo.index, nt = (idx ? idx.count : P.count) / 3;
     if (geo.groups.length > 1 || Array.isArray(src.material) || nt < 4000) return 0;
     const names = Object.keys(geo.attributes), byCell = new Map(), pa = P.array;
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const bb = geo.boundingBox; cell = Math.max(cell, Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / GRID);
     for (let t = 0; t < nt; t++) {
       const v = idx ? idx.array[t * 3] : t * 3, k = Math.floor(pa[v * 3] / cell) + ',' + Math.floor(pa[v * 3 + 2] / cell);
       let l = byCell.get(k); if (!l) byCell.set(k, (l = [])); l.push(t);
@@ -126,7 +132,7 @@
     }
   }
 
-  const SPLIT_R = 600, SPLIT_CELL = 400, NOSPLIT = /^(rt:outer|rt:terrain|golf:ground|golf:patch|sky)/;     // already chunked, or rewritten in place often
+  const SPLIT_R = 600, SPLIT_CELL = 700, NOSPLIT = /^(rt:outer|rt:terrain|golf:ground|golf:patch|sky)/;     // already chunked, or rewritten in place often
   function bigMesh(o) {
     const mat = o.material; if (!mat || Array.isArray(mat) || mat.transparent || NOSPLIT.test(o.name || '')) return;
     const P = o.geometry.attributes.position, key = 'm' + P.version + '/' + P.count + '/' + (o.geometry.index ? o.geometry.index.version : 0);
