@@ -119,7 +119,7 @@
     const a = locate(x0, z0, 200, LOC), b = a && locate(x1, z1, 200, LOC2); if (!a || !b) return 0;
     if (!append) out.n = 0;
     const ra = net.R[a.ri], rb = net.R[b.ri], ak = a.k, bk = b.k, ari = a.ri, bri = b.ri;
-    const emit = (o, k0, k1) => { const d = k1 >= k0 ? 1 : -1; for (let k = k0; ; k += d) { push(out, o.X[k], o.Z[k]); if (k === k1) break; } };
+    const emit = (o, k0, k1) => { const d = k1 >= k0 ? 1 : -1; for (let k = k0; ; k += d) { push(out, o.X[k], o.Z[k], o.hw); if (k === k1) break; } };
     const n0 = out.n;
     if (ari === bri) {      // same road: along it (through any junctions on it)
       emit(ra, ak, bk);
@@ -155,7 +155,7 @@
   }
   const CHAIN = new Int32Array(4096);
   function nodeFrom(net, e) { let lo = 0, hi = net.N - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (net.start[m] <= e) lo = m; else hi = m - 1; } return lo; }
-  function push(out, X, Z) { const n = out.n; if (n >= CAP) return; if (n && Math.abs(X - out.PX[n - 1]) + Math.abs(Z - out.PZ[n - 1]) < 0.3) return; out.PX[n] = X; out.PZ[n] = Z; out.n = n + 1; }
+  function push(out, X, Z, hw) { const n = out.n; if (n >= CAP) return; if (n && Math.abs(X - out.PX[n - 1]) + Math.abs(Z - out.PZ[n - 1]) < 0.3) return; out.PX[n] = X; out.PZ[n] = Z; if (out.PW) out.PW[n] = hw || 3.5; out.n = n + 1; }
   function smooth(out, from) {      // round the joins between roads and the mapped kinks: 3 passes of [1 2 1] / 4
     const X = out.PX, Z = out.PZ, n = out.n;
     for (let it = 0; it < 3; it++) { let px = X[from], pz = Z[from]; for (let k = from + 1; k < n - 1; k++) { const cx = X[k], cz = Z[k]; X[k] = (px + 2 * cx + X[k + 1]) / 4; Z[k] = (pz + 2 * cz + Z[k + 1]) / 4; px = cx; pz = cz; } }
@@ -187,7 +187,8 @@
       on: false, x: 1e6, z: 1e6, h: 0, hx: 1, hz: 0, v: 0, s: 0, n: 0, ci: 0, mode: 'hold', lat: opts.lat || 0, latT: opts.lat || 0, lat0: opts.lat || 0, ox: 0, oz: 0,
       vtop: opts.vtop || 30, alat: opts.alat || 7, accel: opts.accel || 4, decel: opts.decel || 8, k: 1, tx: 0, tz: 0, vT: 0, hits: 0, lastHit: -9, spin: 0, stuck: 0,
       spec: opts.spec, color: opts.color, view: null, onHit: opts.onHit || null, avoid: opts.avoid !== false, len: (opts.spec && opts.spec.L) || 4.8,
-      PX: new Float32Array(CAP), PZ: new Float32Array(CAP), PS: new Float32Array(CAP), PV: new Float32Array(CAP),
+      PX: new Float32Array(CAP), PZ: new Float32Array(CAP), PS: new Float32Array(CAP), PV: new Float32Array(CAP), PW: new Float32Array(CAP).fill(3.5),
+      look: opts.look || 26, swerve: opts.swerve === undefined ? 2.4 : opts.swerve, laneAuto: !!opts.laneAuto,
       d0: { x: 1e6, z: 1e6, r: 0.98, vx: 0, vz: 0, hit: null }, d1: { x: 1e6, z: 1e6, r: 0.98, vx: 0, vz: 0, hit: null },
     };
     const off = a.len / 2 - 1.0;
@@ -270,9 +271,9 @@
     }
     // traffic sense: slow for what is in the lane, swerve round it when there is room
     if (a.avoid && a.mode !== 'hold' && a.k > 0) {
-      const g = ahead(a, 26);
-      if (g < 26) {
-        const want = BLK[1] > 0 ? -2.4 : 2.4; a.latT = clamp(a.lat0 + want, -3.2, 3.2);
+      const g = ahead(a, a.look);
+      if (g < a.look) {
+        const want = BLK[1] > 0 ? -a.swerve : a.swerve; a.latT = clamp(a.lat0 + want, -3.2, 3.2);
         if (BLK[0] > 0) vT = Math.min(vT, Math.max(0, a.v - BLK[0]) + Math.max(0, g - 3) * 0.8);
         if (g < 2.5) vT = Math.min(vT, 1);
       } else a.latT += (a.lat0 - a.latT) * Math.min(1, dt * 0.5);
@@ -292,7 +293,7 @@
   function collide(a) {
     for (let q = 0; q < 4 && W.collide; q++) {
       const sg = q & 1 ? -a.off : a.off, h = W.collide(a.x + a.hx * sg, a.z + a.hz * sg, 0.98);
-      if (h) { a.x += h.nx * h.depth; a.z += h.nz * h.depth; } else if (q) break;
+      if (h) { a.x += h.nx * h.depth; a.z += h.nz * h.depth; a.walls = (a.walls || 0) + h.depth; } else if (q) break;      // walls: metres of push-out so far (tools)
     }
   }
   function pose(a, dt) {
@@ -300,7 +301,9 @@
     at(a, a.s + ax); const fx = F[0], fz = F[1]; at(a, a.s - ax);
     let hx = fx - F[0], hz = fz - F[1]; const l = Math.hypot(hx, hz); if (l > 0.2) { a.hx = hx / l; a.hz = hz / l; }
     const k = Math.max(0, 1 - 1.2 * (dt || 0)); a.ox *= k; a.oz *= k;
-    a.x = (fx + F[0]) / 2 - a.hz * a.lat + a.ox; a.z = (fz + F[1]) / 2 + a.hx * a.lat + a.oz;
+    // the lane: laneAuto drivers keep right like traffic.js (min(hw / 2, 2.1)); every lane stays 1.1 m inside the kerb
+    const hw = a.PW[a.ci] || 3.5, room = Math.max(0, hw - 1.1), base = a.laneAuto ? Math.min(hw / 2, 2.1) : 0, lat = clamp(base + a.lat, -room, room);
+    a.x = (fx + F[0]) / 2 - a.hz * lat + a.ox; a.z = (fz + F[1]) / 2 + a.hx * lat + a.oz;
     collide(a); ground(a, a.x, a.z);
   }
   function ground(a, X, Z) { const L = a.len * 0.3; a.yf = W.heightXZ(X + a.hx * L, Z + a.hz * L); a.yr = W.heightXZ(X - a.hx * L, Z - a.hz * L); a.h = (a.yf + a.yr) / 2; }

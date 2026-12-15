@@ -26,7 +26,7 @@
   const pu = B.pursuit = { active: false, heat: 0, state: 'idle', units: [], patrols: [], blocks: [], enabled: store.get('police', true) !== false, start, end, setEnabled, debug: {} };
   let W = null, ai = null, spec = null, ready = false;
   const pool = [];      // every police agent ever made (reused)
-  let chaseT = 0, evadeT = 0, bustT = 0, ramN = 0, ramT = -9, blockT = 0, seenT = 0, lastX = 0, lastZ = 0, scanT = 0, spawnT = 0, patrolT = 0, endT = 0, why = '';
+  let pitT = 0, chaseT = 0, evadeT = 0, bustT = 0, ramN = 0, ramT = -9, blockT = 0, seenT = 0, lastX = 0, lastZ = 0, scanT = 0, spawnT = 0, patrolT = 0, endT = 0, why = '';
 
   // ------------------------------------------------------------------ DOM: heat panel, Options row
   const add = (parent, tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent.appendChild(e); return e; };
@@ -81,7 +81,7 @@
   function spawnUnit(role) {
     const p = spawnPoint(role === 'patrol' ? 170 : 150, role === 'patrol' ? 380 : 300); if (!p) return null;
     const a = getAgent(); if (!a) return null;
-    a.role = role; a.avoidPlayer = role === 'patrol'; a.place(p[0], p[1], p[2], p[3]); a.show(true); a.repath = 0; a.sees = false; a.lat0 = a.lat = a.latT = role === 'patrol' ? 1.8 : 0;
+    a.role = role; a.avoidPlayer = role === 'patrol'; a.laneAuto = role === 'patrol'; a.place(p[0], p[1], p[2], p[3]); a.show(true); a.repath = 0; a.sees = false; a.lat0 = a.lat = a.latT = 0;
     if (role === 'patrol') { tuneAgent(a, 13, 3.2, 2.2); pu.patrols.push(a); wander(a); }
     else { tuneAgent(a, chaseV(), chaseG(), 5.5); pu.units.push(a); }
     return a;
@@ -113,44 +113,111 @@
     if (pu.active || !pu.enabled || !ai || !ai.ready) return;
     pu.active = true; pu.state = 'chase'; pu.heat = heat || 1; pu.t = 0; spawnT = 0; why = reason || 'Wanted'; chaseT = evadeT = bustT = 0; ramN = 0; blockT = 12; seenT = 0;
     const p = pxz(); lastX = p[0]; lastZ = p[1];
-    if (spotter) { const i = pu.patrols.indexOf(spotter); if (i >= 0) pu.patrols.splice(i, 1); spotter.role = 'unit'; spotter.avoidPlayer = false; tuneAgent(spotter, chaseV(), chaseG(), 5.5); spotter.lat0 = spotter.lat = spotter.latT = 0; pu.units.push(spotter); }
-    for (const a of pu.patrols.slice()) { a.role = 'unit'; a.avoidPlayer = false; tuneAgent(a, chaseV(), chaseG(), 5.5); a.lat0 = a.lat = a.latT = 0; pu.units.push(a); } pu.patrols.length = 0;
+    if (spotter) { const i = pu.patrols.indexOf(spotter); if (i >= 0) pu.patrols.splice(i, 1); spotter.role = 'unit'; spotter.avoidPlayer = false; spotter.laneAuto = false; tuneAgent(spotter, chaseV(), chaseG(), 5.5); spotter.lat0 = spotter.lat = spotter.latT = 0; pu.units.push(spotter); }
+    for (const a of pu.patrols.slice()) { a.role = 'unit'; a.avoidPlayer = false; a.laneAuto = false; tuneAgent(a, chaseV(), chaseG(), 5.5); a.lat0 = a.lat = a.latT = 0; pu.units.push(a); } pu.patrols.length = 0;
     box.hidden = false; game.toast(reason + '! Police pursuit'); game.emit('pursuit', pu.heat, reason);
     if (B.audio) { B.audio.beep(880, 0.1, 0.25); setTimeout(() => B.audio.beep(660, 0.2, 0.25), 120); }
   }
   function heatUp(reason) { if (pu.heat >= 5) return; pu.heat++; chaseT = 0; for (const a of pu.units) tuneAgent(a, chaseV(), chaseG(), 5.5); game.toast('Heat ' + pu.heat + (reason ? ': ' + reason.toLowerCase() : '')); }
   function end(silent) {
     if (!pu.active && !pu.units.length && !pu.blocks.length) return;
-    pu.active = false; pu.state = 'idle'; pu.heat = 0; box.hidden = true; endT = 0;
+    pu.active = false; pu.state = 'idle'; pu.heat = 0; box.hidden = true; endT = 0; searchOff(); stripsOff();
+    if (game.car.flat && game.car.flat.some((f) => f > 0)) { game.car.flat = null; flatT.fill(0); game.toast('Tyres changed: you are back on four good ones'); }
     for (const a of pu.blocks.slice()) release(a);
-    for (const a of pu.units.slice()) { a.role = 'leaving'; a.avoidPlayer = true; a.leaveT = 0; tuneAgent(a, 13, 3.2, 2.2); wander(a); }
+    for (const a of pu.units.slice()) { a.role = 'leaving'; a.avoidPlayer = true; a.laneAuto = true; a.leaveT = 0; tuneAgent(a, 13, 3.2, 2.2); wander(a); }
     if (silent) for (const a of pu.units.slice()) release(a);
   }
   function escaped() {
     const h = pu.heat; end(false); game.emit('escaped', h);
     if (B.career) { B.career.stat('escapes'); B.career.reward(150 * h, 8 * h, 'Escaped the police', 'Heat ' + h + ' · ' + why); } else game.toast('You lost them');
   }
+  // the bust: the car is held, the camera circles it with the units' lights going, BUSTED on screen; then the fine
+  let bustAnim = null; const bustCam = [0, 0, 0, 0, 0, 0, 50];
+  const bustEl = document.createElement('div'); bustEl.id = 'puBust'; bustEl.hidden = true; bustEl.textContent = 'Busted';
+  { const st = $('stage2'); if (st) st.append(bustEl); }
+  add(document.head, 'style').textContent = '#puBust{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%);font:clamp(64px,12vw,130px)/1 var(--display);color:var(--cream);text-shadow:0 6px 0 var(--apple),0 10px 30px rgba(0,0,0,.6);letter-spacing:.02em;animation:puIn .35s ease-out;pointer-events:none}@keyframes puIn{from{transform:translate(-50%,-50%) scale(1.8);opacity:0}}@media (prefers-reduced-motion:reduce){#puBust{animation:none}}';
+  function bustStart() {
+    const c = game.car; pu.state = 'busted'; bustAnim = { t: 0, a: -c.psi + 2.4, cam: !game.cam }; bustEl.hidden = false;
+    for (const a of pu.units) { a.hold(); } if (B.audio) { B.audio.beep(330, 0.3, 0.3); setTimeout(() => B.audio.beep(247, 0.5, 0.3), 250); }
+  }
+  function bustFrame(dt) {
+    const c = game.car, b = bustAnim; b.t += dt; c.vx = c.vy = c.r = 0; for (let i = 0; i < 4; i++) c.w[i] = 0;
+    for (const a of pu.units) a.step(dt);
+    if (b.cam) { const an = b.a + b.t * 0.45, X = c.x, Z = -c.y, Y = c.h; bustCam[0] = X + Math.cos(an) * 8.5; bustCam[1] = Y + 2.8; bustCam[2] = Z + Math.sin(an) * 8.5; bustCam[3] = X; bustCam[4] = Y + 0.8; bustCam[5] = Z; game.cam = bustCam; }
+    if (b.t >= 2.8) { if (game.cam === bustCam) game.cam = null; bustEl.hidden = true; bustAnim = null; busted(); }
+  }
   function busted() {
     const h = pu.heat, fine = 200 * h + 100 * ramN; end(false);
     let paid = fine; if (B.career) { B.career.stat('busts'); paid = -B.career.reward(-fine, -5 * h, 'Busted', 'Fine for ' + why.toLowerCase() + (ramN ? ' and ' + ramN + ' ram' + (ramN > 1 ? 's' : '') : '') + ' · heat ' + h); }
     else if (B.wallet) B.wallet.pay(Math.min(fine, B.wallet.cash));
     game.emit('busted', paid);
-    if (B.audio) { B.audio.beep(330, 0.3, 0.3); setTimeout(() => B.audio.beep(247, 0.5, 0.3), 250); }
   }
 
   // ------------------------------------------------------------------ roadblocks
+  // where the player is likely to be in `d` metres: along the road to the job's or map's objective when there is one (they are
+  // driving there), else along the road they are on in the direction they are going. Fills RA = [X, Z, tx, tz]
+  const RP = { PX: new Float32Array(4096), PZ: new Float32Array(4096), PW: new Float32Array(4096), n: 0 }, RA = [0, 0, 0, 0];
+  function routeAhead(d) {
+    const c = game.car, v = Math.hypot(c.vx, c.vy); if (v < 6) return null;
+    const ob = B.events && B.events.objective;
+    if (ob && ai.path(c.x, -c.y, ob[0], -ob[1], RP)) {
+      let s = 0; for (let i = 1; i < RP.n; i++) { s += Math.hypot(RP.PX[i] - RP.PX[i - 1], RP.PZ[i] - RP.PZ[i - 1]); if (s >= d) { const j = Math.min(RP.n - 1, i + 2), k = Math.max(0, i - 2), l = Math.hypot(RP.PX[j] - RP.PX[k], RP.PZ[j] - RP.PZ[k]) || 1;
+        if ((RP.PX[j] - RP.PX[k]) * c.vx - (RP.PZ[j] - RP.PZ[k]) * c.vy < 0) break;      // the route turns back on itself: not where they are heading now
+        RA[0] = RP.PX[i]; RA[1] = RP.PZ[i]; RA[2] = (RP.PX[j] - RP.PX[k]) / l; RA[3] = (RP.PZ[j] - RP.PZ[k]) / l; return RA; } }
+    }
+    const a = ai.roadAhead(c.x, -c.y, c.vx / v, -c.vy / v, d); if (!a) return null; RA[0] = a[0]; RA[1] = a[1]; RA[2] = a[2]; RA[3] = a[3]; return RA;
+  }
   function roadblock() {
-    const c = game.car, v = Math.hypot(c.vx, c.vy); if (v < 8) return;
-    const d = 170 + Math.random() * 60, a = ai.roadAhead(c.x, -c.y, c.vx / v, -c.vy / v, d); if (!a) return;
+    const d = 170 + Math.random() * 60, a = routeAhead(d); if (!a) return;
     const X = a[0], Z = a[1], tx = a[2], tz = a[3], nx = -tz, nz = tx, r = W.nearestRoad(X, Z, 20), hw = r ? r.hw : 3.5;
     if (seen(X, Z) && Math.hypot(X - camX, Z - camZ) < 140) return;
+    if (pu.heat >= 4) strip(X - tx * 45, Z - tz * 45, tx, tz, hw);      // spikes 45 m before the block
     for (const s of [-1, 1]) {
       const u = getAgent(); if (!u) return; u.role = 'block';
-      const off = s * Math.min(hw * 0.5, 2.3), ang = s * 1.15, hx = tx * Math.cos(ang) - tz * Math.sin(ang), hz = tx * Math.sin(ang) + tz * Math.cos(ang);
-      u.place(X + nx * off, Z + nz * off, hx, hz); u.show(true); u.blockX = X; u.blockZ = Z; u.blockT = 0; pu.blocks.push(u);
+      // a staggered chevron: each car about 2.4 m either side of the centre, 1.6 m apart along the road, nosed in at 55 degrees
+      const off = s * Math.max(2.3, hw * 0.62), ang = s * 0.95, hx = tx * Math.cos(ang) - tz * Math.sin(ang), hz = tx * Math.sin(ang) + tz * Math.cos(ang);
+      u.place(X + nx * off + tx * s * 1.6, Z + nz * off + tz * s * 1.6, hx, hz); u.show(true); u.blockX = X; u.blockZ = Z; u.blockT = 0; pu.blocks.push(u);
     }
-    game.toast('Roadblock ahead');
+    game.toast(pu.heat >= 4 ? 'Roadblock and spike strip ahead' : 'Roadblock ahead');
   }
+
+  // ------------------------------------------------------------------ spike strips (heat 4-5): a slow puncture on each tyre that crosses one,
+  // through physics.js's puncture hook (car.flat[i] 0 .. 1: less grip, more drag); every tyre is changed when the chase ends
+  const strips = [], flatT = new Float32Array(4); let stripTex = null;
+  function strip(X, Z, tx, tz, hw) {
+    let o = strips.find((q) => !q.on);
+    if (!o) {
+      if (strips.length >= 2) return;
+      if (!stripTex) stripTex = (B.util && B.util.canvasTex) ? B.util.canvasTex(64, 16, (g) => { g.fillStyle = '#2a2a2c'; g.fillRect(0, 0, 64, 16); g.fillStyle = '#c9c9c4'; for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(i * 8, 14); g.lineTo(i * 8 + 4, 2); g.lineTo(i * 8 + 8, 14); g.fill(); } g.fillStyle = '#f2c230'; g.fillRect(0, 0, 64, 2); g.fillRect(0, 14, 64, 2); }, true) : null;
+      const m = new T.Mesh(new T.BoxGeometry(0.42, 0.06, 1), new T.MeshLambertMaterial({ color: stripTex ? 0xffffff : 0x3a3a3c, map: stripTex }));
+      if (stripTex) { stripTex.wrapS = T.RepeatWrapping; }
+      m.receiveShadow = true; game.scene.add(m); o = { m, on: false }; strips.push(o);
+    }
+    const r = W.nearestRoad(X, Z, 20); if (r) { X = r.x; Z = r.z; hw = r.hw; }
+    o.on = true; o.x = X; o.z = Z; o.tx = tx; o.tz = tz; o.half = hw + 0.3; o.t = 0;
+    o.m.scale.set(1, 1, o.half * 2); o.m.position.set(X, W.heightXZ(X, Z) + 0.04, Z); o.m.rotation.set(0, Math.atan2(-tz, tx), 0); o.m.visible = true;
+    if (stripTex) { o.m.material.map.repeat.set(1, 1); }
+  }
+  function stripsOff() { for (const o of strips) { o.on = false; o.m.visible = false; } }
+  function stripFrame(dt) {
+    const c = game.car, s = c.spec, cs = Math.cos(c.psi), sn = Math.sin(c.psi);
+    for (const o of strips) {
+      if (!o.on) continue; o.t += dt; if (o.t > 70 || Math.hypot(o.x - c.x, o.z + c.y) > 400) { o.on = false; o.m.visible = false; continue; }
+      if (Math.abs(o.x - c.x) > 12 || Math.abs(o.z + c.y) > 12) continue;
+      for (let i = 0; i < 4; i++) {
+        const lx = i < 2 ? s.a : -s.b, ly = (i % 2 ? -1 : 1) * s.track / 2, X = c.x + lx * cs - ly * sn, Z = -(c.y + lx * sn + ly * cs);
+        const dx = X - o.x, dz = Z - o.z, along = dx * o.tx + dz * o.tz, across = -dx * o.tz + dz * o.tx;
+        if (Math.abs(along) < 0.45 && Math.abs(across) < o.half && !flatT[i]) { flatT[i] = 1; if (!c.flat) c.flat = [0, 0, 0, 0]; game.toast('Spike strip! Your tyres are going down'); if (B.audio) B.audio.beep(196, 0.25, 0.3); }
+      }
+    }
+    if (c.flat) { for (let i = 0; i < 4; i++) if (flatT[i]) c.flat[i] = Math.min(0.85, c.flat[i] + dt / 16); }      // a slow puncture: about 14 s to near flat
+    else if (flatT[0] + flatT[1] + flatT[2] + flatT[3]) flatT.fill(0);      // a new car (garage, cart): new tyres
+  }
+
+  // ------------------------------------------------------------------ the search: a circle on the minimap round the last sighting
+  const searchDot = { x: 0, y: 0, c: 'rgba(58,111,216,0.2)', r: 40 };
+  function searchOn(X, Z, R) { searchDot.x = X; searchDot.y = -Z; searchDot.r = R * 0.625; if (!game.markers.includes(searchDot)) game.markers.unshift(searchDot); }      // 0.625 minimap px per metre; first, so it draws under the dots
+  function searchOff() { const i = game.markers.indexOf(searchDot); if (i >= 0) game.markers.splice(i, 1); }
 
   // ------------------------------------------------------------------ minimap dots and light bars
   function dotOn(a) { if (!a.dot) a.dot = { x: 0, y: 0, c: '#c8202b', r: 7 }; if (!game.markers.includes(a.dot)) game.markers.push(a.dot); }
@@ -223,8 +290,8 @@
   function hudFrame() {
     if (cache.heat !== pu.heat) { cache.heat = pu.heat; bS.textContent = ''; add(bS, 'b', '', '★'.repeat(pu.heat)); bS.append('★'.repeat(5 - pu.heat)); }
     const busting = bustT > 0.05, need = 6 + 2 * pu.heat;
-    setT(bKb, 'k', pu.state === 'evade' ? 'searching' : 'pursuit');
-    setT(bM, 'm', busting ? 'Pulling you over…' : pu.state === 'evade' ? 'Out of sight: stay hidden' : 'Break their line of sight');
+    setT(bKb, 'k', pu.state === 'evade' ? 'searching' : pu.state === 'busted' ? 'stop' : 'pursuit');
+    setT(bM, 'm', pu.state === 'busted' ? 'Busted' : busting ? 'Pulling you over…' : pu.state === 'evade' ? 'Out of sight: they are searching the blue circle' : 'Break their line of sight');
     bar.classList.toggle('bust', busting); box.classList.toggle('blue', game.time % 0.6 < 0.3);
     const f = busting ? bustT / 3 : evadeT / need; barI.style.transform = 'scaleX(' + clamp(f, 0, 1).toFixed(3) + ')'; barI.style.width = '100%';
   }
@@ -237,20 +304,32 @@
       if (a.sees) anySee = true;
     }
     for (const a of pu.blocks) { const d = Math.hypot(a.x - X, a.z - Z); if (d < near) { near = d; nearA = a; } }
-    if (anySee) { lastX = X; lastZ = Z; seenT = 0; evadeT = Math.max(0, evadeT - dt * 3); pu.state = 'chase'; }
-    else if (pu.t > 5) { seenT += dt; evadeT += dt; pu.state = 'evade'; if (evadeT >= 6 + 2 * pu.heat) { escaped(); return near; } }
+    if (anySee) { lastX = X; lastZ = Z; seenT = 0; evadeT = Math.max(0, evadeT - dt * 3); pu.state = 'chase'; searchOff(); }
+    else if (pu.t > 5) { seenT += dt; evadeT += dt; pu.state = 'evade'; pu.searchR = Math.min(280, 70 + seenT * 14); searchOn(lastX, lastZ, pu.searchR); if (evadeT >= 6 + 2 * pu.heat) { escaped(); return near; } }
     chaseT += dt; pu.t += dt; if (chaseT > 35 * pu.heat) heatUp('Still running');
     // bust: slow (or on foot) with a unit next to you
     const slow = (B.player && B.player.onFoot) || c.speed < 2.5;
-    if (slow && near < 8) { bustT += dt; if (bustT >= 3) { busted(); return near; } } else bustT = Math.max(0, bustT - dt * 0.7);
+    if (slow && near < 8) { bustT += dt; if (bustT >= 3) { bustStart(); return near; } } else bustT = Math.max(0, bustT - dt * 0.7);
     // drive the units
-    const vx = c.vx, vz = -c.vy;
+    const vx = c.vx, vz = -c.vy, sp = c.speed, hx = sp > 3 ? vx / sp : Math.cos(c.psi), hz = sp > 3 ? vz / sp : -Math.sin(c.psi), rx = -hz, rz = hx;
+    for (const a of pu.units) a.dP = Math.hypot(a.x - X, a.z - Z);
     for (let i = pu.units.length - 1; i >= 0; i--) {
-      const a = pu.units[i], d = Math.hypot(a.x - X, a.z - Z);
-      if (a.sees && d < 45) { a.repath = 0; a.direct(X + vx * 0.45, Z + vz * 0.45, Math.max(0, c.speed + clamp((d - 6) * 0.8, -c.speed, 12))); }
+      const a = pu.units[i], d = a.dP; let rank = 0; for (const b of pu.units) if (b !== a && b.dP < d) rank++;
+      if (a.sees && d < 45) {
+        a.repath = 0; let tx = X + vx * 0.45, tz = Z + vz * 0.45, vT = Math.max(0, sp + clamp((d - 6) * 0.8, -sp, 12)); a.tactic = 'chase';
+        if (pu.heat >= 4 && rank === 0 && sp > 8 && d < 25) {      // PIT: line up on a rear quarter, match speed, turn in
+          const side = (a.x - X) * rx + (a.z - Z) * rz > 0 ? 1 : -1, cx = X - hx * 2.4 + rx * side * 1.9, cz = Z - hz * 2.4 + rz * side * 1.9, dc = Math.hypot(a.x - cx, a.z - cz);
+          tx = cx + hx * 4; tz = cz + hz * 4; vT = sp + clamp(dc * 1.2, -4, 8); a.tactic = 'pit';
+          if (dc < 1.6 && game.time > pitT && Math.abs(a.v - sp) < 5) { pitT = game.time + 9; c.r += -side * clamp(10 / Math.max(sp, 8), 0.5, 1.2); game.toast('PIT manoeuvre!'); }
+        } else if (pu.heat >= 3 && sp > 6 && rank >= 1 && rank <= 3) {      // box in: one gets in front and brakes, the others take the sides
+          if (rank === 1) { tx = X + hx * 16; tz = Z + hz * 16; vT = (a.x - X) * hx + (a.z - Z) * hz > 8 ? sp - 3 : sp + 10; a.tactic = 'front'; }
+          else { const side = rank === 2 ? 1 : -1; tx = X + hx * 3 + rx * side * 3.3; tz = Z + hz * 3 + rz * side * 3.3; vT = sp + clamp(Math.hypot(a.x - tx, a.z - tz) * 0.9 - 2, -5, 10); a.tactic = side > 0 ? 'right' : 'left'; }
+        }
+        a.direct(tx, tz, vT);
+      }
       else if ((a.repath -= dt) <= 0) {
-        a.repath = 0.9 + Math.random() * 0.3;
-        let tx = lastX, tz = lastZ; if (!anySee && seenT > 3) { tx += Math.sin(a.x * 0.13 + seenT) * 80; tz += Math.cos(a.z * 0.11 + seenT) * 80; }     // searching round the last sighting
+        a.repath = 0.9 + Math.random() * 0.3; a.tactic = anySee ? 'route' : 'search';
+        let tx = lastX, tz = lastZ; if (!anySee && seenT > 2) { const R = pu.searchR || 80, an = a.x * 0.13 + i * 2.1 + seenT * 0.4; tx += Math.sin(an) * R * 0.7; tz += Math.cos(an) * R * 0.7; }     // searching inside the circle round the last sighting
         if (!a.setPath(tx, tz)) a.direct(tx, tz, 12);
       }
       a.step(dt);
@@ -290,6 +369,7 @@
   });
   game.on('raceStart', () => { end(true); for (const a of pu.patrols.slice()) release(a); });
 
+  pu.debug.roadblock = () => roadblock(); pu.debug.strip = (X, Z, tx, tz) => strip(X, Z, tx, tz, 3.5);      // for tools
   let spec0 = null, jumpX = 0, jumpY = 0;
   game.on('frame', (dt, driving, time) => {
     if (!ready) {
@@ -304,11 +384,12 @@
     jumpX = c.x; jumpY = c.y;
     let near = 1e9;
     if (pu.active) {
-      if (!allowed()) end(true);
+      if (!allowed()) { if (bustAnim) { bustAnim = null; bustEl.hidden = true; } end(true); }
+      else if (bustAnim) { if (step) bustFrame(step); }
       else if (step) { near = chaseFrame(step); }
       if (pu.active) hudFrame();
     }
-    if (step) patrolFrame(step);
+    if (step) { patrolFrame(step); stripFrame(step); }
     for (const a of pool) if (a.on) {
       if (a.barX === undefined && a.view) barOf(a);
       if ((a.role === 'unit' || a.role === 'block') && pu.active) dotOn(a); else dotOff(a);
