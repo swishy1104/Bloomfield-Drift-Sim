@@ -45,7 +45,7 @@
   // Events: frame(dt, driving, time) every frame after physics | crash(speed m/s) | land(speed) | shift(gear) | bank(points)
   //         car(spec) | drive() | raceStart(course) | raceGate(index, total) | raceSplit(data) | raceFinish(seconds, isBest) | raceQuit()
   //         garage() after the garage list is drawn | mapDraw(ctx, unit) while the map is drawn (map-canvas pixels; unit = one screen px)
-  //         playmode('story' | 'free') when driving starts, before drive(); free play: no races, events, goals, career or cash (api.playMode)
+  //         playmode('story' | 'free') when driving starts, before drive(); free play: races only from the Races menu (no world race markers), no events, goals, career or cash (api.playMode)
   const listeners = {};
   const api = B.game = {
     cam: null,                 // [X,Y,Z, lookX,lookY,lookZ, fov] pins the camera (world coords)
@@ -670,7 +670,6 @@
     }
   }
   function startRace(course) {
-    if (playMode === 'free') return;      // free play has no races (events.js, the Races panel and the tools all start them here)
     if (B.pursuit && B.pursuit.active) { toast('Lose the police first'); return; }      // a race would end the chase with no fine
     closePanel(); if (mode === 'title') enterDrive();
     const p0 = course.pts[0], p1 = course.pts[1], r = W.nearestRoad(p0[0], -p0[1], 60);
@@ -986,7 +985,7 @@
     }
   }
   function openPanel(id, from) {      // from: the panel that Close / Escape / B return to (sub-menus of Paused)
-    if ((!W && id !== 'pHelp') || (id === 'pCourses' && playMode === 'free')) return; for (const p of document.querySelectorAll('.panel')) p.hidden = p.id !== id;
+    if (!W && id !== 'pHelp') return; for (const p of document.querySelectorAll('.panel')) p.hidden = p.id !== id;
     if (id === 'pOptions') optionsBack = from || null;
     if (id !== 'pPad') padSetup = null;
     const f = document.activeElement, kb = f && f.matches(':focus-visible'); if (f && f.blur) f.blur(); if (kb) $(id).querySelector('button').focus();     // keyboard and pad users land on the new panel

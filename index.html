@@ -190,8 +190,8 @@
   #mainMenu .modes small { display: block; margin-top: 7px; font: 600 15px/1.2 var(--text); letter-spacing: .03em; }
   #title #bFree { background: var(--gold); color: var(--ink); box-shadow: 0 5px 0 #8c6a10; }
   @media (max-width: 520px) { #mainMenu .modes { grid-template-columns: 1fr; } }
-  /* free play (game.js sets body.free): no races, career, goals or cash anywhere */
-  body.free #bCourses, body.free #bPauseRaces, body.free [data-menu="Career"], body.free [data-menu="Goals"], body.free #crLevel, body.free #chTrack, body.free #plCash, body.free #pProShop .price, body.free .story { display: none !important; }
+  /* free play (game.js sets body.free): races only from the Races menu; no career, goals or cash */
+  body.free [data-menu="Career"], body.free [data-menu="Goals"], body.free #crLevel, body.free #chTrack, body.free #plCash, body.free #pProShop .price, body.free .story { display: none !important; }
   #mainMenu .btn.ghost { font-size: 20px; padding: 11px 16px; letter-spacing: .08em; }
   #title .credit { font-size: 13px; color: var(--cream); opacity: .8; text-shadow: 0 1px 3px #000; max-width: 40em; }
 
@@ -262,7 +262,7 @@
     <nav id="mainMenu" aria-label="Main menu">
       <div class="modes">
         <button class="btn primary" id="bDrive" disabled>Story<small>Races, jobs, the career and money</small></button>
-        <button class="btn primary" id="bFree" disabled>Free Play<small>Just drive: every car, the best clubs, no races</small></button>
+        <button class="btn primary" id="bFree" disabled>Free Play<small>Just drive: every car, the best clubs, races from the menu</small></button>
       </div>
       <button class="btn ghost" id="bTitleRace" disabled hidden>Races</button>
       <button class="btn ghost" id="bTitleCars" disabled>Garage</button>
@@ -322,7 +322,7 @@
     <div class="opt"><label>Falling leaves</label><div class="seg" id="segLeaves"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="opt"><label>Traffic</label><div class="seg" id="segTraffic"><button data-v="off">Off</button><button data-v="light">Light</button><button data-v="normal">Normal</button></div></div>
     <div class="opt"><label>Pedestrians</label><div class="seg" id="segPeds"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
-    <div class="opt story"><label>Race ghost</label><div class="seg" id="segRaceGhost" role="group" aria-label="Race ghost"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+    <div class="opt"><label>Race ghost</label><div class="seg" id="segRaceGhost" role="group" aria-label="Race ghost"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="opt"><label>Controller</label><div class="row"><button class="btn ghost small" id="bPadSetup">Set up buttons</button><button class="btn ghost small" id="bPadStd">Standard layout</button></div></div>
     <p class="fine" id="padOpt">No controller detected. Click in the game, then press any button on the controller.</p>
     <div class="opt"><label>Sim racing</label><div class="row"><button class="btn ghost small" id="bSimSetup">Set up wheel, pedals and shifter</button><button class="btn ghost small" id="bSimTest">Live input tester</button><button class="btn ghost small" id="bWheelFeedback">Force feedback</button></div></div>

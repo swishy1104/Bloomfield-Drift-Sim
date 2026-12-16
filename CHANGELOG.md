@@ -1,5 +1,9 @@
 # Bloomfield Drift changelog
 
+## 0.49.1
+
+- Free Play has races again, from the Races menu only: the preset races (the Taco Bell Run included), your own courses and the course creator. The race markers out in the world stay hidden, and races pay nothing in Free Play. The Race ghost option is back in Free Play's Options.
+
 ## 0.49.0
 
 ### Story and Free Play
