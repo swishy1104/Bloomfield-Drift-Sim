@@ -43,7 +43,7 @@
   const BN = { root: 0, pelvis: 1, chest: 2, head: 3, uaL: 4, faL: 5, hL: 6, uaR: 7, faR: 8, hR: 9, thL: 10, shL: 11, ftL: 12, thR: 13, shR: 14, ftR: 15, club: 16, hdW: 17, hdI: 18, hdP: 19, bag: 20 }, NB = 21;
   const headKind = (id) => (id === 'Pt' ? BN.hdP : id === 'Dr' || id === '3W' || id === 'Hy' ? BN.hdW : BN.hdI);
   const LOOKS = [
-    { name: 'You', shirt: 0xf6ead3, pants: 0x2a2c33, skin: 0xc98f68, hat: 'cap', hatC: 0xc8202b, hair: 0x3a2618, shoe: 0x1b1a1c, sole: 0xe8e4da, glove: 0xf4f4f0, bag: 0x3a2a1c, bag2: 0xc8a060, h: 1 },
+    { name: 'Happy G', shirt: 0xf6ead3, pants: 0x2a2c33, skin: 0xc98f68, hat: 'cap', hatC: 0xc8202b, hair: 0x3a2618, shoe: 0x1b1a1c, sole: 0xe8e4da, glove: 0xf4f4f0, bag: 0x3a2a1c, bag2: 0xc8a060, h: 1 },
     { name: 'Dale', shirt: 0x23395d, pants: 0xc8b89a, skin: 0xe2b08c, hat: 'visor', hatC: 0xf2f2ee, hair: 0x6b5a48, shoe: 0xf0eeea, sole: 0x2a2a2a, glove: 0xf4f4f0, bag: 0x1d2a44, bag2: 0xd8d8d8, h: 1.03 },
     { name: 'Marcy', shirt: 0x2f7a4a, pants: 0xf0eee6, skin: 0x8d5a3b, hat: 'pony', hatC: 0x2f7a4a, hair: 0x1e130c, shoe: 0xf0eeea, sole: 0x3a3a3a, glove: 0xf4f4f0, bag: 0xe8e4dc, bag2: 0x2f7a4a, h: 0.95 },
     { name: 'Gene', shirt: 0x7a1f2b, pants: 0x3c4048, skin: 0xd8a07a, hat: 'cap', hatC: 0xf0f0ea, hair: 0xb8b2a8, shoe: 0x2a1c14, sole: 0x111111, glove: 0xf4f4f0, bag: 0x101418, bag2: 0x7a1f2b, h: 1.0 },
