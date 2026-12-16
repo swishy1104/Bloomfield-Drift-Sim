@@ -26,6 +26,9 @@
      golfSeen, free }. Reset clears it and sets the cash back to $500 (golf scores, best times and challenge progress stay).
    Public: BD.career = { state, reward(cash, rep, title, note), level(), levelOf(rep), title(), owns(id), carInfo(id), UPGRADES, ups(id),
      applyUpgrades(spec), medal(eventId, tier), stat(key, n), open(), close(), reset(), toast(title, lines, kind) }.
+   FREE PLAY (BD.game.playMode 'free'): every car is owned, paint is free, upgrades are free to fit or take off (kept in memory only,
+     the car runs stock at the start), reward() pays nothing and shows only its title as a plain toast, the career page, its K key and
+     the onboarding cards are off (index.html hides the Career buttons and the level readout).
    Events emitted on BD.game: 'career' (state) after any change. Needs game.js's 'garage' event (emitted at the end of renderGarage).
    No per-frame allocations: the frame hook only watches the golf round and the toast timers. */
 (function () {
@@ -59,6 +62,7 @@
   }
   for (const k in fresh().stats) if (st.stats[k] === undefined) st.stats[k] = 0;
   const save = () => { store.set('career', st); game.emit('career', st); };
+  const isFree = () => game.playMode === 'free', freeUps = {};      // free play: its own upgrades, never saved
   const levelOf = (rep) => { let l = 1; for (let i = 0; i < REP_LEVELS.length; i++) if (rep >= REP_LEVELS[i]) l = i + 1; return l; };
   const level = () => levelOf(st.rep);
   const wallet = () => B.wallet || fallbackWallet;
@@ -121,6 +125,7 @@
 
   /** Pays cash (through the wallet) and reputation, shows a card. Negative cash is a fine (takes what there is); negative rep is a loss. */
   function reward(cash, rep, title, note, kind) {
+    if (isFree()) { if (title) game.toast(title); return 0; }      // free play: no cash, rep or reward cards
     cash = Math.round(cash || 0); rep = Math.round(rep || 0); const was = level();
     if (cash > 0) { wallet().earn(cash); st.stats.earned += cash; }
     else if (cash < 0) { const w = wallet(), n = Math.min(-cash, w.cash); if (n > 0) w.pay(n); st.stats.fines += n; cash = -n; }
@@ -141,12 +146,12 @@
 
   // ------------------------------------------------------------------ cars and upgrades
   const carName = (id) => { const c = P.CARS.find((q) => q.id === id); return c ? c.name : id; };
-  const owns = (id) => st.free || !CARS[id] || st.owned.includes(id);
+  const owns = (id) => st.free || isFree() || !CARS[id] || st.owned.includes(id);
   const carInfo = (id) => ({ price: CARS[id] ? CARS[id][0] : 0, level: CARS[id] ? CARS[id][1] : 1, owned: owns(id) });
-  const ups = (id) => st.ups[id] || (st.ups[id] = { tyres: 0, brakes: 0, power: 0, suspension: 0 });
+  const upsOf = () => (isFree() ? freeUps : st.ups), ups = (id) => upsOf()[id] || (upsOf()[id] = { tyres: 0, brakes: 0, power: 0, suspension: 0 });
   /** The upgrade hooks: tune a fresh car spec (from DriftPhysics.makeCar) in place for its owner's parts. */
   function applyUpgrades(s) {
-    const u = st.ups[s.id]; if (!u || s.id === 'cart') return s;
+    const u = upsOf()[s.id]; if (!u || s.id === 'cart') return s;
     const half = s.drift ? 0.5 : 1;
     if (u.tyres) s.mu *= 1 + [0.025, 0.05, 0.08][u.tyres - 1] * half;
     if (u.brakes) { const k = 1 + [0.06, 0.12, 0.18][u.brakes - 1]; s.brakeT *= k; s.hbT *= 1 + (k - 1) / 2; }
@@ -165,6 +170,7 @@
     if (!owns(spec.id) && owns(lastOwned) && lastOwned !== spec.id) { const back = lastOwned; setTimeout(() => { if (game.car.spec.id === spec.id) game.setCar(back, game.settings.drift); }, 0); return; }     // safety net: the garage never lets this happen
     lastOwned = spec.id;
   });
+  game.on('playmode', (m) => { if (m === 'free' && game.car.spec.id !== 'cart') game.setCar(game.car.spec.id, game.settings.drift); });      // drop the story's upgrades (the 'car' hook now reads free play's parts)
   // the garage list (game.js renderGarage, then 'garage'): prices on locked cars, two-click buy; paid repaints; the upgrade shop
   let armed = null, armT = 0;
   game.on('garage', () => {
@@ -186,7 +192,7 @@
     }
     // paint: the factory colour is free, any other is a respray
     for (const chip of $('paintRow').children) {
-      const orig = chip.onclick; if (!orig || chip.classList.contains('on') || st.free) continue;
+      const orig = chip.onclick; if (!orig || chip.classList.contains('on') || st.free || isFree()) continue;
       const factory = chip.getAttribute('aria-label') === 'Factory colour';
       if (!factory) chip.title = 'Respray · ' + money(PAINT_COST);
       chip.onclick = (e) => { if (!factory) { if (wallet().cash < PAINT_COST) { toast('Not enough cash', 0, 0, 'A respray is ' + money(PAINT_COST) + '.', 'bad'); return; } wallet().pay(PAINT_COST); } orig.call(chip, e); };
@@ -202,8 +208,8 @@
     const u = ups(id), lv = level();
     add(upBox, 'div', 'crH', 'Upgrades · ' + carName(id).replace(/^\d{4} /, ''));
     const dmg = B.damage; if (dmg && dmg.total() > 0) {      // damage.js: a paid repair (body, glass, alignment, tyres)
-      const cost = st.free ? 0 : dmg.cost(), row = add(upBox, 'div', 'item'), g = add(row, 'div', 'grow'); add(g, 'b', '', 'Body shop'); add(g, 'span', '', 'Damage ' + Math.round(dmg.total() * 100) + '% · dents, paint, lamps, glass, alignment, tyres');
-      add(row, 'button', 'btn small primary', 'Repair · ' + money(cost)).onclick = () => {
+      const cost = st.free || isFree() ? 0 : dmg.cost(), row = add(upBox, 'div', 'item'), g = add(row, 'div', 'grow'); add(g, 'b', '', 'Body shop'); add(g, 'span', '', 'Damage ' + Math.round(dmg.total() * 100) + '% · dents, paint, lamps, glass, alignment, tyres');
+      add(row, 'button', 'btn small primary', 'Repair' + (cost ? ' · ' + money(cost) : '')).onclick = () => {
         if (wallet().cash < cost) { toast('Not enough cash', 0, 0, 'The repair is ' + money(cost) + '. You have ' + money(wallet().cash) + '.', 'bad'); return; }
         if (cost) wallet().pay(cost); dmg.repair(); toast('Repaired', -cost, 0, carName(id), 'lvl'); rerender();
       };
@@ -213,7 +219,8 @@
       const pips = add(nm, 'span', 'pips'); for (let i = 1; i <= 3; i++) add(pips, 'i', i <= s ? 'on' : '');
       const w = d.what, eff = s ? (k === 'suspension' ? w[0] + ' ' + w[1][s - 1] + w[2] : '+' + w[1][s - 1] + w[2] + ' ' + w[0]) : 'factory';
       add(g, 'span', '', d.stages[s] + ' · ' + eff + (game.settings.drift && (k === 'tyres' || k === 'suspension') && s ? ' (half on the Drift build)' : ''));
-      if (s < 3) {
+      if (isFree()) add(row, 'button', 'btn small ghost', s < 3 ? d.stages[s + 1] : 'Back to stock').onclick = () => { u[k] = (s + 1) % 4; game.setCar(id, game.settings.drift); rerender(); };      // free play: try any part
+      else if (s < 3) {
         const need = d.lvl[s], cost = d.cost[s], b = add(row, 'button', 'btn small ' + (lv >= need ? 'primary' : 'ghost'), lv >= need ? d.stages[s + 1] + ' · ' + money(cost) : 'Level ' + need);
         b.onclick = () => {
           if (lv < need) { game.toast('Reach level ' + need + ' for ' + d.stages[s + 1]); return; }
@@ -223,7 +230,8 @@
         };
       }
     }
-    if (!st.free) add(upBox, 'p', 'fine', 'Locked cars show their price: click once to see it, again to buy. A respray is ' + money(PAINT_COST) + '; the factory colour is free.');
+    if (isFree()) add(upBox, 'p', 'fine', 'Free play: every car is yours, paint and parts are free, and none of it touches your story garage.');
+    else if (!st.free) add(upBox, 'p', 'fine', 'Locked cars show their price: click once to see it, again to buy. A respray is ' + money(PAINT_COST) + '; the factory colour is free.');
   }
 
   // ------------------------------------------------------------------ rewards from the rest of the game
@@ -320,7 +328,7 @@
     if (B.events) B.events.drawMap(g, dpr / s);
     const c = [(car.x + W.HALF) * k, (-car.y + W.HALF) * k], u = dpr / s; g.fillStyle = '#fff'; g.strokeStyle = '#1b1a1c'; g.lineWidth = 2 * u; g.beginPath(); g.arc(c[0], c[1], 6 * u, 0, 7); g.fill(); g.stroke();
   }
-  function open() { if (!game.world) return; render(); game.openPanel('pCareer'); requestAnimationFrame(drawMap); }
+  function open() { if (!game.world || isFree()) return; render(); game.openPanel('pCareer'); requestAnimationFrame(drawMap); }
   const close = () => game.closePanel();
 
   // entry points: the main menu (title), the HUD menu and pause menu, and K
@@ -332,7 +340,7 @@
     if (e.code !== 'KeyK' || e.repeat || (e.target && e.target.tagName === 'INPUT') || game.mode !== 'drive') return;
     if (game.panel === 'pCareer') close(); else if (!game.panel) open();
   });
-  { const keys = document.querySelector('#pHelp .kb'); if (keys) { const k = add(keys, 'div'); add(k, 'kbd', '', 'K'); k.append(' '); add(k, 'kbd', '', 'F'); add(keys, 'span', '', 'Career page; start the event you are parked at'); } }
+  { const keys = document.querySelector('#pHelp .kb'); if (keys) { const k = add(keys, 'div', 'story'); add(k, 'kbd', '', 'K'); k.append(' '); add(k, 'kbd', '', 'F'); add(keys, 'span', 'story', 'Career page; start the event you are parked at'); } }
 
   // ------------------------------------------------------------------ first run: four short cards, shown once (bd.career.onboard)
   add(document.head, 'style').textContent = `
@@ -364,7 +372,7 @@
     if (onb.hidden || game.panel || game.mode !== 'drive' || (e.code !== 'Enter' && e.code !== 'Escape')) return;
     e.preventDefault(); e.stopImmediatePropagation(); (e.code === 'Enter' ? oNext : oSkip).click();
   }, true);
-  game.on('drive', () => { if (!store.get('career.onboard', 0) && oi < 0) setTimeout(() => { if (game.mode === 'drive' && !store.get('career.onboard', 0) && oi < 0) onbShow(0); }, 1200); });
+  game.on('drive', () => { if (!isFree() && !store.get('career.onboard', 0) && oi < 0) setTimeout(() => { if (game.mode === 'drive' && !store.get('career.onboard', 0) && oi < 0) onbShow(0); }, 1200); });
   /** The career's suggestion: the first open event (ladder order, then by level) with no medal yet. */
   function nextUp() {
     const ev = B.events; if (!ev) return null; const l = level();

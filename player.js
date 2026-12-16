@@ -19,6 +19,8 @@
      play or skins, playing partners (alone, 1-3: Dale, Marcy, Gene) and their game (Weekend / Club / Pro), club sets (Rental free / Standard $150 / Tour $400, owned sets persisted; passed to BD.golf.setClubs as { set, ids, acc, dist }),
      Golf cart rental $10 for the round, the scoreboard of past rounds (bd.golf.rounds) and the handicap, Leave. Paying calls
      BD.golf.startRound({ holes, mode, clubs }) and puts the player beside the first tee (BD.golf.state.ball) or beside a cart if rented.
+   FREE PLAY (BD.game.playMode 'free'): no cash. The wallet earns nothing and every payment goes through for free (rounds, the range, the
+     cart); every club set is owned and the Tour set is selected; the shop shows no prices (index.html hides them and the cash readout).
    Public surface: BD.player = { onFoot, exit(), enter(vehicle?), pos: [x, y] (map metres, live), heading, walkSpeed, cameraMode,
    cartRented, vehicles (parked statics), shop: { open(), close() }, person (the THREE.Group) }; BD.wallet as above.
    Keys: E get in / out / interact, WASD walk, Shift run, C camera (on foot). Pad: X get in / out, left stick walk, RT run, right stick look,
@@ -44,10 +46,11 @@
   const MOVE = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, ShiftLeft: 1, ShiftRight: 1 };
 
   // ------------------------------------------------------------------ wallet (works before the world is built: races and drifts pay any time)
+  const free = () => B.game.playMode === 'free';
   const wallet = (B.wallet = {
     cash: Math.max(0, Math.round(+store.get('cash', 100) || 0)),
-    earn(n, why) { n = Math.round(n); if (n <= 0) return; wallet.cash += n; store.set('cash', wallet.cash); cashHud(); flash('+$' + n + (why ? ': ' + why : '')); },
-    pay(n) { n = Math.round(n); if (n > wallet.cash) { flash('Need $' + n + ', have $' + wallet.cash); return false; } wallet.cash -= n; store.set('cash', wallet.cash); cashHud(); if (n > 0) flash('-$' + n); return true; },
+    earn(n, why) { n = Math.round(n); if (n <= 0 || free()) return; wallet.cash += n; store.set('cash', wallet.cash); cashHud(); flash('+$' + n + (why ? ': ' + why : '')); },
+    pay(n) { if (free()) return true; n = Math.round(n); if (n > wallet.cash) { flash('Need $' + n + ', have $' + wallet.cash); return false; } wallet.cash -= n; store.set('cash', wallet.cash); cashHud(); if (n > 0) flash('-$' + n); return true; },
   });
   B.game.on('bank', (pts) => { const n = Math.floor((pts || 0) / 100); if (n > 0) wallet.earn(n, 'drift'); });
   B.game.on('raceFinish', (t, isBest) => { wallet.earn(40, 'race finish'); if (isBest) wallet.earn(100, 'best time'); });
@@ -200,7 +203,7 @@
     if (!onFoot || B.game.mode !== 'drive' || B.game.panel || B.game.photoMode) return false;
     v = v || nearest(); if (!v) return false;
     if (v === LIVE) { enterLive(); return true; }
-    if (v.kind === 'cart') { if (!B.cartModel) return false; if (cartsLocked()) { toast('Rent a cart in the pro shop ($10)'); return false; } }
+    if (v.kind === 'cart') { if (!B.cartModel) return false; if (cartsLocked()) { toast(free() ? 'Pick up a cart in the pro shop (free)' : 'Rent a cart in the pro shop ($10)'); return false; } }
     swapInto(v); return true;
   }
   function swapInto(v) {        // ponytail: the swap is not persisted; a reload while in a cart boots in the player's own car at the start (bd.car is kept). Save prevCar + the static's pose under bd.player.* to resume in the cart
@@ -231,6 +234,7 @@
   if (shop.mode !== 'match' && shop.mode !== 'skins') shop.mode = 'stroke';
   if (shop.skill !== 'easy' && shop.skill !== 'pro') shop.skill = 'club';
   if (!SHOP_SETS[shop.set] || !shop.owned.includes(shop.set)) shop.set = 'rental';
+  B.game.on('playmode', (m) => { if (m !== 'free') return; shop.owned = Object.keys(SHOP_SETS); shop.set = 'tour'; shop.cartRented = false; if (B.golf && B.golf.setClubs) B.golf.setClubs(clubSet()); });      // free play: the best clubs
   const door = () => (C ? C.clubhouse.door : doorStub);
   const doorDir = () => (C ? C.clubhouse.doorDir : [1, 0]);
   function clubSet() { const q = SHOP_SETS[shop.set] || SHOP_SETS.rental; return { set: shop.set, ids: B.golf && B.golf.CLUBS ? B.golf.CLUBS.map((c) => c.id) : CLUB_IDS, acc: q.acc, dist: q.dist }; }
@@ -243,16 +247,16 @@
   function renderShop() {
     const hc = B.golf && B.golf.handicap ? B.golf.handicap() : 0;
     ui.title.textContent = (C && C.name ? C.name : 'Golf course') + ' · Pro shop';
-    ui.info.textContent = 'Cash $' + wallet.cash.toLocaleString() + ' · handicap ' + (Math.round(hc * 10) / 10) + (B.golf ? '' : ' · golf is not installed');
+    ui.info.textContent = (free() ? 'Free play · rounds, clubs and carts are on the house' : 'Cash $' + wallet.cash.toLocaleString()) + ' · handicap ' + (Math.round(hc * 10) / 10) + (B.golf ? '' : ' · golf is not installed');
     seg('segPlClubs', shop.set); for (const b of $('segPlClubs').children) { const q = SHOP_SETS[b.dataset.v]; b.textContent = q.name.replace(' set', '') + (shop.owned.includes(b.dataset.v) ? '' : ' $' + q.price); }
-    ui.note.textContent = SHOP_SETS[shop.set].name + ' · ' + SHOP_SETS[shop.set].note + '. Rental clubs are free and a little wild; the Standard set is true; the Tour set flies 3 % farther and straighter.';
+    ui.note.textContent = free() ? 'Every set is yours. The Tour set flies 3 % farther and straighter; Rental clubs are a little wild.' : SHOP_SETS[shop.set].name + ' · ' + SHOP_SETS[shop.set].note + '. Rental clubs are free and a little wild; the Standard set is true; the Tour set flies 3 % farther and straighter.';
     { const n = shop.mode === 'match' ? 1 : shop.mode === 'skins' ? Math.max(1, shop.partners) : shop.partners, names = (B.golfer ? B.golfer.LOOKS.slice(1, 1 + n).map((l) => l.name) : []).join(', ');
       seg('segPlPartners', String(n)); for (const b of $('segPlPartners').children) b.disabled = shop.mode === 'match' || (shop.mode === 'skins' && b.dataset.v === '0');
-      ui.modeNote.textContent = shop.mode === 'match' ? 'Match play: hole by hole against ' + (names || 'the pro') + '.' : shop.mode === 'skins' ? 'Skins: $5 a hole to the lone low score; ties carry the skin over. Against ' + names + '.' : n ? 'Stroke play with ' + names + ' on the leaderboard.' : 'Stroke play on your own.'; }
-    ui.cart.textContent = shop.cartRented ? 'Cart rented for this round' : 'Rent a cart · $10'; ui.cart.disabled = shop.cartRented;
+      ui.modeNote.textContent = shop.mode === 'match' ? 'Match play: hole by hole against ' + (names || 'the pro') + '.' : shop.mode === 'skins' ? 'Skins: ' + (free() ? 'a skin' : '$5') + ' a hole to the lone low score; ties carry the skin over. Against ' + names + '.' : n ? 'Stroke play with ' + names + ' on the leaderboard.' : 'Stroke play on your own.'; }
+    ui.cart.textContent = shop.cartRented ? 'Cart rented for this round' : free() ? 'Take a cart · free' : 'Rent a cart · $10'; ui.cart.disabled = shop.cartRented;
     const rs = store.get('golf.rounds', []); let html = '';
     for (let i = rs.length - 1; i >= Math.max(0, rs.length - 8); i--) { const r = rs[i], tp = r.gross - r.par; html += '<div><b>' + new Date(r.d).toLocaleDateString() + '</b> · ' + (r.holes || 0) + ' holes · ' + r.gross + ' (' + (tp > 0 ? '+' + tp : tp === 0 ? 'E' : tp) + ') · net ' + r.net + ' · ' + (r.mode === 'match' ? 'match play' : r.mode === 'skins' ? 'skins' + (r.skins ? ' (' + r.skins + ' won)' : '') : 'stroke play') + (r.vs && r.place ? ' · ' + ['', '1st', '2nd', '3rd', '4th'][r.place] + ' of ' + (r.vs + 1) : '') + '</div>'; }
-    ui.rounds.innerHTML = html || '<div>No rounds yet. Pay for a round and head to the first tee.</div>';
+    ui.rounds.innerHTML = html || (free() ? '<div>No rounds yet.</div>' : '<div>No rounds yet. Pay for a round and head to the first tee.</div>');
   }
   function openShop() { if (B.game.panel || B.game.mode !== 'drive') return; renderShop(); B.game.openPanel('pProShop'); doorArmed = false; }
   function closeShop() {

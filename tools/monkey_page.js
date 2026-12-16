@@ -1,5 +1,6 @@
 // Stress test, run in the page: node tools/shot.js out.png "click:#bDrive" "$(cat tools/monkey_page.js)"
 // Random driving, button clicks, keys, car swaps, teleports and races; reports exceptions and non-finite car state.
+// Never clicks Main menu (#bPauseMain): it reloads the page back to the title, which would end this script.
 (async () => { const g = BD.game, W = g.world, errs = [], log = []; let seed = +(window.MONKEY_SEED || 7), n = 0;
   const r = () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296; }, pick = (a) => a[r() * a.length | 0];
   window.addEventListener('error', (e) => errs.push('ERR ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
@@ -7,7 +8,7 @@
   const keys = ['KeyR', 'KeyC', 'KeyG', 'KeyP', 'Escape', 'KeyM', 'KeyJ', 'KeyT', 'KeyH', 'KeyE', 'KeyQ', 'Enter', 'Tab', 'KeyV', 'KeyL', 'KeyN', 'KeyB', 'Digit1', 'Digit2'];
   const ids = DriftPhysics.CARS.map((c) => c.id), roads = W.roads.filter((s) => s.X.length > 8);
   const act = { drive() { g.advance(0.2 + r() * 2.5, { gas: r() < 0.8 ? r() : 0, brake: r() < 0.2 ? r() : 0, steer: r() * 2 - 1, handbrake: r() < 0.25 ? 1 : 0 }); },
-    click() { const b = [...document.querySelectorAll('button, .chip, input[type=range]')].filter((e) => e.offsetParent !== null && !e.disabled); if (b.length) { const e = pick(b); log.push('click ' + (e.id || e.textContent.trim().slice(0, 14))); e.click(); } },
+    click() { const b = [...document.querySelectorAll('button, .chip, input[type=range]')].filter((e) => e.offsetParent !== null && !e.disabled && e.id !== 'bPauseMain'); if (b.length) { const e = pick(b); log.push('click ' + (e.id || e.textContent.trim().slice(0, 14))); e.click(); } },
     key() { const k = pick(keys); log.push(k); for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: k, key: k, bubbles: true })); },
     car() { g.setCar(pick(ids), r() < 0.5); }, tele() { const s = pick(roads), k = r() * (s.X.length - 2) | 0; g.placeCar(s.X[k], -s.Z[k], r() * 6.28); },
     race() { if (g.courses.length) g.startRace(pick(g.courses)); }, wild() { g.placeCar((r() - 0.5) * 2 * W.PLAY, (r() - 0.5) * 2 * W.PLAY, r() * 6.28); },

@@ -184,7 +184,14 @@
   #title .btn.primary { font: 30px/1 var(--display); letter-spacing: .02em; text-transform: none; padding: 14px 44px; box-shadow: 0 5px 0 #7a1a1f; }
   #pEditor.drop > .row:not(#edDrops) { display: none; } #pEditor:not(.drop) #edDrops { display: none; }
   #pEditor.drop { width: min(900px, 100%); }      /* the map spans 20 km east to west: give it the room */
-  #mainMenu { display: flex; flex-direction: column; gap: 10px; width: min(300px, 100%); } #mainMenu .btn { width: 100%; justify-content: center; }
+  #mainMenu { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(520px, 100%); } #mainMenu .btn { width: min(300px, 100%); justify-content: center; }
+  /* the two ways to play, side by side (stacked on phones), each with its one-line description */
+  #mainMenu .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; margin-bottom: 4px; } #title #mainMenu .modes .btn { width: 100%; padding: 12px 10px 11px; }
+  #mainMenu .modes small { display: block; margin-top: 7px; font: 600 15px/1.2 var(--text); letter-spacing: .03em; }
+  #title #bFree { background: var(--gold); color: var(--ink); box-shadow: 0 5px 0 #8c6a10; }
+  @media (max-width: 520px) { #mainMenu .modes { grid-template-columns: 1fr; } }
+  /* free play (game.js sets body.free): no races, career, goals or cash anywhere */
+  body.free #bCourses, body.free #bPauseRaces, body.free [data-menu="Career"], body.free [data-menu="Goals"], body.free #crLevel, body.free #chTrack, body.free #plCash, body.free #pProShop .price, body.free .story { display: none !important; }
   #mainMenu .btn.ghost { font-size: 20px; padding: 11px 16px; letter-spacing: .08em; }
   #title .credit { font-size: 13px; color: var(--cream); opacity: .8; text-shadow: 0 1px 3px #000; max-width: 40em; }
 
@@ -253,8 +260,11 @@
     <div class="sub">Slide the real streets of Bloomfield, Indiana, under peak fall color.</div>
     <div id="load"><div id="loadBar"><div id="loadFill"></div></div><div id="loadText">Loading map</div></div>
     <nav id="mainMenu" aria-label="Main menu">
-      <button class="btn primary" id="bDrive" disabled>Drive</button>
-      <button class="btn ghost" id="bTitleRace" disabled>Races</button>
+      <div class="modes">
+        <button class="btn primary" id="bDrive" disabled>Story<small>Races, jobs, the career and money</small></button>
+        <button class="btn primary" id="bFree" disabled>Free Play<small>Just drive: every car, the best clubs, no races</small></button>
+      </div>
+      <button class="btn ghost" id="bTitleRace" disabled hidden>Races</button>
       <button class="btn ghost" id="bTitleCars" disabled>Garage</button>
       <button class="btn ghost" id="bTitleOptions" disabled>Options</button>
       <button class="btn ghost" id="bTitleHelp">Controls</button>
@@ -312,7 +322,7 @@
     <div class="opt"><label>Falling leaves</label><div class="seg" id="segLeaves"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="opt"><label>Traffic</label><div class="seg" id="segTraffic"><button data-v="off">Off</button><button data-v="light">Light</button><button data-v="normal">Normal</button></div></div>
     <div class="opt"><label>Pedestrians</label><div class="seg" id="segPeds"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
-    <div class="opt"><label>Race ghost</label><div class="seg" id="segRaceGhost" role="group" aria-label="Race ghost"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+    <div class="opt story"><label>Race ghost</label><div class="seg" id="segRaceGhost" role="group" aria-label="Race ghost"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="opt"><label>Controller</label><div class="row"><button class="btn ghost small" id="bPadSetup">Set up buttons</button><button class="btn ghost small" id="bPadStd">Standard layout</button></div></div>
     <p class="fine" id="padOpt">No controller detected. Click in the game, then press any button on the controller.</p>
     <div class="opt"><label>Sim racing</label><div class="row"><button class="btn ghost small" id="bSimSetup">Set up wheel, pedals and shifter</button><button class="btn ghost small" id="bSimTest">Live input tester</button><button class="btn ghost small" id="bWheelFeedback">Force feedback</button></div></div>
@@ -411,14 +421,14 @@
 
   <div class="panel" id="pPause" hidden>
     <div class="head"><h2>Paused</h2><button class="btn small" data-close>Resume</button></div>
-    <div class="row"><button class="btn" id="bPauseReset">Reset car</button><button class="btn" id="bPauseMap">Map</button><button class="btn" id="bPauseGarage">Garage</button><button class="btn" id="bPauseRaces">Races</button><button class="btn" id="bPauseOptions">Options</button><button class="btn" id="bPausePhoto">Photo mode</button><button class="btn" id="bPauseHelp">Controls</button><span id="pauseExtra" style="display:contents"></span><button class="btn primary" id="bPauseQuit" hidden>Quit race</button></div>
+    <div class="row"><button class="btn" id="bPauseReset">Reset car</button><button class="btn" id="bPauseMap">Map</button><button class="btn" id="bPauseGarage">Garage</button><button class="btn" id="bPauseRaces">Races</button><button class="btn" id="bPauseOptions">Options</button><button class="btn" id="bPausePhoto">Photo mode</button><button class="btn" id="bPauseHelp">Controls</button><span id="pauseExtra" style="display:contents"></span><button class="btn primary" id="bPauseQuit" hidden>Quit race</button><button class="btn ghost" id="bPauseMain">Main menu</button></div>
   </div>
 
   <div class="panel" id="pFinish" hidden>
     <h2 id="finTitle">Finished</h2>
     <div id="finTime" style="font:italic 700 64px/1 var(--text);font-variant-numeric:tabular-nums"></div>
     <p id="finMeta"></p>
-    <div class="row"><button class="btn primary" id="bRetry">Race again</button><button class="btn" id="bFree">Free roam</button><button class="btn ghost" id="bFinishSplits" aria-expanded="false" aria-controls="finSplits">Checkpoint times</button></div>
+    <div class="row"><button class="btn primary" id="bRetry">Race again</button><button class="btn" id="bFinFree">Free roam</button><button class="btn ghost" id="bFinishSplits" aria-expanded="false" aria-controls="finSplits">Checkpoint times</button></div>
     <div id="finSplits" hidden>
       <table aria-label="Checkpoint times">
         <thead><tr><th scope="col">Gate</th><th scope="col">Split</th><th scope="col">Total</th><th scope="col" id="finSplitCompare">Vs best run</th></tr></thead>

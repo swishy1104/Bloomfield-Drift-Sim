@@ -195,7 +195,7 @@
 
   const AI = () => (B.golfAI && B.golfAI.ready ? B.golfAI : null);
   const opps = () => (AI() ? AI().list : []);
-  const SKIN = 5;      // dollars a skin
+  const SKIN = 5, free = () => B.game && B.game.playMode === 'free';      // dollars a skin; free play has no cash, so no dollar amounts
   const hole = () => R.hole, pin = () => (R.mode === 'range' ? C.range.tee : R.hole.pin);
   const distPin = () => { const p = pin(); return hyp(p[0] - b.x, p[1] - b.y); };
   const maxStrokes = () => +store.get('max', 10) || 0;
@@ -245,7 +245,7 @@
     if (R.mode === 'skins') {
       const sc = [R.card[i]].concat(os.map((a) => a.card[i])), lo = Math.min(...sc), who = sc.filter((v) => v === lo).length === 1 ? sc.indexOf(lo) : -1, pot = 1 + (R.carry || 0);
       if (who < 0) { R.carry = pot; toast('Hole ' + R.hole.n + ' tied: ' + pot + (pot > 1 ? ' skins carry' : ' skin carries') + ' over'); }
-      else { R.carry = 0; if (who === 0) { R.skinsWon = (R.skinsWon || 0) + pot; toast('Happy G wins ' + (pot > 1 ? pot + ' skins' : 'the skin') + ' ($' + pot * SKIN + ')'); } else { os[who - 1].skins += pot; toast(os[who - 1].name + ' wins ' + (pot > 1 ? pot + ' skins' : 'the skin')); } }
+      else { R.carry = 0; if (who === 0) { R.skinsWon = (R.skinsWon || 0) + pot; toast('Happy G wins ' + (pot > 1 ? pot + ' skins' : 'the skin') + (free() ? '' : ' ($' + pot * SKIN + ')')); } else { os[who - 1].skins += pot; toast(os[who - 1].name + ' wins ' + (pot > 1 ? pot + ' skins' : 'the skin')); } }
     } else if (R.mode === 'match') { const o = os[0].card[i]; toast(o < R.card[i] ? os[0].name + ' wins hole ' + R.hole.n + ' (' + o + ')' : o > R.card[i] ? 'Happy G wins hole ' + R.hole.n + ' (' + os[0].name + ' ' + o + ')' : 'Hole ' + R.hole.n + ' halved'); }
   }
   function finishRound() {
@@ -661,18 +661,18 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
   const fmtTP = (v) => (v === 0 ? 'E' : v > 0 ? '+' + v : String(v));
   function renderBoard() {
     boardDirty = false; const on = R.on && R.nOpp > 0 && R.mode !== 'range' && store.get('board', true) !== false; el.board.hidden = !on; if (!on) return;
-    const rows = leaders(); let h = R.mode === 'match' ? '<div class="bh">Match vs ' + opps()[0].name + '</div><div class="bm">' + (matchText() || 'All square') + '</div>' : R.mode === 'skins' ? '<div class="bh">Skins · $' + SKIN + ' each' + (R.carry ? ' · ' + R.carry + ' carried' : '') + '</div>' : '<div class="bh">Leaderboard · ' + (AI() ? AI().SKILL[R.skill || 'club'].name : '') + '</div>';
+    const rows = leaders(); let h = R.mode === 'match' ? '<div class="bh">Match vs ' + opps()[0].name + '</div><div class="bm">' + (matchText() || 'All square') + '</div>' : R.mode === 'skins' ? '<div class="bh">Skins' + (free() ? '' : ' · $' + SKIN + ' each') + (R.carry ? ' · ' + R.carry + ' carried' : '') + '</div>' : '<div class="bh">Leaderboard · ' + (AI() ? AI().SKILL[R.skill || 'club'].name : '') + '</div>';
     rows.forEach((r, k) => { h += '<div class="br' + (r.you ? ' you' : '') + '"><b>' + (k + 1) + '</b><span>' + r.name + '</span><i>' + (R.mode === 'skins' ? r.skins + (r.skins === 1 ? ' skin' : ' skins') : fmtTP(r.toPar)) + '</i><small>' + (r.thru ? 'thru ' + r.thru : '—') + '</small></div>'; });
     el.board.innerHTML = h;
   }
   function openCard() {
     const t = R.done ? finalTotals : totals(), hc = t.hc;
     if (R.on && R.mode !== 'range') {
-      const half = R.holesN > 9 ? 2 : 1; let html = '<p class="fine">' + C.name + ' · ' + (R.mode === 'match' ? 'Match play vs ' + (opps()[0] ? opps()[0].name : 'the computer') + ' · ' + matchText() : R.mode === 'skins' ? 'Skins, $' + SKIN + ' a skin' + (R.carry ? ' · ' + R.carry + ' carried over' : '') : 'Stroke play' + (R.nOpp ? ' with ' + opps().map((a) => a.name).join(', ') : '')) + ' · wind ' + Math.round(R.wind.spd * 2.237) + ' mph</p>';
+      const half = R.holesN > 9 ? 2 : 1; let html = '<p class="fine">' + C.name + ' · ' + (R.mode === 'match' ? 'Match play vs ' + (opps()[0] ? opps()[0].name : 'the computer') + ' · ' + matchText() : R.mode === 'skins' ? 'Skins' + (free() ? '' : ', $' + SKIN + ' a skin') + (R.carry ? ' · ' + R.carry + ' carried over' : '') : 'Stroke play' + (R.nOpp ? ' with ' + opps().map((a) => a.name).join(', ') : '')) + ' · wind ' + Math.round(R.wind.spd * 2.237) + ' mph</p>';
       for (let hf = 0; hf < half; hf++) { const a = hf * 9, n = Math.min(9, R.holesN - a); const L = (lbl, f, cls) => { let s = '<tr><th>' + lbl + '</th>'; for (let i = a; i < a + n; i++) s += '<td' + (cls ? cls(i) : '') + '>' + f(i) + '</td>'; return s + '</tr>'; };
         html += '<table>' + L('Hole', (i) => C.holes[i].n) + L('Par', (i) => C.holes[i].par) + L('Yds', (i) => C.holes[i].yards) + L('Happy G', (i) => (R.card[i] !== undefined ? R.card[i] : i === R.holeIdx ? R.stroke || '·' : ''), (i) => (R.card[i] !== undefined ? R.card[i] < C.holes[i].par ? ' class="u"' : R.card[i] > C.holes[i].par ? ' class="o"' : '' : '')) + (R.nOpp ? opps().map((a) => L(a.name, (i) => (a.card[i] !== undefined ? a.card[i] : i === R.holeIdx && a.stroke ? a.stroke : ''), (i) => (a.card[i] !== undefined ? a.card[i] < C.holes[i].par ? ' class="u"' : a.card[i] > C.holes[i].par ? ' class="o"' : '' : ''))).join('') : R.mode === 'match' ? L('Comp.', (i) => (R.opp[i] !== undefined ? R.opp[i] : '')) : '') + '</table>'; }
       html += '<p><b>Gross ' + t.gross + '</b> · par ' + t.par + ' · ' + (t.toPar === 0 ? 'even' : t.toPar > 0 ? '+' + t.toPar : t.toPar) + ' · handicap ' + hc.toFixed(1) + ' · net ' + t.net + (R.mode === 'match' ? ' · computer ' + t.opp : '') + (R.pen ? ' · penalties ' + R.pen : '') + '</p>';
-      if (R.nOpp) { html += '<table><tr><th>Pos</th><th style="text-align:left">Player</th><th>To par</th><th>Gross</th><th>Thru</th>' + (R.mode === 'skins' ? '<th>Skins</th><th>$</th>' : '') + '</tr>'; t.board.forEach((r, k) => { html += '<tr><td>' + (k + 1) + '</td><td style="text-align:left"' + (r.you ? ' class="u"' : '') + '>' + r.name + '</td><td>' + fmtTP(r.toPar) + '</td><td>' + r.gross + '</td><td>' + r.thru + '</td>' + (R.mode === 'skins' ? '<td>' + r.skins + '</td><td>' + r.skins * SKIN + '</td>' : '') + '</tr>'; }); html += '</table>'; }
+      if (R.nOpp) { html += '<table><tr><th>Pos</th><th style="text-align:left">Player</th><th>To par</th><th>Gross</th><th>Thru</th>' + (R.mode === 'skins' ? '<th>Skins</th>' + (free() ? '' : '<th>$</th>') : '') + '</tr>'; t.board.forEach((r, k) => { html += '<tr><td>' + (k + 1) + '</td><td style="text-align:left"' + (r.you ? ' class="u"' : '') + '>' + r.name + '</td><td>' + fmtTP(r.toPar) + '</td><td>' + r.gross + '</td><td>' + r.thru + '</td>' + (R.mode === 'skins' ? '<td>' + r.skins + '</td>' + (free() ? '' : '<td>' + r.skins * SKIN + '</td>') : '') + '</tr>'; }); html += '</table>'; }
       if (R.done) html = '<h3 style="margin:0">Round complete' + (R.nOpp && R.mode !== 'match' ? ' · ' + (t.place === 1 ? 'you win' : 'you finish ' + ['', '1st', '2nd', '3rd', '4th'][t.place]) : '') + '</h3>' + html; el.cardBody.innerHTML = html;
     } else {
       const rs = store.get('rounds', []).slice(-8).reverse(); let html = '<p>Handicap ' + hc.toFixed(1) + (rs.length ? '' : ' (no rounds yet)') + '</p>';
@@ -723,7 +723,7 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
     B.golf.saved = store.get('round', null); R.set = store.get('set', 'rental'); if (!SETS[R.set]) R.set = 'rental';
     B.game.on('golfAiHoled', () => { boardDirty = true; });
     B.game.on('frame', (dt, driving) => { try { update(dt, driving); } catch (e) { if (!errOnce) { errOnce = true; console.error('golf', e); } } });
-    if (B.golf.saved) setTimeout(() => toast('A golf round is in progress: Menu → Golf → Resume'), 4000);
+    if (B.golf.saved) setTimeout(() => { if (B.golf.saved) toast('A golf round is in progress: Menu → Golf → Resume'); }, 4000);
     built = true;
   }
   B.golf = {
@@ -737,6 +737,7 @@ body:not(.touch) #gBtns .pad:not(#gSwing){display:none} body:not(.touch) #gSwing
       aim(rad) { R.aim = rad; pvDirty = true; }, aimAt(x, y) { R.aim = Math.atan2(y - b.y, x - b.x); pvDirty = true; }, place(x, y) { placeBall(x, y); rest(); }, wind(s, d) { R.wind.spd = s; R.wind.dir = d; }, click, drop, preview, get G() { return G; }, get C() { return C; }, get GW() { return GW; },
     },
   };
+  if (B.game) B.game.on('playmode', (m) => { if (m === 'free') B.golf.saved = null; });      // free play does not resume the story's round (game.js keeps golf.* in memory there)
   let tries = 0;      // game.js emits no 'ready': poll for the world; give the course engineer's BD.golfWorld a minute to finish building
   (function wait() { if (B.game && B.game.world && B.game.scene && (!B.golfWorld || B.golfWorld.ready || tries > 300)) { try { build(); } catch (e) { console.error('golf failed to build', e); } } else { tries++; setTimeout(wait, 200); } })();
 })();

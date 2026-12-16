@@ -1,5 +1,20 @@
 # Bloomfield Drift changelog
 
+## 0.49.0
+
+### Story and Free Play
+
+- The title screen now asks how you want to play:
+  - **Story** is the game as it was: races, events, jobs, golden apples, drift zones, speed traps, the career, money and the police.
+  - **Free Play** is just driving. There are no races (the Taco Bell Run included), events, jobs, goals or career, and no cash. Every car is in the garage, with free paint, upgrades and repairs. In golf you get the Tour clubs, with free rounds and a free cart.
+- Free Play never touches your Story save. Cars, paint, upgrades and money from a Free Play session last until you go back to the menu.
+- The pause menu has a Main menu button, and its heading shows the mode you're in. In Story you have to lose the police first.
+- On the title screen, the Garage, Options and Controls close with Back, so you still pick Story or Free Play.
+
+### Golf
+
+- You play golf as Happy G: on the leaderboard, on the scorecard and in the match and skins messages.
+
 ## 0.48.0
 
 ### Map

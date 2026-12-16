@@ -8,6 +8,7 @@
    Public surface: BD.buildChallenges({ scene, W, M, game }) and, for other modules and tools, the read-only
    BD.challenges = { apples: [{ X, Z, found }], zones, traps, stars(), found() }.
    Events emitted: 'apple' (found, total) | 'zone' (name, points, stars) | 'trap' (name, mph, stars).
+   Free play (BD.game.playMode 'free'): all of it is off: the world objects are hidden, the frame hook and the Goals panel do nothing.
    Draws 4 calls: apples (instanced), glow + sparkle points, gate posts, painted bands. */
 (function () {
   'use strict';
@@ -32,6 +33,7 @@
 
   B.buildChallenges = function ({ scene, W, M, game }) {
     const U = B.util, lin = U.lin, clamp = U.clamp, store = game.store, HUD = document.getElementById('stage2');
+    const objs = [];      // every world object (gate posts, painted bands, apples, glow): hidden in free play
     const rgb = (hex) => { const c = lin(hex); return [c.r, c.g, c.b]; };
     const main = (s) => s.cls !== 'service' && s.cls !== 'unknown' && s.cls !== 'track';
     /** Nearest sample of a real street (or of one given road): { s: road, k: sample index }. */
@@ -108,6 +110,7 @@
     {
       const posts = new T.Mesh(U.mergeGeos(postGeos), new T.MeshLambertMaterial({ vertexColors: true })); posts.castShadow = true; scene.add(posts);
       const bands = new T.Mesh(U.bufGeo(bandBuf), new T.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); bands.receiveShadow = true; scene.add(bands);
+      objs.push(posts, bands);
     }
 
     // ------------------------------------------------------------------ golden apples: meshes now, positions on the first frame
@@ -119,7 +122,7 @@
       leaf.setAttribute('position', new T.BufferAttribute(new Float32Array([0.02, 0.48, 0, 0.2, 0.56, 0.1, 0.38, 0.52, 0, 0.02, 0.48, 0, 0.38, 0.52, 0, 0.2, 0.56, -0.1, 0.02, 0.48, 0, 0.38, 0.52, 0, 0.2, 0.56, 0.1, 0.02, 0.48, 0, 0.2, 0.56, -0.1, 0.38, 0.52, 0]), 3)); leaf.computeVertexNormals();
       const gold = rgb(0xffc93a), geo = U.mergeGeos([U.paint(body, (x, y) => { const v = 0.72 + y * 0.7; return [gold[0] * v, gold[1] * v, gold[2] * v]; }), U.paint(stem, () => rgb(0x5a3a22)), U.paint(leaf, () => rgb(0x5d9a2e))]).rotateZ(0.2);
       const m = new T.InstancedMesh(geo, new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.28, emissive: lin(0x6e4706) }), NAPPLE);
-      m.frustumCulled = false; m.count = 0; scene.add(m); return m;
+      m.frustumCulled = false; m.count = 0; scene.add(m); objs.push(m); return m;
     })();
     // one Points object: a soft halo per apple (never smaller than 7 px, so it reads from far away) + the sparkle burst
     const NSPK = 18, NP = NAPPLE + NSPK, gPos = new Float32Array(NP * 3), gDat = new Float32Array(NP * 2), sVel = new Float32Array(NSPK * 3);
@@ -128,7 +131,8 @@
     const glowMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uH: { value: 720 }, uT: { value: 0 } },
       vertexShader: 'attribute vec2 aData; uniform float uH, uT; varying vec2 vA; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); float d = -mv.z, far = smoothstep(12.0, 70.0, d) * step(1.0, aData.x); vA = vec2(aData.y * (0.8 + 0.2 * sin(uT * 3.1 + position.x * 0.37)) * (1.0 - smoothstep(450.0, 750.0, d)), far); gl_PointSize = aData.y > 0.0 ? max(aData.x * uH * 0.5 * projectionMatrix[1][1] / max(d, 0.5), far * uH * 0.13 + 6.0) : 0.0; gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'varying vec2 vA; void main(){ vec2 p = abs(gl_PointCoord * 2.0 - 1.0); float g = max(0.0, 1.0 - length(p) * mix(1.0, 2.4, vA.y)), c = g * g * g, beam = max(0.0, 1.0 - p.x * 18.0) * (1.0 - p.y) + 0.7 * max(0.0, 1.0 - p.y * 18.0) * max(0.0, 1.0 - p.x * 2.0); gl_FragColor = vec4(vec3(1.0, 0.72, 0.2) + vec3(0.0, 0.22, 0.6) * c, min(1.0, (g * g * 0.8 + c * c + beam * beam * vA.y) * vA.x)); }' });
-    { const p = new T.Points(glowGeo, glowMat); p.frustumCulled = false; p.renderOrder = 2; scene.add(p); }
+    { const p = new T.Points(glowGeo, glowMat); p.frustumCulled = false; p.renderOrder = 2; scene.add(p); objs.push(p); }
+    game.on('playmode', (m) => { if (m === 'free') for (const o of objs) o.visible = false; });
 
     function placeApples() {
       const LIM = W.PLAY - 60, cand = [], h2 = U.hash2;
@@ -248,6 +252,7 @@
       setStars(add(it, 'i', 'chS'), st); if (st < 3) add(it, 'button', 'btn small ghost', 'Show on map').onclick = () => showOnMap(o, X, Z);
     }
     function openGoals() {
+      if (game.playMode === 'free') return;
       const s = totalStars(), f = found(), n = apples.length || NAPPLE, pct = Math.floor((s + f) / (MAXSTARS + n) * 100);
       sum.textContent = pct === 100 ? '100% complete. Every star earned and every golden apple found.' : pct + '% complete · ' + s + ' of ' + MAXSTARS + ' stars · ' + f + ' of ' + n + ' golden apples';
       bar.style.width = pct + '%'; list.textContent = '';
@@ -321,6 +326,7 @@
     game.on('raceStart', () => { act = null; banner.hidden = true; });
     game.on('crash', () => { if (act) endZone('Zone lost', 'Crashed', pts, 0); });
     game.on('frame', (dt, driving, time) => {
+      if (game.playMode === 'free') return;
       if (!ready) { if (!W.collide) return; ready = true; placeApples(); }
       const car = game.car, X = car.x, Z = -car.y, im = appleMesh.instanceMatrix.array; let dirty = false;
       glowMat.uniforms.uT.value = time; glowMat.uniforms.uH.value = game.renderer.domElement.height;

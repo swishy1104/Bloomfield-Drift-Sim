@@ -7,9 +7,14 @@
   const CAMERAS = ['Chase', 'Far chase', 'Hood', 'Cockpit'];
   const MPH = 2.23694, DT = 1 / 240, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lin = (hex) => new T.Color(hex).convertSRGBToLinear();
+  // play mode, picked on the title: 'story' (the career game) or 'free' (just drive). Free play keeps the story's progress keys in
+  // memory only, a throwaway save of its own: it never reads or writes the story's cash, career, cars, goals, golf or race records
+  let playMode = 'story';
+  const SAVE_KEYS = /^(career|cash|ch\..+|player\.(sets?|cart)|golf\.(round|rounds|set)|car|drift|paints|bests|ghosts|raceSplitBests|courses|bestDrift)$/, freeSave = new Map();
+  const freeKey = (k) => playMode === 'free' && SAVE_KEYS.test(k);
   const store = {
-    get(k, d) { try { const v = localStorage.getItem('bd.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem('bd.' + k, JSON.stringify(v)); } catch (e) { /* storage is optional */ } },
+    get(k, d) { try { const v = freeKey(k) ? freeSave.get(k) ?? null : localStorage.getItem('bd.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { if (freeKey(k)) freeSave.set(k, JSON.stringify(v)); else localStorage.setItem('bd.' + k, JSON.stringify(v)); } catch (e) { /* storage is optional */ } },
   };
   const isTouch = matchMedia('(pointer: coarse)').matches;
   const savedCamera = CAMERAS.indexOf(store.get('camera', 'Chase'));
@@ -40,13 +45,14 @@
   // Events: frame(dt, driving, time) every frame after physics | crash(speed m/s) | land(speed) | shift(gear) | bank(points)
   //         car(spec) | drive() | raceStart(course) | raceGate(index, total) | raceSplit(data) | raceFinish(seconds, isBest) | raceQuit()
   //         garage() after the garage list is drawn | mapDraw(ctx, unit) while the map is drawn (map-canvas pixels; unit = one screen px)
+  //         playmode('story' | 'free') when driving starts, before drive(); free play: no races, events, goals, career or cash (api.playMode)
   const listeners = {};
   const api = B.game = {
     cam: null,                 // [X,Y,Z, lookX,lookY,lookZ, fov] pins the camera (world coords)
     markers: [],               // minimap markers modules may push: { x, y (map coords, y north), c: css colour, r: radius px }
     store, drift: D, settings: S, isTouch,
     get car() { return car; }, get view() { return view; }, get world() { return W; }, get courses() { return courses; }, get race() { return race; },
-    get mode() { return mode; }, get panel() { return panel; }, get time() { return time; }, get input() { return inp; },
+    get mode() { return mode; }, get playMode() { return playMode; }, get panel() { return panel; }, get time() { return time; }, get input() { return inp; },
     get photoMode() { return !!photo; },
     getGamepad(minButtons = 4) { return document.hasFocus() ? currentGamepad(minButtons) : null; },
     getPad(minButtons = 4) { const g = document.hasFocus() ? currentGamepad(minButtons) : null; return g && padMap ? stdPad(g) : g; },      // golf.js, player.js: a pad set up in Options seen through the standard layout
@@ -55,7 +61,7 @@
     toast: (m) => toast(m), openPanel: (id) => openPanel(id), closePanel: () => closePanel(),
     placeCar: (x, y, psi) => placeCar(x, y, psi), setCar: (id, drift) => setCar(id, drift), startRace: (c) => startRace(c),
     /** Adds a button to the top-right menu; returns the element. */
-    addMenuButton(label, onClick) { const b = document.createElement('button'); b.className = 'btn ghost small'; b.textContent = label; b.onclick = onClick; $('menu').insertBefore(b, $('bReset')); const p = document.createElement('button'); p.className = 'btn'; p.textContent = label; p.onclick = onClick; $('pauseExtra').append(p); return b; },   // also listed in the pause menu (the only menu on phones)
+    addMenuButton(label, onClick) { const b = document.createElement('button'); b.className = 'btn ghost small'; b.textContent = label; b.onclick = onClick; $('menu').insertBefore(b, $('bReset')); const p = document.createElement('button'); p.className = 'btn'; p.textContent = label; p.onclick = onClick; b.dataset.menu = p.dataset.menu = label; $('pauseExtra').append(p); return b; },   // also listed in the pause menu (the only menu on phones)
     /** Fast-forwards the simulation without rendering (headless checks). */
     advance(sec, i) {
       Object.assign(inp, { steer: 0, gas: 0, brake: 0, handbrake: 0, clutch: undefined, gear: undefined, assist: S.assist, tc: S.tc, abs: S.abs, esc: S.esc, cs: S.cs, device: 'kb' }, i);
@@ -105,7 +111,7 @@
     setTod(S.tod); W.setLeaves(S.leaves);
     applyQuality(); resize(); addEventListener('resize', resize);
     courses = PRESETS.map(snapCourse).concat(store.get('courses', []));
-    $('load').hidden = true; for (const id of ['bDrive', 'bTitleCars', 'bTitleRace', 'bTitleOptions']) $(id).disabled = false;
+    $('load').hidden = true; for (const id of ['bDrive', 'bFree', 'bTitleCars', 'bTitleRace', 'bTitleOptions']) $(id).disabled = false;
     if (hot && hot.driving) startDriving();
     let last = performance.now();
     // real time down to 10 fps (the cap was 0.05 s: under 20 fps the whole game ran in slow motion)
@@ -664,6 +670,7 @@
     }
   }
   function startRace(course) {
+    if (playMode === 'free') return;      // free play has no races (events.js, the Races panel and the tools all start them here)
     if (B.pursuit && B.pursuit.active) { toast('Lose the police first'); return; }      // a race would end the chase with no fine
     closePanel(); if (mode === 'title') enterDrive();
     const p0 = course.pts[0], p1 = course.pts[1], r = W.nearestRoad(p0[0], -p0[1], 60);
@@ -810,7 +817,7 @@
     $('bFinishSplits').setAttribute('aria-expanded', open);
   };
   $('bRetry').onclick = () => startRace(race.course);
-  $('bFree').onclick = () => { quitRace(); closePanel(); };
+  $('bFinFree').onclick = () => { quitRace(); closePanel(); };
   $('bQuit').onclick = quitRace;
 
   function renderCourses() {
@@ -979,12 +986,12 @@
     }
   }
   function openPanel(id, from) {      // from: the panel that Close / Escape / B return to (sub-menus of Paused)
-    if (!W && id !== 'pHelp') return; for (const p of document.querySelectorAll('.panel')) p.hidden = p.id !== id;
+    if ((!W && id !== 'pHelp') || (id === 'pCourses' && playMode === 'free')) return; for (const p of document.querySelectorAll('.panel')) p.hidden = p.id !== id;
     if (id === 'pOptions') optionsBack = from || null;
     if (id !== 'pPad') padSetup = null;
     const f = document.activeElement, kb = f && f.matches(':focus-visible'); if (f && f.blur) f.blur(); if (kb) $(id).querySelector('button').focus();     // keyboard and pad users land on the new panel
     const preview = id === 'pGarage' || id === 'pCockpit';
-    panel = id; panelBack = from || null; const cb = $(id).querySelector('[data-close]'); if (cb) cb.textContent = from ? 'Back' : cb.dataset.label || (cb.dataset.label = cb.textContent); $('shade').hidden = false; $('shade').classList.toggle('clear', preview); $('hud').classList.toggle('quiet', preview); $('title').hidden = true; keys.clear();
+    panel = id; panelBack = from || null; const cb = $(id).querySelector('[data-close]'); if (cb) { cb.dataset.label = cb.dataset.label || cb.textContent; cb.textContent = from || mode === 'title' ? 'Back' : cb.dataset.label; } $('shade').hidden = false; $('shade').classList.toggle('clear', preview); $('hud').classList.toggle('quiet', preview); $('title').hidden = true; keys.clear();
     if (id === 'pGarage') renderGarage(); if (id === 'pCourses') renderCourses();
   }
   function closePanel() {
@@ -994,7 +1001,7 @@
     if (mode === 'title') $('title').hidden = false;
   }
   function back() { if (panel === 'pEditor') $('bEdCancel').click(); else if (panelBack === 'pOptions') openPanel('pOptions', optionsBack); else if (panelBack) openPanel(panelBack); else closePanel(); }
-  for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => { const g = panel === 'pGarage'; back(); if (g && mode === 'title') startDriving(); };
+  for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => back();      // on the title the garage goes back to the Story / Free Play choice
   $('shade').onclick = () => { if (panel !== 'pFinish' && panel !== 'pEditor') back(); };
   const PAINTS = [0xf3f3ee, 0xb9bcc2, 0x6f747b, 0x16181d, 0xc8161d, 0xe2581c, 0xf2c230, 0x2f6b3a, 0x1f4fa8, 0x5a2d82, 0x7a1f2b, 0x3aa0c8];
   function renderGarage() {
@@ -1110,9 +1117,13 @@
   const tutEl = document.createElement('div'); tutEl.id = 'tut'; tutEl.hidden = true; $('stage2').append(tutEl);
   tutEl.style.cssText = 'position:absolute;left:50%;bottom:' + (isTouch ? 250 : innerWidth <= 920 ? 226 : 166) + 'px;transform:translateX(-50%);max-width:92%;width:max-content;text-align:center;padding:6px 12px;border-radius:4px;background:rgba(24,22,23,.62);font:600 16px var(--text);letter-spacing:.04em;pointer-events:none';
   tutEl.textContent = isTouch ? 'Hold GAS · tap E-BRAKE in a turn to slide' : 'W gas · S brake · A D steer · Space handbrake · Esc menu';
-  function enterDrive() { mode = 'drive'; $('title').hidden = true; $('hud').hidden = false; initAudio(); tutEl.hidden = tut === 7; api.emit('drive'); }
-  function startDriving() { if (W && mode === 'title' && !panel) enterDrive(); }
-  $('bDrive').onclick = startDriving;
+  function enterDrive(pm) {
+    playMode = pm === 'free' ? 'free' : 'story'; document.body.classList.toggle('free', playMode === 'free');      // index.html hides the story-only HUD on body.free
+    $('pPause').querySelector('h2').textContent = 'Paused · ' + (playMode === 'free' ? 'Free Play' : 'Story'); api.emit('playmode', playMode);
+    mode = 'drive'; $('title').hidden = true; $('hud').hidden = false; initAudio(); tutEl.hidden = tut === 7; api.emit('drive'); }
+  function startDriving(pm) { if (W && mode === 'title' && !panel) enterDrive(pm); }      // no mode given (Enter, pad Start, the tools): story
+  $('bDrive').onclick = () => startDriving('story'); $('bFree').onclick = () => startDriving('free');
+  $('bPauseMain').onclick = () => { if (B.pursuit && B.pursuit.active && playMode === 'story') { toast('Lose the police first'); return; } location.reload(); };      // back to the title's Story / Free Play choice (a reload would end a chase with no fine)
 
   if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(boot); else boot((window.claude && window.claude.hot && window.claude.hot.data) || {});
 })();

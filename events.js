@@ -21,6 +21,7 @@
    the race timer, a compass ring on the minimap (N E S W and a gold pointer to the current objective: a job's stop or a map target).
    Public: BD.events = { TYPES, list, byId, start(e, go), showOnMap(e), describe(e), drawMap(ctx, unit), job (live job or null),
      rivals, objective [x, y] | null, cancelJob() }. Events emitted on BD.game: 'jobStart' (e), 'jobDone' (e, pay), 'jobFail' (e, why).
+   Free play (BD.game.playMode 'free'): none of it. No markers, prompts, map dots or starts; the minimap compass keeps N E S W.
    Listens: raceStart / raceFinish / raceQuit, crash, zone, busted (pursuit.js), frame. Draws 3 calls: event beams and rings
    (two InstancedMeshes) and the objective beam. No per-frame allocations. */
 (function () {
@@ -139,7 +140,7 @@
     // markers: one beam and one ring per event (instanced, coloured by type), the objective beam
     const n = E.list.length, bm = new T.MeshBasicMaterial({ transparent: true, opacity: 0.3, depthWrite: false, side: T.DoubleSide, fog: false }), rm = new T.MeshBasicMaterial({ transparent: true, opacity: 0.75, fog: false });
     beams = new T.InstancedMesh(beamGeo, bm, n); rings = new T.InstancedMesh(ringGeo, rm, n); beams.frustumCulled = rings.frustumCulled = false;
-    E.list.forEach((e, i) => { e.i = i; e.X = e.x; e.Z = -e.y; e.H = W.heightXZ(e.X, e.Z); col.set(TYPES[e.type].color).convertSRGBToLinear(); beams.setColorAt(i, col); rings.setColorAt(i, col); m4.makeScale(0, 0, 0); beams.setMatrixAt(i, m4); rings.setMatrixAt(i, m4); e.dot = { x: e.x, y: e.y, c: TYPES[e.type].color, r: 6 }; game.markers.push(e.dot); });
+    E.list.forEach((e, i) => { e.i = i; e.X = e.x; e.Z = -e.y; e.H = W.heightXZ(e.X, e.Z); col.set(TYPES[e.type].color).convertSRGBToLinear(); beams.setColorAt(i, col); rings.setColorAt(i, col); m4.makeScale(0, 0, 0); beams.setMatrixAt(i, m4); rings.setMatrixAt(i, m4); e.dot = { x: e.x, y: e.y, c: TYPES[e.type].color, r: 6 }; if (game.playMode !== 'free') game.markers.push(e.dot); });
     game.scene.add(beams, rings);
     objBeam = new T.Group();
     { const b = new T.Mesh(new T.CylinderGeometry(1.3, 1.3, 80, 12, 1, true).translate(0, 40, 0), new T.MeshBasicMaterial({ color: 0xf2c230, transparent: true, opacity: 0.45, depthWrite: false, side: T.DoubleSide, fog: false })); const r = new T.Mesh(new T.TorusGeometry(9, 0.4, 6, 40).rotateX(Math.PI / 2).translate(0, 0.5, 0), new T.MeshBasicMaterial({ color: 0xf2c230, transparent: true, opacity: 0.8, fog: false })); objBeam.add(b, r); }
@@ -189,7 +190,7 @@
   function ladderNote(e) { if (!e.rung || e.rung < 2) return ''; const prev = E.list.find((q) => q.rung === e.rung - 1), st = B.career ? B.career.state : null; return prev && st && st.medals[prev.id] !== 3 ? 'win ' + prev.name + ' first' : ''; }
   function locked(e) { return lvl() < (e.lvl || 1) ? 'Reach level ' + e.lvl : ladderNote(e) ? cap(ladderNote(e)) : ''; }
   function start(e, go) {
-    if (!ready) return;
+    if (!ready || game.playMode === 'free') return;
     const lk = locked(e); if (lk) { game.toast(lk + ' for ' + e.name); return; }
     if (game.race && game.race.state !== 'done') { game.toast('Quit the race first'); return; }
     if (B.golf && B.golf.inRound) { game.toast('Finish or end your golf round first'); return; }
@@ -356,7 +357,7 @@
 
   // ------------------------------------------------------------------ the map (T) and the career page map
   function drawMap(g, u) {
-    if (!ready) return; const k = W.mapScale;
+    if (!ready || game.playMode === 'free') return; const k = W.mapScale;
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + 11 * u + 'px "Barlow Condensed", Arial';
     for (const e of E.list) {
       const x = (e.x + W.HALF) * k, y = (-e.y + W.HALF) * k, locked = !!E.locked(e);
@@ -367,6 +368,7 @@
     if (goal) { const x = (goal[0] + W.HALF) * k, y = (-goal[1] + W.HALF) * k; g.strokeStyle = '#c8202b'; g.lineWidth = 3 * u; g.beginPath(); g.arc(x, y, 13 * u, 0, 7); g.stroke(); }
   }
   game.on('mapDraw', (g, u) => drawMap(g, u));
+  game.on('playmode', (m) => { if (m === 'free') for (const e of E.list) { const i = game.markers.indexOf(e.dot); if (i >= 0) game.markers.splice(i, 1); } });      // the minimap dots (built on the title)
 
   // ------------------------------------------------------------------ compass on the minimap: N E S W and the objective pointer
   let compA = 99, compG = 99;
@@ -416,6 +418,7 @@
   game.on('frame', (dt, driving) => {
     if (!ready) { if (game.world && game.world.collide && game.courses && game.courses.length) build(); return; }
     if (game.mode !== 'drive') return;
+    if (game.playMode === 'free') { compass(); return; }      // the beams and rings were built hidden and stay so
     if ((markT -= dt) <= 0) { markT = 0.5; markers(); }
     promptFrame(driving);
     const gp = driving && game.getGamepad ? game.getGamepad() : null, up = !!(gp && gp.mapping === 'standard' && gp.buttons[12] && gp.buttons[12].pressed);
